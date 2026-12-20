@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévoir une série : du modèle AR au réseau récurrent — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Prévoir une série : du modèle AR au réseau récurrent</h1><div class="sous">Chapitre 3 · Réseaux de neurones</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>La question</li>
+<li>La mémoire d’une série</li>
+<li>Prévoir avec un AR(1)</li>
+<li>Le réseau récurrent</li>
+<li>Une mémoire qui choisit : la cellule LSTM</li>
+<li>Mesurer une prévision</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question">
+<h2>La question</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le prix du pétrole de demain, le taux de change du mois prochain,
+l’activité d’un port la semaine prochaine : prévoir une série, c’est
+utiliser son passé. L’économètre le fait avec un modèle autorégressif.
+Que change un réseau de neurones ?</p>
+</div>
+</section>
+<section class="diapo" data-section="La mémoire d’une série">
+<h2>La mémoire d’une série (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pendant huit jours, l’écart de l’activité d’un port à sa tendance a
+été, en milliers de tonnes (valeurs fictives) :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.2</span>, <span class="fl">1.6</span>, <span class="fl">1.0</span>, <span class="fl">0.4</span>, <span class="fl">0.6</span>, <span class="fl">1.4</span>, <span class="fl">1.8</span>, <span class="fl">1.2</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>e <span class="ot">&lt;-</span> y <span class="sc">-</span> <span class="fu">mean</span>(y)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(e[<span class="dv">2</span><span class="sc">:</span><span class="dv">8</span>] <span class="sc">*</span> e[<span class="dv">1</span><span class="sc">:</span><span class="dv">7</span>]) <span class="sc">/</span> <span class="fu">sum</span>(e<span class="sc">^</span><span class="dv">2</span>)         <span class="co"># autocorrélation d&#39;ordre 1, à la main</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.1">
+<pre><code>[1] 0.34019</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La mémoire d’une série">
+<h2>La mémoire d’une série (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(y, <span class="at">lag.max =</span> <span class="dv">2</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>acf[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.2">
+<pre><code>[1]  0.340190 -0.503165</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’autocorrélation d’ordre 1 est positive et modérée : un jour
+au-dessus de la moyenne tend à être suivi d’un autre jour au-dessus.
+Celle d’ordre 2 est négative : la série a aussi un rythme.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>ρ</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mi>k</mi><mo>+</mo><mn>1</mn></mrow><mi>T</mi></munderover><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>t</mi></msub><mo>−</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mi>k</mi></mrow></msub><mo>−</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><mrow><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>t</mi></msub><mo>−</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\hat\rho_k = \frac{\sum_{t=k+1}^{T} (y_t - \bar y)(y_{t-k} - \bar y)}{\sum_{t=1}^{T} (y_t - \bar y)^2}</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="La mémoire d’une série">
+<h2>La mémoire d’une série (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une série est <strong>stationnaire</strong> si sa moyenne, sa
+variance et le lien entre deux dates ne dépendent que de l’écart entre
+ces dates. Un prix ne l’est pas en général ; son rendement l’est
+presque. C’est pourquoi l’on prévoit des rendements.</p>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir avec un AR(1)">
+<h2>Prévoir avec un AR(1) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’activité suit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mn>0.2</mn><mo>+</mo><mn>0.6</mn><mspace width="0.167em"></mspace><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>ε</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">y_t = 0.2 + 0.6\, y_{t-1} + \varepsilon_t</annotation></semantics></math>,
+avec un choc d’écart-type
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\sigma = 0.5</annotation></semantics></math>.
+Aujourd’hui,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>T</mi></msub><mo>=</mo><mn>1.5</mn></mrow><annotation encoding="application/x-tex">y_T = 1.5</annotation></semantics></math>.
+On prévoit les trois jours suivants, avec un intervalle à 95 %.</p>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir avec un AR(1)">
+<h2>Prévoir avec un AR(1) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>c0 <span class="ot">&lt;-</span> <span class="fl">0.2</span>; phi <span class="ot">&lt;-</span> <span class="fl">0.6</span>; sigma <span class="ot">&lt;-</span> <span class="fl">0.5</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>prevision <span class="ot">&lt;-</span> <span class="fl">1.5</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (h <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>) {</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  prevision <span class="ot">&lt;-</span> c0 <span class="sc">+</span> phi <span class="sc">*</span> prevision                       <span class="co"># la prévision se nourrit d&#39;elle-même</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  ecart <span class="ot">&lt;-</span> sigma <span class="sc">*</span> <span class="fu">sqrt</span>(<span class="fu">sum</span>(phi<span class="sc">^</span>(<span class="dv">2</span> <span class="sc">*</span> (<span class="dv">0</span><span class="sc">:</span>(h <span class="sc">-</span> <span class="dv">1</span>)))))       <span class="co"># écart-type de l&#39;erreur à l&#39;horizon h</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;h = %d   prévision %.3f   intervalle [%.3f ; %.3f]</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>              h, prevision, prevision <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> ecart, prevision <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> ecart))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.3">
+<pre><code>h = 1   prévision 1.100   intervalle [0.120 ; 2.080]
+h = 2   prévision 0.860   intervalle [-0.283 ; 2.003]
+h = 3   prévision 0.716   intervalle [-0.480 ; 1.912]</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir avec un AR(1)">
+<h2>Prévoir avec un AR(1) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>c0 <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> phi)                          <span class="co"># la moyenne de long terme</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.4">
+<pre><code>[1] 0.5</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La prévision revient vers la moyenne de long terme, et l’intervalle
+s’élargit. Au-delà de quelques jours, le passé n’apprend presque plus
+rien.</p>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir avec un AR(1)">
+<h2>La fenêtre glissante (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pour un réseau, on transforme la série en tableau : à chaque date
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>,
+les entrées sont les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+dernières valeurs et la cible est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi>t</mi></msub><annotation encoding="application/x-tex">y_t</annotation></semantics></math>.
+C’est la fonction <code>embed()</code> de R.</p>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir avec un AR(1)">
+<h2>La fenêtre glissante (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fenetres <span class="ot">&lt;-</span> <span class="cf">function</span>(y, L) {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  E <span class="ot">&lt;-</span> <span class="fu">embed</span>(y, L <span class="sc">+</span> <span class="dv">1</span>)                  <span class="co"># une ligne par date : y_t, y_(t-1), ..., y_(t-L)</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">cible =</span> E[, <span class="dv">1</span>], <span class="at">entrees =</span> E[, (L <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span><span class="dv">2</span>, <span class="at">drop =</span> <span class="cn">FALSE</span>])   <span class="co"># entrées de la plus ancienne à la plus récente</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>f3 <span class="ot">&lt;-</span> <span class="fu">fenetres</span>(y, <span class="dv">3</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">cbind</span>(f3<span class="sc">$</span>entrees, <span class="at">cible =</span> f3<span class="sc">$</span>cible)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.5">
+<pre><code>                 cible
+[1,] 1.2 1.6 1.0   0.4
+[2,] 1.6 1.0 0.4   0.6
+[3,] 1.0 0.4 0.6   1.4
+[4,] 0.4 0.6 1.4   1.8
+[5,] 0.6 1.4 1.8   1.2</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir avec un AR(1)">
+<h2>La fenêtre glissante (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre important" data-title="Rien du futur">
+<p>Chaque ligne ne contient que des valeurs connues
+<strong>avant</strong> la date de la cible. Une fenêtre qui laisse
+entrer une information postérieure fabrique une prévision excellente et
+fausse : c’est la fuite de données.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>Un neurone qui lit trois jours (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un réseau à un seul neurone récurrent lit un indicateur de choc
+pétrolier sur trois jours :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1.0</mn><mo>,</mo><mspace width="0.222em"></mspace><mn>0</mn><mo>,</mo><mspace width="0.222em"></mspace><mo>−</mo><mn>0.5</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x = (1.0,\ 0,\ -0.5)</annotation></semantics></math>.
+Chaque jour, il met à jour son <strong>état</strong> par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">tanh</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><mi>u</mi><mspace width="0.167em"></mspace><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">h_t = \tanh(w\, x_t + u\, h_{t-1})</annotation></semantics></math>,
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>0.8</mn></mrow><annotation encoding="application/x-tex">w = 0.8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">u = 0.5</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mn>0</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">h_0 = 0</annotation></semantics></math>.
+Après le troisième jour, il prévoit l’activité par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>y</mi><mo accent="true">̂</mo></mover><mo>=</mo><mn>1.2</mn><mspace width="0.167em"></mspace><msub><mi>h</mi><mn>3</mn></msub><mo>+</mo><mn>0.1</mn></mrow><annotation encoding="application/x-tex">\hat y = 1.2\, h_3 + 0.1</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>Un neurone qui lit trois jours (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.0</span>, <span class="fl">0.0</span>, <span class="sc">-</span><span class="fl">0.5</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fl">0.8</span>; u <span class="ot">&lt;-</span> <span class="fl">0.5</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (t <span class="cf">in</span> <span class="fu">seq_along</span>(x)) {</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  h <span class="ot">&lt;-</span> <span class="fu">tanh</span>(w <span class="sc">*</span> x[t] <span class="sc">+</span> u <span class="sc">*</span> h)           <span class="co"># le nouvel état dépend de l&#39;entrée et de l&#39;ancien état</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;h%d = %.6f</span><span class="sc">\n</span><span class="st">&quot;</span>, t, h))</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.6">
+<pre><code>h1 = 0.664037
+h2 = 0.320333
+h3 = -0.235338</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>Un neurone qui lit trois jours (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fl">1.2</span> <span class="sc">*</span> h <span class="sc">+</span> <span class="fl">0.1</span>                           <span class="co"># la prévision</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.7">
+<pre><code>[1] -0.182406</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le choc du jour 1 n’a pas disparu au jour 3 : il survit dans l’état,
+à travers
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mspace width="0.167em"></mspace><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">u\, h_{t-1}</annotation></semantics></math>.
+Mais il s’estompe, et le choc négatif du jour 3 l’emporte.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>Sans activation : le modèle de Koyck (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On retire la tangente hyperbolique :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mn>0.5</mn><mspace width="0.167em"></mspace><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mn>0.8</mn><mspace width="0.167em"></mspace><msub><mi>x</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">h_t = 0.5\, h_{t-1} + 0.8\, x_t</annotation></semantics></math>.
+Un choc unique
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x_1 = 1</annotation></semantics></math>
+survient, puis plus rien.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="dv">0</span>; effet <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">5</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (t <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) { h <span class="ot">&lt;-</span> <span class="fl">0.5</span> <span class="sc">*</span> h <span class="sc">+</span> <span class="fl">0.8</span> <span class="sc">*</span> x[t]; effet[t] <span class="ot">&lt;-</span> h }</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>effet</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.8">
+<pre><code>[1] 0.80 0.40 0.20 0.10 0.05</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>Sans activation : le modèle de Koyck (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fl">0.8</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.5</span>)                         <span class="co"># multiplicateur de long terme</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.9">
+<pre><code>[1] 1.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’effet d’un choc décroît géométriquement : c’est le modèle à retards
+échelonnés de Koyck,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mi>w</mi><msub><mo>∑</mo><mrow><mi>k</mi><mo>≥</mo><mn>0</mn></mrow></msub><msup><mi>u</mi><mi>k</mi></msup><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">h_t = w \sum_{k \ge 0} u^k x_{t-k}</annotation></semantics></math>.
+Et si l’entrée est la valeur de la veille, avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u = 0</annotation></semantics></math>,
+le réseau linéaire redonne l’AR(1).</p>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>La définition (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un réseau récurrent lit une suite d’entrées
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">x_1, \dots, x_T</annotation></semantics></math>
+et met à jour un état caché de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+neurones :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">tanh</mi><mo>&#8289;</mo></mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>t</mi></msub><mi>W</mi><mo>+</mo><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mi>U</mi><mo>+</mo><mi>b</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mover><mi>y</mi><mo accent="true">̂</mo></mover><mo>=</mo><msub><mi>h</mi><mi>T</mi></msub><mspace width="0.167em"></mspace><mi>v</mi><mo>+</mo><mi>c</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">h_t = \tanh\big(x_t W + h_{t-1} U + b\big), \qquad \hat y = h_T\, v + c .</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Les mêmes paramètres
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+servent à <strong>chaque date</strong> : le nombre de paramètres ne
+dépend pas de la longueur de la série lue.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>La définition (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>rnn <span class="ot">&lt;-</span> <span class="cf">function</span>(X, W, U, b, v, c0) {    <span class="co"># X : une fenêtre par ligne, une date par colonne</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">length</span>(b)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  H <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span>, <span class="fu">nrow</span>(X), d)            <span class="co"># l&#39;état de départ est nul</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (s <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">ncol</span>(X))</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    H <span class="ot">&lt;-</span> <span class="fu">tanh</span>(<span class="fu">outer</span>(X[, s], W) <span class="sc">+</span> H <span class="sc">%*%</span> <span class="fu">t</span>(U) <span class="sc">+</span> <span class="fu">matrix</span>(b, <span class="fu">nrow</span>(X), d, <span class="at">byrow =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop</span>(H <span class="sc">%*%</span> v <span class="sc">+</span> c0)                    <span class="co"># on lit le dernier état</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="fu">rnn</span>(<span class="fu">rbind</span>(<span class="fu">c</span>(<span class="fl">1.0</span>, <span class="fl">0.0</span>, <span class="sc">-</span><span class="fl">0.5</span>)), <span class="at">W =</span> <span class="fl">0.8</span>, <span class="at">U =</span> <span class="fu">matrix</span>(<span class="fl">0.5</span>), <span class="at">b =</span> <span class="dv">0</span>, <span class="at">v =</span> <span class="fl">1.2</span>, <span class="at">c0 =</span> <span class="fl">0.1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.10">
+<pre><code>[1] -0.182406</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La fonction, écrite pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+neurones, redonne la prévision du calcul à la main quand
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">d = 1</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>Le gradient d’un poids partagé (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un réseau récurrent linéaire,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mi>u</mi><mspace width="0.167em"></mspace><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>w</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">h_t = u\, h_{t-1} + w\, x_t</annotation></semantics></math>,
+lit deux jours :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x_1 = 1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">x_2 = 0.5</annotation></semantics></math>.
+Il prévoit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>y</mi><mo accent="true">̂</mo></mover><mo>=</mo><msub><mi>h</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\hat y = h_2</annotation></semantics></math>,
+et la vraie valeur est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">y = 1</annotation></semantics></math>.
+Avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>0.8</mn></mrow><annotation encoding="application/x-tex">w = 0.8</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">u = 0.5</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mn>2</mn></msub><mo>=</mo><mi>u</mi><mspace width="0.167em"></mspace><mi>w</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><mi>w</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mn>2</mn></msub><mo>,</mo><mspace width="2.0em"></mspace><mfrac><mrow><mi>∂</mi><mi>J</mi></mrow><mrow><mi>∂</mi><mi>u</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mo stretchy="false" form="prefix">(</mo><mover><mi>y</mi><mo accent="true">̂</mo></mover><mo>−</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>w</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mspace width="2.0em"></mspace><mfrac><mrow><mi>∂</mi><mi>J</mi></mrow><mrow><mi>∂</mi><mi>w</mi></mrow></mfrac><mo>=</mo><mn>2</mn><mo stretchy="false" form="prefix">(</mo><mover><mi>y</mi><mo accent="true">̂</mo></mover><mo>−</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>x</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">h_2 = u\, w\, x_1 + w\, x_2, \qquad \frac{\partial J}{\partial u} = 2(\hat y - y)\, w\, x_1, \qquad \frac{\partial J}{\partial w} = 2(\hat y - y)\,(u\, x_1 + x_2).</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>perte <span class="ot">&lt;-</span> <span class="cf">function</span>(u, w) { h <span class="ot">&lt;-</span> <span class="dv">0</span>; <span class="cf">for</span> (x <span class="cf">in</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.5</span>)) h <span class="ot">&lt;-</span> u <span class="sc">*</span> h <span class="sc">+</span> w <span class="sc">*</span> x; (h <span class="sc">-</span> <span class="dv">1</span>)<span class="sc">^</span><span class="dv">2</span> }</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>u <span class="ot">&lt;-</span> <span class="fl">0.5</span>; w <span class="ot">&lt;-</span> <span class="fl">0.8</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>h2 <span class="ot">&lt;-</span> u <span class="sc">*</span> w <span class="sc">*</span> <span class="dv">1</span> <span class="sc">+</span> w <span class="sc">*</span> <span class="fl">0.5</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">perte =</span> <span class="fu">perte</span>(u, w), <span class="at">du =</span> <span class="dv">2</span> <span class="sc">*</span> (h2 <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> w <span class="sc">*</span> <span class="dv">1</span>, <span class="at">dw =</span> <span class="dv">2</span> <span class="sc">*</span> (h2 <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> (u <span class="sc">*</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fl">0.5</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.11">
+<pre><code>perte    du    dw 
+ 0.04 -0.32 -0.40 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le réseau récurrent">
+<h2>Le gradient d’un poids partagé (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>eps <span class="ot">&lt;-</span> <span class="fl">1e-6</span>                             <span class="co"># contrôle par différences finies</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">du =</span> (<span class="fu">perte</span>(u <span class="sc">+</span> eps, w) <span class="sc">-</span> <span class="fu">perte</span>(u <span class="sc">-</span> eps, w)) <span class="sc">/</span> (<span class="dv">2</span> <span class="sc">*</span> eps),</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">dw =</span> (<span class="fu">perte</span>(u, w <span class="sc">+</span> eps) <span class="sc">-</span> <span class="fu">perte</span>(u, w <span class="sc">-</span> eps)) <span class="sc">/</span> (<span class="dv">2</span> <span class="sc">*</span> eps))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.12">
+<pre><code>   du    dw 
+-0.32 -0.40 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les deux gradients sont négatifs : augmenter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>u</mi><annotation encoding="application/x-tex">u</annotation></semantics></math>
+ou
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+rapprocherait la prévision de 1. Le jour 1 parle au gradient à travers
+le facteur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">u = 0.5</annotation></semantics></math>
+: plus un jour est ancien, plus sa voix est atténuée.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une mémoire qui choisit : la cellule LSTM">
+<h2>Une mémoire qui choisit : la cellule LSTM (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La cellule LSTM répond à ce problème avec une
+<strong>mémoire</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>t</mi></msub><annotation encoding="application/x-tex">c_t</annotation></semantics></math>
+protégée par des portes. Une cellule à un neurone lit deux jours de
+chocs,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">x_1 = 1.0</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>2</mn></msub><mo>=</mo><mi>−</mi><mn>0.5</mn></mrow><annotation encoding="application/x-tex">x_2 = -0.5</annotation></semantics></math>,
+en partant de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mn>0</mn></msub><mo>=</mo><msub><mi>c</mi><mn>0</mn></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">h_0 = c_0 = 0</annotation></semantics></math>.
+Chaque porte calcule
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mi>w</mi><mspace width="0.167em"></mspace><msub><mi>x</mi><mi>t</mi></msub><mo>+</mo><mi>u</mi><mspace width="0.167em"></mspace><msub><mi>h</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">z = w\, x_t + u\, h_{t-1} + b</annotation></semantics></math>
+avec ses propres poids :</p>
+</div>
+<div class="etape">
+<ul>
+<li>oubli
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>w</mi><mo>,</mo><mi>u</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>0.5</mn><mo>,</mo><mn>0.5</mn><mo>,</mo><mn>1.0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(w, u, b) = (0.5, 0.5, 1.0)</annotation></semantics></math>,
+puis sigmoïde ;</li>
+<li>entrée
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1.0</mn><mo>,</mo><mn>0.5</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1.0, 0.5, 0)</annotation></semantics></math>,
+puis sigmoïde ;</li>
+<li>candidat
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1.0</mn><mo>,</mo><mn>0.5</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1.0, 0.5, 0)</annotation></semantics></math>,
+puis tangente hyperbolique ;</li>
+<li>sortie
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>o</mi><annotation encoding="application/x-tex">o</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0.5</mn><mo>,</mo><mn>0.5</mn><mo>,</mo><mn>0.5</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0.5, 0.5, 0.5)</annotation></semantics></math>,
+puis sigmoïde.</li>
+</ul>
+</div>
+<div class="etape">
+<p>La mémoire devient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>t</mi></msub><mo>=</mo><mi>f</mi><mspace width="0.167em"></mspace><msub><mi>c</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>i</mi><mspace width="0.167em"></mspace><mi>g</mi></mrow><annotation encoding="application/x-tex">c_t = f\, c_{t-1} + i\, g</annotation></semantics></math>
+et l’état
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>=</mo><mi>o</mi><mrow><mi mathvariant="normal">tanh</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>c</mi><mi>t</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">h_t = o \tanh(c_t)</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une mémoire qui choisit : la cellule LSTM">
+<h2>Une mémoire qui choisit : la cellule LSTM (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>P <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">f =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>), <span class="at">i =</span> <span class="fu">c</span>(<span class="fl">1.0</span>, <span class="fl">0.5</span>, <span class="dv">0</span>), <span class="at">g =</span> <span class="fu">c</span>(<span class="fl">1.0</span>, <span class="fl">0.5</span>, <span class="dv">0</span>), <span class="at">o =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.5</span>, <span class="fl">0.5</span>))</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>porte <span class="ot">&lt;-</span> <span class="cf">function</span>(nom, x, h) P[[nom]][<span class="dv">1</span>] <span class="sc">*</span> x <span class="sc">+</span> P[[nom]][<span class="dv">2</span>] <span class="sc">*</span> h <span class="sc">+</span> P[[nom]][<span class="dv">3</span>]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="dv">0</span>; memoire <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (x <span class="cf">in</span> <span class="fu">c</span>(<span class="fl">1.0</span>, <span class="sc">-</span><span class="fl">0.5</span>)) {</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>  f_ <span class="ot">&lt;-</span> <span class="fu">sigmoide</span>(<span class="fu">porte</span>(<span class="st">&quot;f&quot;</span>, x, h)); i_ <span class="ot">&lt;-</span> <span class="fu">sigmoide</span>(<span class="fu">porte</span>(<span class="st">&quot;i&quot;</span>, x, h))</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  g_ <span class="ot">&lt;-</span> <span class="fu">tanh</span>(<span class="fu">porte</span>(<span class="st">&quot;g&quot;</span>, x, h));     o_ <span class="ot">&lt;-</span> <span class="fu">sigmoide</span>(<span class="fu">porte</span>(<span class="st">&quot;o&quot;</span>, x, h))</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>  memoire <span class="ot">&lt;-</span> f_ <span class="sc">*</span> memoire <span class="sc">+</span> i_ <span class="sc">*</span> g_     <span class="co"># ce que l&#39;on garde, plus ce que l&#39;on admet</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>  h <span class="ot">&lt;-</span> o_ <span class="sc">*</span> <span class="fu">tanh</span>(memoire)               <span class="co"># ce que l&#39;on montre</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;oubli = %.6f  entrée = %.6f  mémoire = %.6f  état = %.6f</span><span class="sc">\n</span><span class="st">&quot;</span>, f_, i_, memoire, h))</span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.13">
+<pre><code>oubli = 0.817574  entrée = 0.731059  mémoire = 0.556770  état = 0.369606
+oubli = 0.718049  entrée = 0.421847  mémoire = 0.271058  état = 0.160623</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une mémoire qui choisit : la cellule LSTM">
+<h2>Une mémoire qui choisit : la cellule LSTM (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Au jour 2, la porte d’oubli garde l’essentiel de la mémoire du jour
+1, et la porte d’entrée n’admet qu’une partie du choc négatif : le choc
+du jour 1 reste dominant dans la mémoire.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une mémoire qui choisit : la cellule LSTM">
+<h2>La porte d’oubli est un lissage exponentiel</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On fixe
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">f = 0.9</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>0.1</mn></mrow><annotation encoding="application/x-tex">i = 0.1</annotation></semantics></math>,
+et le candidat vaut l’entrée. La mémoire devient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>t</mi></msub><mo>=</mo><mn>0.9</mn><mspace width="0.167em"></mspace><msub><mi>c</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mn>0.1</mn><mspace width="0.167em"></mspace><msub><mi>x</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">c_t = 0.9\, c_{t-1} + 0.1\, x_t</annotation></semantics></math>
+: le lissage exponentiel du cours de séries temporelles.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>demi_vie <span class="ot">&lt;-</span> <span class="cf">function</span>(f) <span class="fu">log</span>(<span class="fl">0.5</span>) <span class="sc">/</span> <span class="fu">log</span>(f)   <span class="co"># nombre de dates pour que le poids d&#39;un choc soit divisé par deux</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="st">&quot;f = 0.9&quot;</span> <span class="ot">=</span> <span class="fu">demi_vie</span>(<span class="fl">0.9</span>), <span class="st">&quot;f = 0.98&quot;</span> <span class="ot">=</span> <span class="fu">demi_vie</span>(<span class="fl">0.98</span>)), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.14">
+<pre><code> f = 0.9 f = 0.98 
+     6.6     34.3 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">f = 0.9</annotation></semantics></math>,
+un choc perd la moitié de son poids en une semaine environ ; avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mn>0.98</mn></mrow><annotation encoding="application/x-tex">f = 0.98</annotation></semantics></math>,
+il lui faut plus d’un mois. Dans un LSTM, la porte d’oubli n’est pas
+fixe : elle <strong>dépend des données</strong>. Le réseau peut tout
+garder en temps calme et tout oublier après une rupture.</p>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer une prévision">
+<h2>Trois mesures (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un modèle a prévu cinq jours. Sur l’apprentissage, la prévision naïve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>y</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">\hat y_t = y_{t-1}</annotation></semantics></math>
+faisait une erreur absolue moyenne de 0,8.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">RMSE</mtext><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mi>n</mi></mfrac><mo>∑</mo><msubsup><mi>e</mi><mi>t</mi><mn>2</mn></msubsup></mrow></msqrt><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">MAE</mtext><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo>∑</mo><mo stretchy="false" form="prefix">|</mo><msub><mi>e</mi><mi>t</mi></msub><mo stretchy="false" form="prefix">|</mo><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">MASE</mtext><mo>=</mo><mfrac><mtext mathvariant="normal">MAE</mtext><mtext mathvariant="normal">MAE de la prévision naïve</mtext></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\text{RMSE} = \sqrt{\frac1n \sum e_t^2}, \qquad \text{MAE} = \frac1n \sum |e_t|, \qquad \text{MASE} = \frac{\text{MAE}}{\text{MAE de la prévision naïve}} .</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer une prévision">
+<h2>Trois mesures (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>mesures_prevision <span class="ot">&lt;-</span> <span class="cf">function</span>(y, prevu, mae_naive) {</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  e <span class="ot">&lt;-</span> y <span class="sc">-</span> prevu</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">rmse =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>(e<span class="sc">^</span><span class="dv">2</span>)), <span class="at">mae =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(e)), <span class="at">mase =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(e)) <span class="sc">/</span> mae_naive)</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>y     <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.0</span>, <span class="fl">0.4</span>, <span class="sc">-</span><span class="fl">0.2</span>, <span class="fl">0.8</span>, <span class="fl">1.5</span>)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>prevu <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.7</span>, <span class="fl">0.6</span>,  <span class="fl">0.3</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span>)</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mesures_prevision</span>(y, prevu, <span class="fl">0.8</span>), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.15">
+<pre><code>  rmse    mae   mase 
+0.4074 0.3800 0.4750 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer une prévision">
+<h2>Trois mesures (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La RMSE dépasse la MAE, car le carré grossit les grosses erreurs,
+comme celle du jour 5. Une MASE inférieure à 1 signifie que le modèle
+fait mieux que la prévision naïve ; ici, moins de la moitié de son
+erreur.</p>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer une prévision">
+<h2>Un écart est-il significatif ? Le test de Diebold et Mariano
+(1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Deux modèles A et B ont prévu les huit mêmes jours. B fait-il
+significativement mieux que A ? Chaque jour, on calcule l’écart de perte
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>t</mi></msub><mo>=</mo><msubsup><mi>e</mi><mrow><mi>A</mi><mo>,</mo><mi>t</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msubsup><mi>e</mi><mrow><mi>B</mi><mo>,</mo><mi>t</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">d_t = e_{A,t}^2 - e_{B,t}^2</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>test_dm <span class="ot">&lt;-</span> <span class="cf">function</span>(eA, eB) {</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> eA<span class="sc">^</span><span class="dv">2</span> <span class="sc">-</span> eB<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(d)</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>  stat <span class="ot">&lt;-</span> <span class="fu">mean</span>(d) <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((d <span class="sc">-</span> <span class="fu">mean</span>(d))<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> n)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">stat =</span> stat, <span class="at">p_valeur =</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">pnorm</span>(<span class="sc">-</span><span class="fu">abs</span>(stat)))</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>eA <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.9</span>, <span class="sc">-</span><span class="fl">0.6</span>, <span class="fl">1.1</span>, <span class="fl">0.4</span>, <span class="sc">-</span><span class="fl">1.2</span>, <span class="fl">0.7</span>, <span class="sc">-</span><span class="fl">0.3</span>, <span class="fl">0.8</span>)</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>eB <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="sc">-</span><span class="fl">0.7</span>, <span class="fl">0.6</span>, <span class="fl">0.5</span>, <span class="sc">-</span><span class="fl">0.8</span>, <span class="fl">0.2</span>, <span class="sc">-</span><span class="fl">0.4</span>, <span class="fl">0.9</span>)</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">rmse_A =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>(eA<span class="sc">^</span><span class="dv">2</span>)), <span class="at">rmse_B =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>(eB<span class="sc">^</span><span class="dv">2</span>))), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer une prévision">
+<h2>Un écart est-il significatif ? Le test de Diebold et Mariano
+(2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.16">
+<pre><code>rmse_A rmse_B 
+ 0.806  0.612 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">test_dm</span>(eA, eB), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.17">
+<pre><code>    stat p_valeur 
+  1.9059   0.0567 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>B a une RMSE nettement plus basse. Pourtant, la p-valeur dépasse 5 %
+: sur huit jours, on ne peut pas exclure que B ait simplement eu de la
+chance.</p>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer une prévision">
+<h2>Un écart est-il significatif ? Le test de Diebold et Mariano
+(3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Ce que suppose ce test">
+<p>Cette version convient à une prévision à un pas, quand les écarts
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>t</mi></msub><annotation encoding="application/x-tex">d_t</annotation></semantics></math>
+ne sont pas autocorrélés. À un horizon plus long, les erreurs se
+chevauchent et la variance doit être corrigée, comme pour les
+erreurs-types de Newey-West.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer une prévision">
+<h2>La validation chronologique</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On coupe la série en trois blocs <strong>consécutifs</strong> :
+l’apprentissage, la validation, le test. On ne tire jamais les
+observations au hasard : mélanger les dates ferait entrer le futur dans
+l’apprentissage.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Écrivez une fonction <code>autocorrelation(y, k)</code> sans utiliser
+<code>acf()</code>, et retrouvez les deux valeurs du début du
+chapitre.</p>
+</div>
+<div class="etape">
+<p>Avec l’AR(1) de l’exemple, quelle est la prévision à dix jours ?
+Écrivez une fonction <code>prevoir_ar1(y0, c0, phi, h)</code> qui
+renvoie le vecteur des prévisions de 1 à <code>h</code>.</p>
+</div>
+<div class="etape">
+<p>Combien de paramètres a un réseau récurrent à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+neurones qui lit une seule série ? Écrivez la fonction et donnez le
+résultat pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">d = 4</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>Refaites le calcul de la cellule LSTM avec un biais d’oubli de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>
+au lieu de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>.
+Que devient la mémoire au jour 2 ?</p>
+</div>
+<div class="etape">
+<p>Appliquez <code>test_dm()</code> aux erreurs des deux modèles en
+échangeant leurs rôles. Que devient la statistique ? Et la p-valeur
+?</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Réseaux de neurones · chapitre 3</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
