@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrices, tableaux, listes et facteurs — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Matrices, tableaux, listes et facteurs</h1><div class="sous">Chapitre 7 · Structures de données</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>choisir la structure adaptée à une information : vecteur, matrice,
+liste ou facteur ;</li>
+<li>créer une matrice, lire ses dimensions et en extraire une ligne, une
+colonne, une case ;</li>
+<li>calculer des totaux de lignes et de colonnes, et distinguer le
+produit terme à terme du produit matriciel ;</li>
+<li>prévoir l’effet du recyclage quand on divise une matrice par un
+vecteur ;</li>
+<li>créer une liste, en extraire un élément avec <code>$</code> et
+<code>[[ ]]</code> ;</li>
+<li>représenter une variable qualitative par un facteur, ordonné ou non,
+et en dresser le tableau d’effectifs ;</li>
+<li>découper une variable quantitative en classes.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Les matrices</li>
+<li>Les tableaux à plus de deux dimensions</li>
+<li>Les listes</li>
+<li>Les facteurs</li>
+<li>Application économique : les coefficients techniques d’un tableau
+entrées-sorties</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un vecteur contient <strong>une</strong> variable, d’<strong>un
+seul</strong> type. Trois situations courantes lui échappent.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Les ventes de trois produits sur quatre trimestres : douze nombres,
+organisés en lignes et en colonnes.</li>
+<li>La fiche d’une entreprise : un nom, un chiffre d’affaires, un
+effectif, une série de ventes. Des informations de types et de longueurs
+différents.</li>
+<li>Le secteur d’activité de six entreprises : un texte, mais qui ne
+prend que quelques valeurs possibles, et que l’on veut dénombrer.</li>
+</ol>
+</div>
+<div class="etape">
+<p>R propose une structure pour chacune : la <strong>matrice</strong>,
+la <strong>liste</strong>, le <strong>facteur</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Dimensions</th>
+<th>Types mêlés ?</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vecteur</td>
+<td>1</td>
+<td>Non</td>
+<td>Une variable, une série</td>
+</tr>
+<tr>
+<td>Matrice</td>
+<td>2</td>
+<td>Non</td>
+<td>Un tableau de nombres, l’algèbre linéaire</td>
+</tr>
+<tr>
+<td>Tableau (<em>array</em>)</td>
+<td>3 ou plus</td>
+<td>Non</td>
+<td>Un tableau à plusieurs entrées</td>
+</tr>
+<tr>
+<td>Liste</td>
+<td>1</td>
+<td>Oui</td>
+<td>Des objets quelconques réunis</td>
+</tr>
+<tr>
+<td>Facteur</td>
+<td>1</td>
+<td>—</td>
+<td>Une variable qualitative</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Dimensions</th>
+<th>Types mêlés ?</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tableau de données</td>
+<td>2</td>
+<td>Oui, par colonne</td>
+<td>Un jeu de données ; chapitre 8</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Matrice</strong> : un ensemble de valeurs de même type,
+rangées en lignes et en colonnes.</li>
+<li><strong>Liste</strong> : une suite ordonnée d’objets qui peuvent
+être de types et de longueurs différents.</li>
+<li><strong>Facteur</strong> : un vecteur qui représente une variable
+qualitative ; il ne prend ses valeurs que dans un ensemble fini de
+<strong>modalités</strong> (en anglais <em>levels</em>).</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Créer une matrice (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>matrix()</code> range un vecteur en lignes et en colonnes.
+<strong>Le remplissage se fait colonne par colonne</strong>, sauf si
+l’on demande <code>byrow = TRUE</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>)                 <span class="co"># remplissage par colonnes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.1">
+<pre><code>     [,1] [,2] [,3]
+[1,]    1    3    5
+[2,]    2    4    6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Créer une matrice (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)   <span class="co"># remplissage par lignes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.2">
+<pre><code>     [,1] [,2] [,3]
+[1,]    1    2    3
+[2,]    4    5    6</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les ventes de trois produits A, B et C sur quatre trimestres (valeurs
+d’exemple) :</p>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Créer une matrice (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>ventes <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">135</span>, <span class="dv">128</span>, <span class="dv">150</span>,</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>                    <span class="dv">80</span>,  <span class="dv">90</span>,  <span class="dv">85</span>,  <span class="dv">95</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>                    <span class="dv">60</span>,  <span class="dv">70</span>,  <span class="dv">75</span>,  <span class="dv">90</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>                 <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(ventes) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;A&quot;</span>, <span class="st">&quot;B&quot;</span>, <span class="st">&quot;C&quot;</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(ventes) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;T&quot;</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>ventes</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.3">
+<pre><code>   T1  T2  T3  T4
+A 120 135 128 150
+B  80  90  85  95
+C  60  70  75  90</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Créer une matrice (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(ventes)                           <span class="co"># 3 lignes, 4 colonnes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.4">
+<pre><code>[1] 3 4</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Écrire les valeurs ligne par ligne, avec <code>byrow = TRUE</code>,
+reproduit la disposition du tableau sur le papier. On peut aussi
+assembler des vecteurs avec <code>rbind()</code>, qui les empile en
+lignes, ou <code>cbind()</code>, qui les juxtapose en colonnes.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Extraire : deux indices (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une matrice a deux dimensions : on écrit
+<code>m[ligne, colonne]</code>. <strong>Laisser un indice vide signifie
+« tout »</strong>. Toutes les formes d’indice du chapitre 6 restent
+valables.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">2</span>, <span class="dv">3</span>]                  <span class="co"># ligne 2, colonne 3</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.5">
+<pre><code>[1] 85</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="st">&quot;B&quot;</span>, <span class="st">&quot;T3&quot;</span>]             <span class="co"># la même case, par les noms</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.6">
+<pre><code>[1] 85</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Extraire : deux indices (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">1</span>, ]                   <span class="co"># toute la ligne 1 : le produit A</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.7">
+<pre><code> T1  T2  T3  T4 
+120 135 128 150 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ventes[, <span class="st">&quot;T4&quot;</span>]                <span class="co"># toute la colonne T4</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.8">
+<pre><code>  A   B   C 
+150  95  90 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Extraire : deux indices (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>)]          <span class="co"># une sous-matrice</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.9">
+<pre><code>   T1  T4
+A 120 150
+B  80  95</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Extraire une seule ligne ou une seule colonne renvoie un
+<strong>vecteur</strong>. Pour conserver une matrice à une colonne, on
+ajoute <code>drop = FALSE</code> :
+<code>ventes[, 1, drop = FALSE]</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Calculer (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rowSums(m)</code>, <code>colSums(m)</code></td>
+<td>Totaux par ligne, par colonne</td>
+</tr>
+<tr>
+<td><code>rowMeans(m)</code>, <code>colMeans(m)</code></td>
+<td>Moyennes par ligne, par colonne</td>
+</tr>
+<tr>
+<td><code>sum(m)</code>, <code>mean(m)</code></td>
+<td>Sur toutes les cases</td>
+</tr>
+<tr>
+<td><code>t(m)</code></td>
+<td>Transposée</td>
+</tr>
+<tr>
+<td><code>dim(m)</code>, <code>nrow(m)</code>, <code>ncol(m)</code></td>
+<td>Dimensions</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rowSums</span>(ventes)               <span class="co"># ventes annuelles de chaque produit</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.10">
+<pre><code>  A   B   C 
+533 350 295 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Calculer (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(ventes)               <span class="co"># ventes de chaque trimestre, tous produits</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.11">
+<pre><code> T1  T2  T3  T4 
+260 295 288 335 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(ventes)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.12">
+<pre><code>[1] 1178</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Calculer (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(ventes <span class="sc">/</span> <span class="fu">sum</span>(ventes) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)    <span class="co"># part de chaque case dans le total</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.13">
+<pre><code>    T1   T2   T3   T4
+A 10.2 11.5 10.9 12.7
+B  6.8  7.6  7.2  8.1
+C  5.1  5.9  6.4  7.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Deux produits à ne pas confondre (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Opérateur</th>
+<th>Opération</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>A * B</code></td>
+<td>Produit <strong>terme à terme</strong></td>
+<td>Mêmes dimensions</td>
+</tr>
+<tr>
+<td><code>A %*% B</code></td>
+<td>Produit <strong>matriciel</strong></td>
+<td>Colonnes de <code>A</code> = lignes de <code>B</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>B <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">0</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>A</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.14">
+<pre><code>     [,1] [,2]
+[1,]    1    3
+[2,]    2    4</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Deux produits à ne pas confondre (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>A <span class="sc">*</span> B                         <span class="co"># chaque case multipliée par la case correspondante</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.15">
+<pre><code>     [,1] [,2]
+[1,]    0    3
+[2,]    2    0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Deux produits à ne pas confondre (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> B                       <span class="co"># produit matriciel</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.16">
+<pre><code>     [,1] [,2]
+[1,]    3    1
+[2,]    4    2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>À la main, la première ligne de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">AB</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>×</mo><mn>0</mn><mo>+</mo><mn>3</mn><mo>×</mo><mn>1</mn><mo>,</mo><mspace width="0.278em"></mspace><mn>1</mn><mo>×</mo><mn>1</mn><mo>+</mo><mn>3</mn><mo>×</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo>,</mo><mspace width="0.278em"></mspace><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1\times 0 + 3\times 1,\; 1\times 1 + 3\times 0) = (3,\; 1)</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>Le produit matriciel exige des dimensions compatibles :</p>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Deux produits à ne pas confondre (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>ventes <span class="sc">%*%</span> ventes             <span class="co"># 3 × 4 par 3 × 4 : impossible</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 7.17">
+<pre><code>Error in `ventes %*% ventes`:
+! non-conformable arguments</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le calcul matriciel proprement dit (inverse, déterminant, résolution
+de systèmes) est l’objet du chapitre 15.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Une matrice est un vecteur plié (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En mémoire, une matrice est un vecteur auquel R ajoute ses
+dimensions, <strong>rangé colonne après colonne</strong>. Deux
+conséquences.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Tous ses éléments ont le même type. Un seul texte transforme toute
+la matrice en texte.</li>
+<li>Une opération avec un vecteur recycle ce vecteur <strong>en
+descendant les colonnes</strong>.</li>
+</ul>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>prix <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">2500</span>, <span class="dv">4000</span>, <span class="dv">1500</span>)   <span class="co"># un prix par produit, donc par ligne</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>ventes <span class="sc">*</span> prix                 <span class="co"># chaque ligne est multipliée par son prix</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.18">
+<pre><code>      T1     T2     T3     T4
+A 300000 337500 320000 375000
+B 320000 360000 340000 380000
+C  90000 105000 112500 135000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les matrices">
+<h2>Une matrice est un vecteur plié (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le résultat est juste parce qu’il y a un prix <strong>par
+ligne</strong> : en descendant la première colonne, R rencontre A, B, C,
+et applique les trois prix dans cet ordre. Avec un vecteur de quatre
+valeurs, une par trimestre, cette écriture donnerait un résultat faux,
+sans message.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les tableaux à plus de deux dimensions">
+<h2>Les tableaux à plus de deux dimensions</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un <em>array</em> généralise la matrice :
+<code>array(1:24, dim = c(2, 3, 4))</code> a trois dimensions et se lit
+avec trois indices. Il sert à ranger, par exemple, des ventes par
+produit, par trimestre et par région. Ce cours l’utilise peu.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les listes">
+<h2>Créer et examiner (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une liste réunit des objets quelconques. On nomme en général ses
+éléments.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>fiche <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">nom          =</span> <span class="st">&quot;Société Alpha&quot;</span>,</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>              <span class="at">ca           =</span> <span class="dv">4800000</span>,</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>              <span class="at">effectif     =</span> <span class="dv">32</span><span class="dt">L</span>,</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>              <span class="at">exportatrice =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>              <span class="at">ventes       =</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">135</span>, <span class="dv">128</span>))</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(fiche)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.19">
+<pre><code>List of 5
+ $ nom         : chr &quot;Société Alpha&quot;
+ $ ca          : num 4800000
+ $ effectif    : int 32
+ $ exportatrice: logi TRUE
+ $ ventes      : num [1:3] 120 135 128</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les listes">
+<h2>Créer et examiner (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>str()</code> est la fonction à utiliser devant une liste : elle
+montre, pour chaque élément, son nom, son type et son contenu.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les listes">
+<h2>Extraire : la boîte et son contenu (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Renvoie</th>
+<th>Image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fiche$ca</code></td>
+<td>L’<strong>élément</strong> nommé <code>ca</code></td>
+<td>Le contenu d’un tiroir</td>
+</tr>
+<tr>
+<td><code>fiche[["ca"]]</code></td>
+<td>Le même élément</td>
+<td>Le contenu d’un tiroir</td>
+</tr>
+<tr>
+<td><code>fiche["ca"]</code></td>
+<td>Une <strong>liste</strong> à un élément</td>
+<td>Le tiroir lui-même</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>fiche<span class="sc">$</span>ca                      <span class="co"># le nombre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.20">
+<pre><code>[1] 4800000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les listes">
+<h2>Extraire : la boîte et son contenu (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>fiche[[<span class="st">&quot;ca&quot;</span>]]                 <span class="co"># le même nombre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.21">
+<pre><code>[1] 4800000</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>fiche[<span class="st">&quot;ca&quot;</span>]                   <span class="co"># une liste qui contient ce nombre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.22">
+<pre><code>$ca
+[1] 4800000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les listes">
+<h2>Extraire : la boîte et son contenu (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>fiche<span class="sc">$</span>ventes[<span class="dv">2</span>]               <span class="co"># deuxième valeur du vecteur ventes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.23">
+<pre><code>[1] 135</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On calcule sur le contenu, pas sur le tiroir :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>fiche[<span class="st">&quot;ca&quot;</span>] <span class="sc">*</span> <span class="dv">2</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 7.24">
+<pre><code>Error in `fiche[&quot;ca&quot;] * 2`:
+! non-numeric argument to binary operator</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>$</code> est la forme la plus courante. <code>[[ ]]</code> sert
+quand le nom est dans une variable, ou quand on désigne l’élément par sa
+position.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les listes">
+<h2>Modifier</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.25" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>fiche<span class="sc">$</span>ville <span class="ot">&lt;-</span> <span class="st">&quot;Béjaïa&quot;</span>       <span class="co"># ajouter un élément</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>fiche<span class="sc">$</span>effectif <span class="ot">&lt;-</span> <span class="cn">NULL</span>        <span class="co"># supprimer un élément</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(fiche)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.25">
+<pre><code>[1] &quot;nom&quot;          &quot;ca&quot;           &quot;exportatrice&quot; &quot;ventes&quot;       &quot;ville&quot;       </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les listes">
+<h2>À quoi servent les listes</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction ne renvoie qu’un seul objet. Quand elle doit rendre
+plusieurs résultats de natures différentes, elle les réunit dans une
+liste. <strong>Le résultat d’un test statistique ou d’une régression est
+une liste</strong> : on y lira les coefficients par
+<code>modele$coefficients</code>.</p>
+</div>
+<div class="etape">
+<p>Le tableau de données du chapitre 8 est lui-même une liste : une
+liste de vecteurs de même longueur.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Une variable qualitative (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le secteur de six entreprises est un texte. Le convertir en facteur
+indique à R qu’il s’agit d’une variable qualitative, dont les valeurs
+possibles forment un ensemble fini.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.26" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>secteur <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;industrie&quot;</span>, <span class="st">&quot;services&quot;</span>, <span class="st">&quot;agriculture&quot;</span>,</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;services&quot;</span>, <span class="st">&quot;industrie&quot;</span>, <span class="st">&quot;services&quot;</span>)</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">factor</span>(secteur)</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>f</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.26">
+<pre><code>[1] industrie   services    agriculture services    industrie   services   
+Levels: agriculture industrie services</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Une variable qualitative (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.27" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(f)                     <span class="co"># les modalités, par ordre alphabétique</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.27">
+<pre><code>[1] &quot;agriculture&quot; &quot;industrie&quot;   &quot;services&quot;   </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.28" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(f)                      <span class="co"># effectifs par modalité</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.28">
+<pre><code>f
+agriculture   industrie    services 
+          1           2           3 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Une variable qualitative (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.29" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">prop.table</span>(<span class="fu">table</span>(f)) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)   <span class="co"># fréquences en %</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.29">
+<pre><code>f
+agriculture   industrie    services 
+       16.7        33.3        50.0 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>table()</code> dresse le tableau des effectifs ;
+<code>prop.table()</code> le convertit en fréquences.</p>
+</div>
+<div class="etape">
+<p>En mémoire, un facteur est un vecteur d’<strong>entiers</strong>,
+accompagné de la liste des modalités : chaque valeur est le rang de sa
+modalité.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Une variable qualitative (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.30" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.integer</span>(f)                 <span class="co"># agriculture = 1, industrie = 2, services = 3</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.30">
+<pre><code>[1] 2 3 1 3 2 3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Fixer les modalités et leur ordre (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Par défaut, les modalités sont rangées par ordre alphabétique. Pour
+une variable <strong>ordinale</strong>, cet ordre est faux : on le donne
+soi-même, avec <code>ordered = TRUE</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.31" lang="R">
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>niveau <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">&quot;moyen&quot;</span>, <span class="st">&quot;faible&quot;</span>, <span class="st">&quot;élevé&quot;</span>, <span class="st">&quot;moyen&quot;</span>, <span class="st">&quot;faible&quot;</span>),</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">levels  =</span> <span class="fu">c</span>(<span class="st">&quot;faible&quot;</span>, <span class="st">&quot;moyen&quot;</span>, <span class="st">&quot;élevé&quot;</span>),</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>                 <span class="at">ordered =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>niveau</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.31">
+<pre><code>[1] moyen  faible élevé  moyen  faible
+Levels: faible &lt; moyen &lt; élevé</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Fixer les modalités et leur ordre (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.32" lang="R">
+<div class="sourceCode" id="cb63"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(niveau)                 <span class="co"># dans l&#39;ordre voulu, et non alphabétique</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.32">
+<pre><code>niveau
+faible  moyen  élevé 
+     2      2      1 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.33" lang="R">
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a>niveau <span class="sc">&lt;</span> <span class="st">&quot;élevé&quot;</span>              <span class="co"># la comparaison a un sens</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.33">
+<pre><code>[1]  TRUE  TRUE FALSE  TRUE  TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Fixer les modalités et leur ordre (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Déclarer les modalités sert aussi à faire apparaître celles qui n’ont
+<strong>aucune</strong> observation :
+<code>table(factor(c("oui", "oui"), levels = c("oui", "non")))</code>
+affiche bien un effectif nul pour « non ».</p>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Découper une variable quantitative en classes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>cut()</code> transforme des nombres en classes. Chaque classe
+est un intervalle ouvert à gauche et fermé à droite.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.34" lang="R">
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>revenu <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">18000</span>, <span class="dv">42000</span>, <span class="dv">65000</span>, <span class="dv">30000</span>, <span class="dv">120000</span>, <span class="dv">55000</span>)</span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>classe <span class="ot">&lt;-</span> <span class="fu">cut</span>(revenu,</span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a>              <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">30000</span>, <span class="dv">60000</span>, <span class="cn">Inf</span>),</span>
+<span id="cb67-4"><a href="#cb67-4" aria-hidden="true" tabindex="-1"></a>              <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;bas&quot;</span>, <span class="st">&quot;moyen&quot;</span>, <span class="st">&quot;haut&quot;</span>))</span>
+<span id="cb67-5"><a href="#cb67-5" aria-hidden="true" tabindex="-1"></a>classe</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.34">
+<pre><code>[1] bas   moyen haut  bas   haut  moyen
+Levels: bas moyen haut</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Découper une variable quantitative en classes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.35" lang="R">
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(classe)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.35">
+<pre><code>classe
+  bas moyen  haut 
+    2     2     2 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le revenu de 30 000 est classé « bas » : l’intervalle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">]</mo><mn>0</mn><mo>;</mo><mspace width="0.167em"></mspace><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">]0 ;\, 30\,000]</annotation></semantics></math>
+contient sa borne supérieure.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Deux pièges (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Une modalité inconnue devient <code>NA</code>.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.36" lang="R">
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>f[<span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="st">&quot;banque&quot;</span>              <span class="co"># « banque » ne fait pas partie des modalités</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.36">
+<pre><code>Warning in `[&lt;-.factor`(`*tmp*`, 2, value = &quot;banque&quot;): invalid factor level, NA
+generated</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Deux pièges (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.37" lang="R">
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>f</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.37">
+<pre><code>[1] industrie   &lt;NA&gt;        agriculture services    industrie   services   
+Levels: agriculture industrie services</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Un facteur de chiffres ne se convertit pas directement en
+nombres.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.38" lang="R">
+<div class="sourceCode" id="cb75"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a>f2 <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">c</span>(<span class="st">&quot;10&quot;</span>, <span class="st">&quot;20&quot;</span>, <span class="st">&quot;10&quot;</span>, <span class="st">&quot;30&quot;</span>))</span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a><span class="fu">as.numeric</span>(f2)                <span class="co"># les rangs des modalités, pas les valeurs</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.38">
+<pre><code>[1] 1 2 1 3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les facteurs">
+<h2>Deux pièges (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.39" lang="R">
+<div class="sourceCode" id="cb77"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.numeric</span>(<span class="fu">as.character</span>(f2))  <span class="co"># d&#39;abord en texte, puis en nombre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.39">
+<pre><code>[1] 10 20 10 30</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>Application économique : les coefficients techniques d’un tableau
+entrées-sorties (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Une économie compte trois branches. La
+matrice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>
+donne les consommations intermédiaires : la case
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">z_{ij}</annotation></semantics></math>
+est ce que la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+achète à la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+Le vecteur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+donne la production de chaque branche (valeurs d’exemple).</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>x</mi><mi>j</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+a_{ij} = \frac{z_{ij}}{x_j}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le coefficient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">a_{ij}</annotation></semantics></math>
+est la quantité de produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+nécessaire pour produire une unité de produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
+Chaque <strong>colonne</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>
+doit donc être divisée par la production
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>Application économique : les coefficients techniques d’un tableau
+entrées-sorties (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.40" lang="R">
+<div class="sourceCode" id="cb79"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a>branches <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;agri&quot;</span>, <span class="st">&quot;indus&quot;</span>, <span class="st">&quot;serv&quot;</span>)</span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">10</span>,</span>
+<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a>              <span class="dv">40</span>, <span class="dv">50</span>, <span class="dv">30</span>,</span>
+<span id="cb79-4"><a href="#cb79-4" aria-hidden="true" tabindex="-1"></a>              <span class="dv">10</span>, <span class="dv">60</span>, <span class="dv">40</span>),</span>
+<span id="cb79-5"><a href="#cb79-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb79-6"><a href="#cb79-6" aria-hidden="true" tabindex="-1"></a>            <span class="at">dimnames =</span> <span class="fu">list</span>(branches, branches))</span>
+<span id="cb79-7"><a href="#cb79-7" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">agri =</span> <span class="dv">200</span>, <span class="at">indus =</span> <span class="dv">400</span>, <span class="at">serv =</span> <span class="dv">300</span>)</span>
+<span id="cb79-8"><a href="#cb79-8" aria-hidden="true" tabindex="-1"></a>Z</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.40">
+<pre><code>      agri indus serv
+agri    20    30   10
+indus   40    50   30
+serv    10    60   40</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>À la main</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pour la colonne de l’industrie, dont la production vaut 400 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mi>/</mi><mn>400</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>075</mn></mrow><annotation encoding="application/x-tex">30/400 = 0{,}075</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50</mn><mi>/</mi><mn>400</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>125</mn></mrow><annotation encoding="application/x-tex">50/400 = 0{,}125</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>60</mn><mi>/</mi><mn>400</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">60/400 = 0{,}150</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>L’écriture naïve, et pourquoi elle est fausse</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.41" lang="R">
+<div class="sourceCode" id="cb81"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a>Z <span class="sc">/</span> x</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.41">
+<pre><code>            agri indus      serv
+agri  0.10000000 0.150 0.0500000
+indus 0.10000000 0.125 0.0750000
+serv  0.03333333 0.200 0.1333333</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La colonne de l’industrie affiche 0,150, 0,125 et 0,200 : ce n’est
+pas le résultat attendu. R a recyclé <code>x</code> <strong>en
+descendant les colonnes</strong> : la première ligne a été divisée par
+200, la deuxième par 400, la troisième par 300.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>Trois écritures correctes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.42" lang="R">
+<div class="sourceCode" id="cb83"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" aria-hidden="true" tabindex="-1"></a>A1 <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">t</span>(Z) <span class="sc">/</span> x)             <span class="co"># transposer, diviser les lignes, retransposer</span></span>
+<span id="cb83-2"><a href="#cb83-2" aria-hidden="true" tabindex="-1"></a>A2 <span class="ot">&lt;-</span> <span class="fu">sweep</span>(Z, <span class="dv">2</span>, x, <span class="st">&quot;/&quot;</span>)     <span class="co"># sweep : diviser selon la dimension 2, les colonnes</span></span>
+<span id="cb83-3"><a href="#cb83-3" aria-hidden="true" tabindex="-1"></a>A3 <span class="ot">&lt;-</span> Z <span class="sc">%*%</span> <span class="fu">diag</span>(<span class="dv">1</span> <span class="sc">/</span> x)       <span class="co"># produit par la matrice diagonale des inverses</span></span>
+<span id="cb83-4"><a href="#cb83-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(A1, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.42">
+<pre><code>      agri indus  serv
+agri  0.10 0.075 0.033
+indus 0.20 0.125 0.100
+serv  0.05 0.150 0.133</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>Trois écritures correctes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.43" lang="R">
+<div class="sourceCode" id="cb85"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb85-1"><a href="#cb85-1" aria-hidden="true" tabindex="-1"></a><span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(A1, A2))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.43">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La troisième écriture est celle de l’algèbre :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mi>Z</mi><mspace width="0.167em"></mspace><msup><mover><mi>x</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">A = Z\,\hat{x}^{-1}</annotation></semantics></math>,
+où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>x</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{x}</annotation></semantics></math>
+est la matrice diagonale formée sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.
+La colonne de l’industrie donne bien 0,075, 0,125 et 0,150, comme le
+calcul à la main.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>Lecture des résultats (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.44" lang="R">
+<div class="sourceCode" id="cb87"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(A1)                   <span class="co"># consommations intermédiaires par unité produite</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.44">
+<pre><code>     agri     indus      serv 
+0.3500000 0.3500000 0.2666667 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.45" lang="R">
+<div class="sourceCode" id="cb89"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a>x <span class="sc">-</span> <span class="fu">colSums</span>(Z)                <span class="co"># valeur ajoutée de chaque branche</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.45">
+<pre><code> agri indus  serv 
+  130   260   220 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>Lecture des résultats (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.46" lang="R">
+<div class="sourceCode" id="cb91"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a>x <span class="sc">-</span> <span class="fu">rowSums</span>(Z)                <span class="co"># demande finale adressée à chaque branche</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.46">
+<pre><code> agri indus  serv 
+  140   280   190 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : les coefficients techniques d’un tableau entrées-sorties">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Lecture économique.</strong> Pour produire une unité,
+l’industrie consomme 0,075 unité de produits agricoles, 0,125 de
+produits industriels et 0,150 de services, soit 0,35 de consommations
+intermédiaires : sa valeur ajoutée représente 65 % de sa production. Les
+services ont la part de valeur ajoutée la plus élevée, 73 %.</li>
+<li><strong>Lecture comptable.</strong> Les colonnes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>
+décrivent les <strong>achats</strong> d’une branche, ses lignes
+décrivent ses <strong>ventes</strong> aux autres branches. La différence
+entre la production et le total d’une ligne est la demande finale.</li>
+<li><strong>Lecture informatique.</strong> L’erreur <code>Z / x</code>
+ne produit aucun message et donne des nombres plausibles. Seul le
+contrôle par un calcul à la main sur une colonne la révèle. La matrice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+sert, au chapitre 15, à calculer l’inverse de Leontief.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>non-conformable arguments</code></td>
+<td>Produit matriciel entre dimensions incompatibles</td>
+<td>Vérifier <code>dim()</code> ; transposer si nécessaire</td>
+</tr>
+<tr>
+<td><code>subscript out of bounds</code></td>
+<td>Ligne ou colonne inexistante</td>
+<td>Vérifier <code>dim()</code> et les noms</td>
+</tr>
+<tr>
+<td><code>incorrect number of dimensions</code></td>
+<td>Deux indices sur un vecteur, ou un seul attendu</td>
+<td><code>m[i, j]</code> pour une matrice, <code>x[i]</code> pour un
+vecteur</td>
+</tr>
+<tr>
+<td>Résultat faux en divisant une matrice par un vecteur</td>
+<td>Recyclage en descendant les colonnes</td>
+<td><code>sweep(m, 2, x, "/")</code> pour diviser les colonnes</td>
+</tr>
+<tr>
+<td>La matrice est remplie dans le mauvais sens</td>
+<td>Remplissage par colonnes par défaut</td>
+<td><code>byrow = TRUE</code></td>
+</tr>
+<tr>
+<td><code>A * B</code> au lieu du produit matriciel</td>
+<td><code>*</code> opère terme à terme</td>
+<td><code>A %*% B</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$ operator is invalid for atomic vectors</code></td>
+<td><code>$</code> utilisé sur un vecteur</td>
+<td><code>x["nom"]</code> pour un vecteur nommé</td>
+</tr>
+<tr>
+<td><code>non-numeric argument to binary operator</code> sur une
+liste</td>
+<td><code>liste["a"]</code> renvoie une liste</td>
+<td><code>liste$a</code> ou <code>liste[["a"]]</code></td>
+</tr>
+<tr>
+<td><code>liste$nom</code> renvoie <code>NULL</code></td>
+<td>Nom mal orthographié</td>
+<td><code>names(liste)</code></td>
+</tr>
+<tr>
+<td><code>invalid factor level, NA generated</code></td>
+<td>Valeur absente des modalités</td>
+<td>Ajouter la modalité, ou travailler en texte</td>
+</tr>
+<tr>
+<td><code>as.numeric()</code> d’un facteur renvoie 1, 2, 3</td>
+<td>Ce sont les rangs des modalités</td>
+<td><code>as.numeric(as.character(f))</code></td>
+</tr>
+<tr>
+<td>Les modalités sont dans l’ordre alphabétique</td>
+<td>Ordre par défaut</td>
+<td>Argument <code>levels</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Une <strong>matrice</strong> se lit avec deux indices,
+<code>m[ligne, colonne]</code> ; un indice vide veut dire « tout ».</li>
+<li><code>matrix()</code> remplit <strong>par colonnes</strong> ;
+<code>byrow = TRUE</code> pour remplir par lignes.</li>
+<li><code>*</code> est le produit terme à terme ; <code>%*%</code> le
+produit matriciel.</li>
+<li>Un vecteur est recyclé <strong>en descendant les colonnes</strong>
+d’une matrice : pour opérer par colonne, utiliser
+<code>sweep()</code>.</li>
+<li>Une <strong>liste</strong> réunit des objets de natures différentes
+; <code>$</code> et <code>[[ ]]</code> donnent le contenu,
+<code>[ ]</code> donne une liste.</li>
+<li>Un <strong>facteur</strong> représente une variable qualitative ;
+<code>levels</code> fixe les modalités et leur ordre ;
+<code>table()</code> donne les effectifs.</li>
+<li><code>cut()</code> découpe une variable quantitative en
+classes.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Choisir</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Information</th>
+<th>Structure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Une variable, une série</td>
+<td>Vecteur</td>
+</tr>
+<tr>
+<td>Un tableau de nombres, l’algèbre linéaire</td>
+<td>Matrice</td>
+</tr>
+<tr>
+<td>Des objets de types et de longueurs différents</td>
+<td>Liste</td>
+</tr>
+<tr>
+<td>Une variable qualitative</td>
+<td>Facteur</td>
+</tr>
+<tr>
+<td>Un jeu de données</td>
+<td>Tableau de données</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Matrice (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.47" lang="R">
+<div class="sourceCode" id="cb93"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>, <span class="dv">6</span>), <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb93-2"><a href="#cb93-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(m) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;a&quot;</span>, <span class="st">&quot;b&quot;</span>)</span>
+<span id="cb93-3"><a href="#cb93-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(m) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;x&quot;</span>, <span class="st">&quot;y&quot;</span>, <span class="st">&quot;z&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Matrice (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>m[1, 2]</code>, <code>m["a", "y"]</code></td>
+<td>Une case</td>
+</tr>
+<tr>
+<td><code>m[1, ]</code>, <code>m[, "z"]</code></td>
+<td>Une ligne ; une colonne</td>
+</tr>
+<tr>
+<td><code>dim(m)</code>, <code>nrow(m)</code>, <code>ncol(m)</code></td>
+<td>Dimensions</td>
+</tr>
+<tr>
+<td><code>rowSums(m)</code>, <code>colSums(m)</code>,
+<code>rowMeans(m)</code>, <code>colMeans(m)</code></td>
+<td>Totaux et moyennes</td>
+</tr>
+<tr>
+<td><code>t(m)</code></td>
+<td>Transposée</td>
+</tr>
+<tr>
+<td><code>A * B</code></td>
+<td>Produit terme à terme</td>
+</tr>
+<tr>
+<td><code>A %*% B</code></td>
+<td>Produit matriciel</td>
+</tr>
+<tr>
+<td><code>rbind()</code>, <code>cbind()</code></td>
+<td>Empiler en lignes ; juxtaposer en colonnes</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Matrice (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.48" lang="R">
+<div class="sourceCode" id="cb94"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a>m <span class="sc">*</span> v                     <span class="co"># v s&#39;applique aux lignes</span></span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sweep</span>(m, <span class="dv">2</span>, v, <span class="st">&quot;*&quot;</span>)       <span class="co"># v s&#39;applique aux colonnes</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Liste</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.49" lang="R">
+<div class="sourceCode" id="cb95"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a>fiche <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">nom =</span> <span class="st">&quot;Alpha&quot;</span>, <span class="at">ca =</span> <span class="dv">4800000</span>, <span class="at">ventes =</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">135</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fiche$ca</code>, <code>fiche[["ca"]]</code></td>
+<td>L’élément</td>
+</tr>
+<tr>
+<td><code>fiche["ca"]</code></td>
+<td>Une liste à un élément</td>
+</tr>
+<tr>
+<td><code>str(fiche)</code>, <code>names(fiche)</code></td>
+<td>La structure ; les noms</td>
+</tr>
+<tr>
+<td><code>fiche$ville &lt;- "Oran"</code></td>
+<td>Ajouter</td>
+</tr>
+<tr>
+<td><code>fiche$ca &lt;- NULL</code></td>
+<td>Supprimer</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Facteur</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.50" lang="R">
+<div class="sourceCode" id="cb96"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">factor</span>(x)                                        <span class="co"># modalités par ordre alphabétique</span></span>
+<span id="cb96-2"><a href="#cb96-2" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">factor</span>(x, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">&quot;faible&quot;</span>, <span class="st">&quot;moyen&quot;</span>, <span class="st">&quot;élevé&quot;</span>), <span class="at">ordered =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>levels(f)</code>, <code>nlevels(f)</code></td>
+<td>Modalités ; leur nombre</td>
+</tr>
+<tr>
+<td><code>table(f)</code></td>
+<td>Effectifs</td>
+</tr>
+<tr>
+<td><code>prop.table(table(f))</code></td>
+<td>Fréquences</td>
+</tr>
+<tr>
+<td><code>cut(x, breaks, labels)</code></td>
+<td>Classes d’une variable quantitative, fermées à droite</td>
+</tr>
+<tr>
+<td><code>as.numeric(as.character(f))</code></td>
+<td>Retrouver des nombres</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les réflexes</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li><code>byrow = TRUE</code> pour écrire une matrice comme on la
+lit.</li>
+<li>Contrôler à la main une colonne après toute opération entre une
+matrice et un vecteur.</li>
+<li><code>$</code> pour ouvrir une liste.</li>
+<li>Déclarer les modalités d’une variable ordinale.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 7.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Choisir la structure adaptée.</p>
+</div>
+<div class="etape">
+<p>Quelle structure convient à : (a) le taux d’inflation de dix pays ;
+(b) une matrice de corrélations ; (c) le résultat d’une régression ; (d)
+le niveau d’études de 200 personnes ; (e) un fichier d’enquête avec nom,
+âge, revenu et secteur ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 7.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Calculer des totaux par ligne et par
+colonne.</p>
+</div>
+<div class="etape">
+<p>Sur <code>ventes</code> : quel produit s’est le plus vendu sur
+l’année ? Quel trimestre est le meilleur ? Répondez par des instructions
+qui renvoient les noms.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 7.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Appliquer un vecteur aux lignes, puis aux
+colonnes d’une matrice.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Les produits A, B et C se vendent 2 500, 4 000 et 1 500 DA. Calculez
+le chiffre d’affaires par trimestre et par produit.</li>
+<li>On suppose maintenant un prix unique qui change chaque trimestre : 2
+500, 2 550, 2 600 et 2 625 DA. <code>ventes * prix_t</code> donne-t-il
+le bon résultat ? Corrigez.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 7</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

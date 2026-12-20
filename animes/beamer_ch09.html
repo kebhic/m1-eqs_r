@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Conditions</h1><div class="sous">Chapitre 9 · Programmer</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>écrire une instruction <code>if</code>, <code>if … else</code> et un
+enchaînement <code>else if</code> ;</li>
+<li>expliquer pourquoi la condition d’un <code>if</code> doit être une
+seule valeur logique ;</li>
+<li>choisir entre <code>&amp;</code> et <code>&amp;&amp;</code>, entre
+<code>|</code> et <code>||</code> ;</li>
+<li>traiter tout un vecteur avec <code>ifelse()</code> ;</li>
+<li>remplacer une condition par un calcul avec <code>pmax()</code> et
+<code>pmin()</code> ;</li>
+<li>choisir entre plusieurs cas nommés avec <code>switch()</code> ;</li>
+<li>programmer un barème à tranches, pour une valeur puis pour un
+vecteur.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li><code>if</code> : exécuter ou non</li>
+<li><code>if … else</code> : choisir entre deux branches</li>
+<li><code>else if</code> : plusieurs cas</li>
+<li>La condition d’un <code>if</code> : une seule valeur</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="7" type="1">
+<li><code>if</code> renvoie une valeur</li>
+<li><code>ifelse()</code> : décider pour chaque élément d’un
+vecteur</li>
+<li><code>pmax()</code> et <code>pmin()</code> : une condition devenue
+calcul</li>
+<li><code>switch()</code> : choisir parmi des cas nommés</li>
+<li>Application économique : un barème d’impôt progressif</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un impôt progressif applique un taux qui dépend du revenu : rien
+jusqu’à un seuil, 20 % sur la tranche suivante, 30 % au-delà. Le calcul
+n’est pas le même pour tous les contribuables : le programme doit
+<strong>choisir</strong> la formule selon le revenu.</p>
+</div>
+<div class="etape">
+<p>Jusqu’ici, nos programmes exécutaient toujours les mêmes lignes, dans
+le même ordre. La <strong>condition</strong> est la brique qui permet à
+un programme de prendre une décision.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Instruction conditionnelle</strong> : une instruction qui
+exécute un bloc de code seulement si une condition est vraie.</li>
+<li><strong>Condition</strong> : une expression logique dont le résultat
+est <code>TRUE</code> ou <code>FALSE</code>.</li>
+<li><strong>Bloc</strong> : une suite d’instructions réunies entre
+accolades <code>{ }</code>.</li>
+<li><strong>Branche</strong> : chacun des blocs entre lesquels le
+programme choisit.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="if : exécuter ou non">
+<h2><code>if</code> : exécuter ou non</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>revenu <span class="ot">&lt;-</span> <span class="dv">150000</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">120000</span>) {                  <span class="co"># la condition, entre parenthèses</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Tranche haute&quot;</span>)              <span class="co"># le bloc, entre accolades</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.1">
+<pre><code>Tranche haute</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Si la condition est vraie, le bloc est exécuté ; sinon, R passe à la
+suite. <code>message()</code> affiche un texte d’information.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="if … else : choisir entre deux branches">
+<h2><code>if … else</code> : choisir entre deux branches (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>revenu <span class="ot">&lt;-</span> <span class="dv">25000</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> <span class="fl">0.20</span> <span class="sc">*</span> (revenu <span class="sc">-</span> <span class="dv">30000</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>impot</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.2">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Une seule des deux branches est exécutée, jamais les deux.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="if … else : choisir entre deux branches">
+<h2><code>if … else</code> : choisir entre deux branches (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning" data-title="La place du else">
+<p><code>else</code> s’écrit <strong>sur la même ligne que l’accolade
+fermante</strong> qui le précède : <code>} else {</code>. Placé au début
+de la ligne suivante, il provoque dans la console l’erreur
+<code>unexpected 'else'</code>, car R a déjà considéré le
+<code>if</code> comme terminé.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="else if : plusieurs cas">
+<h2><code>else if</code> : plusieurs cas (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>revenu <span class="ot">&lt;-</span> <span class="dv">80000</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">120000</span>) {</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  tranche <span class="ot">&lt;-</span> <span class="st">&quot;haute&quot;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  tranche <span class="ot">&lt;-</span> <span class="st">&quot;moyenne&quot;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  tranche <span class="ot">&lt;-</span> <span class="st">&quot;basse&quot;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>tranche</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.3">
+<pre><code>[1] &quot;moyenne&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les conditions sont examinées <strong>dans l’ordre</strong>, et R
+s’arrête à la première qui est vraie. La deuxième condition n’a donc pas
+besoin de préciser <code>revenu &lt;= 120000</code> : si on l’examine,
+c’est que la première était fausse.</p>
+</div>
+</section>
+<section class="diapo" data-section="else if : plusieurs cas">
+<h2><code>else if</code> : plusieurs cas (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’ordre compte. En testant d’abord <code>revenu &gt; 30000</code>, un
+revenu de 150 000 serait classé « moyenne », et la branche « haute » ne
+serait jamais atteinte.</p>
+</div>
+</section>
+<section class="diapo" data-section="else if : plusieurs cas">
+<h2>Le tableau d’exécution d’une condition</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pour vérifier une suite de conditions, on la déroule sur des valeurs
+choisies, <strong>dont les seuils eux-mêmes</strong>.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th><code>revenu</code></th>
+<th><code>revenu &gt; 120000</code></th>
+<th><code>revenu &gt; 30000</code></th>
+<th><code>tranche</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20 000</td>
+<td>faux</td>
+<td>faux</td>
+<td>basse</td>
+</tr>
+<tr>
+<td>30 000</td>
+<td>faux</td>
+<td>faux</td>
+<td>basse</td>
+</tr>
+<tr>
+<td>80 000</td>
+<td>faux</td>
+<td>vrai</td>
+<td>moyenne</td>
+</tr>
+<tr>
+<td>120 000</td>
+<td>faux</td>
+<td>vrai</td>
+<td>moyenne</td>
+</tr>
+<tr>
+<td>150 000</td>
+<td>vrai</td>
+<td>—</td>
+<td>haute</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="La condition d’un if : une seule valeur">
+<h2>La condition d’un <code>if</code> : une seule valeur (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un <code>if</code> prend <strong>une</strong> décision. Sa condition
+doit donc être <strong>une seule</strong> valeur logique, ni un vecteur,
+ni une valeur manquante.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>revenus <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">150000</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenus <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Imposable&quot;</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 9.4">
+<pre><code>Error in `if (revenus &gt; 30000) ...`:
+! the condition has length &gt; 1</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="La condition d’un if : une seule valeur">
+<h2>La condition d’un <code>if</code> : une seule valeur (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>revenu <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Imposable&quot;</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 9.5">
+<pre><code>Error in `if (revenu &gt; 30000) ...`:
+! missing value where TRUE/FALSE needed</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Ces deux messages sont à connaître : ils signalent presque toujours
+que l’on a appliqué un <code>if</code> à un vecteur, ou qu’une valeur
+manquante s’est glissée dans les données.</p>
+</div>
+<div class="etape">
+<p>Pour décider à partir d’un vecteur, on le ramène à une seule valeur
+avec <code>any()</code> ou <code>all()</code>, ou l’on teste la valeur
+manquante d’abord :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La condition d’un if : une seule valeur">
+<h2>La condition d’un <code>if</code> : une seule valeur (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">any</span>(revenus <span class="sc">&gt;</span> <span class="dv">30000</span>)) <span class="fu">message</span>(<span class="st">&quot;Au moins un contribuable imposable&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.6">
+<pre><code>Au moins un contribuable imposable</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">is.na</span>(revenu)) <span class="fu">message</span>(<span class="st">&quot;Revenu non renseigné&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.7">
+<pre><code>Revenu non renseigné</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Quand un bloc ne contient qu’une instruction courte, on peut l’écrire
+sur la même ligne, sans accolades. Dès qu’il y a un <code>else</code>,
+les accolades sont préférables.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La condition d’un if : une seule valeur">
+<h2><code>&amp;&amp;</code> et <code>||</code> : les opérateurs des
+conditions (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le chapitre 4 a présenté <code>&amp;</code> et <code>|</code>, qui
+opèrent élément par élément sur des vecteurs. Dans un <code>if</code>,
+on utilise leurs versions doublées.</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Opérateur</th>
+<th>Opère sur</th>
+<th>S’arrête dès que possible</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;</code>, <code>\|</code></td>
+<td>Des vecteurs, élément par élément</td>
+<td>Non</td>
+<td>Filtres, <code>ifelse()</code></td>
+</tr>
+<tr>
+<td><code>&amp;&amp;</code>, <code>\|\|</code></td>
+<td><strong>Une seule</strong> valeur de chaque côté</td>
+<td>Oui</td>
+<td>Conditions de <code>if</code> et de <code>while</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><code>&amp;&amp;</code> n’évalue son second terme que si le premier
+est vrai. Cette propriété protège un calcul qui n’aurait pas de sens
+:</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La condition d’un if : une seule valeur">
+<h2><code>&amp;&amp;</code> et <code>||</code> : les opérateurs des
+conditions (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>effectif <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>ca <span class="ot">&lt;-</span> <span class="dv">500</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (effectif <span class="sc">!=</span> <span class="dv">0</span> <span class="sc">&amp;&amp;</span> ca <span class="sc">/</span> effectif <span class="sc">&gt;</span> <span class="dv">100</span>) {</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Productivité élevée&quot;</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Calcul impossible ou productivité faible&quot;</span>)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.8">
+<pre><code>Calcul impossible ou productivité faible</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Comme <code>effectif</code> vaut 0, la division n’est jamais
+tentée.</p>
+</div>
+</section>
+<section class="diapo" data-section="if renvoie une valeur">
+<h2><code>if</code> renvoie une valeur</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En R, un <code>if</code> est une expression : il
+<strong>vaut</strong> le résultat de la branche exécutée. On peut donc
+l’affecter directement.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>taux <span class="ot">&lt;-</span> <span class="fl">0.07</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>position <span class="ot">&lt;-</span> <span class="cf">if</span> (taux <span class="sc">&lt;</span> <span class="fl">0.02</span>) <span class="st">&quot;sous la cible&quot;</span> <span class="cf">else</span> <span class="cf">if</span> (taux <span class="sc">&lt;=</span> <span class="fl">0.05</span>) <span class="st">&quot;dans la cible&quot;</span> <span class="cf">else</span> <span class="st">&quot;au-dessus&quot;</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>position</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.9">
+<pre><code>[1] &quot;au-dessus&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="ifelse() : décider pour chaque élément d’un vecteur">
+<h2><code>ifelse()</code> : décider pour chaque élément d’un vecteur
+(1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>if</code> décide une fois. <code>ifelse()</code> décide
+<strong>pour chaque élément</strong>, et renvoie un vecteur.</p>
+</div>
+<div class="etape">
+<p><code>ifelse(test, oui, non)</code> prend un vecteur logique
+<code>test</code> ; là où il est vrai, le résultat prend la valeur de
+<code>oui</code>, ailleurs celle de <code>non</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>notes <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">8</span>, <span class="dv">15</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ifelse</span>(notes <span class="sc">&gt;=</span> <span class="dv">10</span>, <span class="st">&quot;admis&quot;</span>, <span class="st">&quot;ajourné&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.10">
+<pre><code>[1] &quot;admis&quot;   &quot;ajourné&quot; &quot;admis&quot;  </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On emboîte deux <code>ifelse()</code> pour trois cas :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="ifelse() : décider pour chaque élément d’un vecteur">
+<h2><code>ifelse()</code> : décider pour chaque élément d’un vecteur
+(2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>revenus <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">80000</span>, <span class="dv">150000</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">120000</span>, <span class="st">&quot;haute&quot;</span>,</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>       <span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">30000</span>, <span class="st">&quot;moyenne&quot;</span>, <span class="st">&quot;basse&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.11">
+<pre><code>[1] &quot;basse&quot;   &quot;moyenne&quot; &quot;haute&quot;  </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Au-delà de trois cas, l’écriture devient illisible : on utilise
+<code>cut()</code>, vu au chapitre 7.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="ifelse() : décider pour chaque élément d’un vecteur">
+<h2><code>ifelse()</code> : décider pour chaque élément d’un vecteur
+(3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cut</span>(revenus, <span class="at">breaks =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="cn">Inf</span>, <span class="dv">30000</span>, <span class="dv">120000</span>, <span class="cn">Inf</span>),</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;basse&quot;</span>, <span class="st">&quot;moyenne&quot;</span>, <span class="st">&quot;haute&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.12">
+<pre><code>[1] basse   moyenne haute  
+Levels: basse moyenne haute</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Une valeur manquante dans le test donne une valeur manquante dans le
+résultat, sans erreur :
+<code>ifelse(NA &gt;= 10, "admis", "ajourné")</code> renvoie
+<code>NA</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="ifelse() : décider pour chaque élément d’un vecteur">
+<h2><code>ifelse()</code> : décider pour chaque élément d’un vecteur
+(4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th><code>if … else</code></th>
+<th><code>ifelse()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nombre de décisions</td>
+<td>Une</td>
+<td>Une par élément</td>
+</tr>
+<tr>
+<td>Condition</td>
+<td>Une seule valeur logique</td>
+<td>Un vecteur logique</td>
+</tr>
+<tr>
+<td>Renvoie</td>
+<td>Ce que renvoie la branche</td>
+<td>Un vecteur</td>
+</tr>
+<tr>
+<td>Sert à</td>
+<td>Diriger le déroulement du programme</td>
+<td>Créer ou recoder une variable</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="pmax() et pmin() : une condition devenue calcul">
+<h2><code>pmax()</code> et <code>pmin()</code> : une condition devenue
+calcul (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Beaucoup de règles économiques s’écrivent « le montant qui dépasse un
+seuil, ou zéro » :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mi>s</mi><mo>,</mo><mspace width="0.222em"></mspace><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\max(x - s,\ 0)</annotation></semantics></math>.
+<code>pmax()</code> calcule ce maximum <strong>élément par
+élément</strong>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>revenus <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">80000</span>, <span class="dv">150000</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pmax</span>(revenus <span class="sc">-</span> <span class="dv">30000</span>, <span class="dv">0</span>)      <span class="co"># part du revenu au-dessus de 30 000, ou zéro</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.13">
+<pre><code>[1]      0  50000 120000</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(revenus <span class="sc">-</span> <span class="dv">30000</span>, <span class="dv">0</span>)       <span class="co"># max() renvoie un seul nombre : ce n&#39;est pas la même fonction</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.14">
+<pre><code>[1] 120000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="pmax() et pmin() : une condition devenue calcul">
+<h2><code>pmax()</code> et <code>pmin()</code> : une condition devenue
+calcul (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max(x, y)</code></td>
+<td><strong>Un</strong> nombre : le plus grand de toutes les
+valeurs</td>
+</tr>
+<tr>
+<td><code>pmax(x, y)</code></td>
+<td><strong>Un vecteur</strong> : le plus grand, position par
+position</td>
+</tr>
+<tr>
+<td><code>pmin(x, y)</code></td>
+<td>Un vecteur : le plus petit, position par position</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Un salaire avec heures supplémentaires en donne un exemple. Les 40
+premières heures sont payées 500 DA, les suivantes 750 DA :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>heures <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">35</span>, <span class="dv">40</span>, <span class="dv">46</span>, <span class="dv">52</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="fu">pmin</span>(heures, <span class="dv">40</span>) <span class="sc">*</span> <span class="dv">500</span> <span class="sc">+</span> <span class="fu">pmax</span>(heures <span class="sc">-</span> <span class="dv">40</span>, <span class="dv">0</span>) <span class="sc">*</span> <span class="dv">750</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.15">
+<pre><code>[1] 17500 20000 24500 29000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="pmax() et pmin() : une condition devenue calcul">
+<h2><code>pmax()</code> et <code>pmin()</code> : une condition devenue
+calcul (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>pmin(heures, 40)</code> est le nombre d’heures normales,
+plafonné à 40 ; <code>pmax(heures - 40, 0)</code> est le nombre d’heures
+supplémentaires, jamais négatif. Aucun <code>if</code> n’est
+nécessaire.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="switch() : choisir parmi des cas nommés">
+<h2><code>switch()</code> : choisir parmi des cas nommés</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Quand le choix dépend d’un texte, <code>switch()</code> remplace une
+suite de <code>else if</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>forme <span class="ot">&lt;-</span> <span class="st">&quot;sarl&quot;</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>capital_minimal <span class="ot">&lt;-</span> <span class="cf">switch</span>(forme,</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>                          <span class="st">&quot;sarl&quot;</span> <span class="ot">=</span> <span class="dv">100000</span>,</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>                          <span class="st">&quot;spa&quot;</span>  <span class="ot">=</span> <span class="dv">1000000</span>,</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>                          <span class="cn">NA</span>)             <span class="co"># valeur par défaut, si aucun cas ne correspond</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>capital_minimal</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.16">
+<pre><code>[1] 1e+05</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les montants sont des valeurs d’exemple. Sans valeur par défaut, un
+cas inconnu renvoie <code>NULL</code> sans le signaler : on en prévoit
+toujours une.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>Application économique : un barème d’impôt progressif</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Un barème d’exemple comporte trois
+tranches.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Tranche de revenu annuel</th>
+<th>Taux appliqué à la tranche</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jusqu’à 30 000</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>De 30 000 à 120 000</td>
+<td>20 %</td>
+</tr>
+<tr>
+<td>Au-delà de 120 000</td>
+<td>30 %</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>On veut l’impôt, le taux moyen et le taux marginal, pour un
+contribuable puis pour six.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>La formule</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Dans un barème progressif, chaque taux ne s’applique qu’à <strong>la
+partie du revenu située dans sa tranche</strong> :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mo>,</mo><mn>20</mn><mo>×</mo><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mspace width="0.222em"></mspace><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>90</mn><mspace width="0.167em"></mspace><mn>000</mn><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo>+</mo><mn>0</mn><mo>,</mo><mn>30</mn><mo>×</mo><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>120</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mspace width="0.222em"></mspace><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
+T(R) = 0{,}20 \times \min\bigl(\max(R - 30\,000,\ 0),\ 90\,000\bigr) + 0{,}30 \times \max(R - 120\,000,\ 0)
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le <strong>taux moyen</strong> est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">T(R)/R</annotation></semantics></math>
+; le <strong>taux marginal</strong> est le taux de la tranche où se
+trouve le dernier dinar gagné.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>À la main, pour un revenu de 150 000</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Tranche à 20 % : de 30 000 à 120 000, soit 90 000, donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>90</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>20</mn><mo>=</mo><mn>18</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">90\,000 \times 0{,}20 = 18\,000</annotation></semantics></math>.</li>
+<li>Tranche à 30 % : de 120 000 à 150 000, soit 30 000, donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>30</mn><mo>=</mo><mn>9</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">30\,000 \times 0{,}30 = 9\,000</annotation></semantics></math>.</li>
+<li>Impôt : 27 000. Taux moyen :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>27</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mn>150</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>18</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">27\,000 / 150\,000 = 18\,\%</annotation></semantics></math>.
+Taux marginal : 30 %.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>Pour un contribuable : <code>if … else if</code> (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>revenu <span class="ot">&lt;-</span> <span class="dv">150000</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">120000</span>) {</span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> (<span class="dv">120000</span> <span class="sc">-</span> <span class="dv">30000</span>) <span class="sc">*</span> <span class="fl">0.20</span> <span class="sc">+</span> (revenu <span class="sc">-</span> <span class="dv">120000</span>) <span class="sc">*</span> <span class="fl">0.30</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> (revenu <span class="sc">-</span> <span class="dv">30000</span>) <span class="sc">*</span> <span class="fl">0.20</span></span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>impot</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.17">
+<pre><code>[1] 27000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>Pour un contribuable : <code>if … else if</code> (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>impot <span class="sc">/</span> revenu                <span class="co"># taux moyen</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.18">
+<pre><code>[1] 0.18</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>Pour un vecteur de contribuables : <code>pmax()</code> et
+<code>pmin()</code> (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le <code>if</code> précédent ne fonctionne que pour un revenu. Pour
+un vecteur, on traduit directement la formule.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>revenus <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">30000</span>, <span class="dv">80000</span>, <span class="dv">120000</span>, <span class="dv">150000</span>, <span class="dv">400000</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>base_20 <span class="ot">&lt;-</span> <span class="fu">pmin</span>(<span class="fu">pmax</span>(revenus <span class="sc">-</span> <span class="dv">30000</span>, <span class="dv">0</span>), <span class="dv">90000</span>)   <span class="co"># part du revenu dans la tranche à 20 %</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>base_30 <span class="ot">&lt;-</span> <span class="fu">pmax</span>(revenus <span class="sc">-</span> <span class="dv">120000</span>, <span class="dv">0</span>)               <span class="co"># part du revenu dans la tranche à 30 %</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>impots  <span class="ot">&lt;-</span> <span class="fl">0.20</span> <span class="sc">*</span> base_20 <span class="sc">+</span> <span class="fl">0.30</span> <span class="sc">*</span> base_30</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>taux_moyen    <span class="ot">&lt;-</span> impots <span class="sc">/</span> revenus</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>taux_marginal <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">120000</span>, <span class="fl">0.30</span>,</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>                        <span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">30000</span>, <span class="fl">0.20</span>, <span class="dv">0</span>))</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">revenu =</span> revenus, <span class="at">impot =</span> impots,</span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>           <span class="at">taux_moyen =</span> <span class="fu">round</span>(taux_moyen <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>),</span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>           <span class="at">taux_marginal =</span> taux_marginal <span class="sc">*</span> <span class="dv">100</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>Pour un vecteur de contribuables : <code>pmax()</code> et
+<code>pmin()</code> (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.19">
+<pre><code>  revenu  impot taux_moyen taux_marginal
+1  20000      0        0.0             0
+2  30000      0        0.0             0
+3  80000  10000       12.5            20
+4 120000  18000       15.0            20
+5 150000  27000       18.0            30
+6 400000 102000       25.5            30</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le cinquième contribuable, à 150 000, retrouve l’impôt de 27 000 et
+le taux moyen de 18 % calculés à la main et par le <code>if</code>. Les
+trois écritures concordent.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>Une écriture fausse, pour comparer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une erreur fréquente consiste à appliquer le taux de la tranche
+atteinte à tout le revenu imposable :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">120000</span>, <span class="fl">0.30</span> <span class="sc">*</span> (revenus <span class="sc">-</span> <span class="dv">30000</span>),</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">30000</span>, <span class="fl">0.20</span> <span class="sc">*</span> (revenus <span class="sc">-</span> <span class="dv">30000</span>), <span class="dv">0</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.20">
+<pre><code>[1]      0      0  10000  18000  36000 111000</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Pour 150 000, cette écriture donne 36 000 au lieu de 27 000. Elle
+crée de plus un saut : gagner un dinar au-delà de 120 000 ferait passer
+l’impôt de 18 000 à 27 000. Un barème progressif ne produit jamais un
+tel effet de seuil.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un barème d’impôt progressif">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Lecture économique.</strong> Le taux moyen augmente avec le
+revenu, de 0 à 25,5 % dans notre échantillon, mais reste toujours
+inférieur au taux marginal : c’est la définition d’un impôt progressif.
+Le contribuable à 400 000 est taxé à 30 % sur son dernier dinar, et à
+25,5 % sur l’ensemble.</li>
+<li><strong>Lecture statistique.</strong> Le taux marginal ne prend que
+trois valeurs : c’est une variable qualitative ordonnée déduite d’une
+variable quantitative. Le taux moyen, lui, est continu.</li>
+<li><strong>Lecture informatique.</strong> La version <code>if</code>
+est lisible mais ne traite qu’un revenu. La version <code>pmax()</code>
+et <code>pmin()</code> traite des milliers de revenus en une ligne, et
+sa forme est celle de la formule. Le contrôle sur une valeur calculée à
+la main, et sur les valeurs des seuils, est ce qui distingue l’écriture
+juste de l’écriture fausse.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the condition has length &gt; 1</code></td>
+<td><code>if</code> appliqué à un vecteur</td>
+<td><code>ifelse()</code>, ou <code>any()</code>,
+<code>all()</code></td>
+</tr>
+<tr>
+<td><code>missing value where TRUE/FALSE needed</code></td>
+<td>La condition vaut <code>NA</code></td>
+<td>Tester <code>is.na()</code> d’abord</td>
+</tr>
+<tr>
+<td><code>unexpected 'else'</code></td>
+<td><code>else</code> au début d’une ligne</td>
+<td><code>} else {</code> sur la même ligne</td>
+</tr>
+<tr>
+<td><code>'length = 2' in coercion to 'logical(1)'</code></td>
+<td><code>&amp;&amp;</code> ou <code>\|\|</code> appliqué à un
+vecteur</td>
+<td><code>&amp;</code>, <code>\|</code>, ou réduire avec
+<code>any()</code>, <code>all()</code></td>
+</tr>
+<tr>
+<td><code>unexpected '='</code> dans un <code>if</code></td>
+<td><code>=</code> au lieu de <code>==</code></td>
+<td><code>if (x == 5)</code></td>
+</tr>
+<tr>
+<td>Une branche n’est jamais exécutée</td>
+<td>Conditions testées dans le mauvais ordre</td>
+<td>Du cas le plus restrictif au plus général</td>
+</tr>
+<tr>
+<td><code>ifelse()</code> renvoie des <code>NA</code></td>
+<td>Valeurs manquantes dans le test</td>
+<td>Les traiter avant</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max(x - s, 0)</code> renvoie un seul nombre</td>
+<td><code>max()</code> au lieu de <code>pmax()</code></td>
+<td><code>pmax(x - s, 0)</code></td>
+</tr>
+<tr>
+<td><code>switch()</code> renvoie <code>NULL</code></td>
+<td>Cas non prévu, sans valeur par défaut</td>
+<td>Ajouter une valeur par défaut</td>
+</tr>
+<tr>
+<td>Résultat faux exactement au seuil</td>
+<td><code>&gt;</code> au lieu de <code>&gt;=</code>, ou l’inverse</td>
+<td>Tester les valeurs des seuils</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><code>if (condition) { … } else { … }</code> exécute une branche ou
+l’autre ; <code>else</code> suit l’accolade sur la même ligne.</li>
+<li>La condition d’un <code>if</code> est <strong>une seule</strong>
+valeur logique, jamais un vecteur ni <code>NA</code>.</li>
+<li>Dans un enchaînement <code>else if</code>, <strong>l’ordre</strong>
+des tests compte.</li>
+<li><code>&amp;&amp;</code> et <code>||</code> pour les conditions ;
+<code>&amp;</code> et <code>|</code> pour les vecteurs.</li>
+<li><code>ifelse(test, oui, non)</code> décide pour <strong>chaque
+élément</strong> d’un vecteur.</li>
+<li><code>pmax(x - s, 0)</code> et <code>pmin(x, s)</code> remplacent
+une condition par un calcul.</li>
+<li>On teste toujours les <strong>seuils</strong> et une valeur calculée
+à la main.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>L’écriture</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">120000</span>) {</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  tranche <span class="ot">&lt;-</span> <span class="st">&quot;haute&quot;</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>  tranche <span class="ot">&lt;-</span> <span class="st">&quot;moyenne&quot;</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>  tranche <span class="ot">&lt;-</span> <span class="st">&quot;basse&quot;</span></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<ul>
+<li><code>else</code> suit l’accolade fermante, sur la même ligne.</li>
+<li>Les tests sont examinés dans l’ordre ; R s’arrête au premier qui est
+vrai.</li>
+<li>La condition est <strong>une seule</strong> valeur logique.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Une valeur ou un vecteur ?</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Besoin</th>
+<th>Outil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Diriger le programme selon une valeur</td>
+<td><code>if … else</code></td>
+</tr>
+<tr>
+<td>Recoder chaque élément d’un vecteur</td>
+<td><code>ifelse(test, oui, non)</code></td>
+</tr>
+<tr>
+<td>Plus de trois classes</td>
+<td><code>cut(x, breaks, labels)</code></td>
+</tr>
+<tr>
+<td>« Ce qui dépasse le seuil, ou zéro »</td>
+<td><code>pmax(x - s, 0)</code></td>
+</tr>
+<tr>
+<td>« Au plus le plafond »</td>
+<td><code>pmin(x, p)</code></td>
+</tr>
+<tr>
+<td>Choisir selon un texte</td>
+<td><code>switch(x, "a" = …, "b" = …, defaut)</code></td>
+</tr>
+<tr>
+<td>Réduire un vecteur à une décision</td>
+<td><code>any()</code>, <code>all()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les opérateurs</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Dans un <code>if</code> ou un <code>while</code></th>
+<th>Sur des vecteurs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;&amp;</code>, <code>\|\|</code> : une valeur de chaque
+côté ; s’arrêtent dès que possible</td>
+<td><code>&amp;</code>, <code>\|</code> : élément par élément</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Le barème à tranches</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.22" lang="R">
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>base_20 <span class="ot">&lt;-</span> <span class="fu">pmin</span>(<span class="fu">pmax</span>(R <span class="sc">-</span> <span class="dv">30000</span>, <span class="dv">0</span>), <span class="dv">90000</span>)    <span class="co"># part du revenu dans la tranche à 20 %</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>base_30 <span class="ot">&lt;-</span> <span class="fu">pmax</span>(R <span class="sc">-</span> <span class="dv">120000</span>, <span class="dv">0</span>)                <span class="co"># part du revenu dans la tranche à 30 %</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>impot   <span class="ot">&lt;-</span> <span class="fl">0.20</span> <span class="sc">*</span> base_20 <span class="sc">+</span> <span class="fl">0.30</span> <span class="sc">*</span> base_30</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les messages à reconnaître</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the condition has length &gt; 1</code></td>
+<td><code>if</code> sur un vecteur</td>
+</tr>
+<tr>
+<td><code>missing value where TRUE/FALSE needed</code></td>
+<td>Condition <code>NA</code></td>
+</tr>
+<tr>
+<td><code>unexpected 'else'</code></td>
+<td><code>else</code> en début de ligne</td>
+</tr>
+<tr>
+<td><code>argument is of length zero</code></td>
+<td>Condition vide</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les réflexes</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Tester les seuils eux-mêmes.</li>
+<li>Tester d’abord le cas le plus restrictif.</li>
+<li>Tester <code>is.na()</code> avant toute autre condition.</li>
+<li>Vérifier une valeur à la main.</li>
+<li>Une valeur par défaut dans chaque <code>switch()</code>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 9.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Dérouler un enchaînement de
+conditions.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.23" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>note <span class="ot">&lt;-</span> <span class="fl">9.5</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (note <span class="sc">&gt;=</span> <span class="dv">10</span>) {</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  decision <span class="ot">&lt;-</span> <span class="st">&quot;admis&quot;</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="cf">if</span> (note <span class="sc">&gt;=</span> <span class="dv">8</span>) {</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  decision <span class="ot">&lt;-</span> <span class="st">&quot;rattrapage&quot;</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>  decision <span class="ot">&lt;-</span> <span class="st">&quot;ajourné&quot;</span></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Que vaut <code>decision</code> ? Et pour une note de 10, de 8, de 7,9
+?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 9.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Corriger l’ordre des tests.</p>
+</div>
+<div class="etape">
+<p>Une remise vaut 5 % du chiffre d’affaires au-delà de 1 000 000 DA, 2
+% au-delà de 500 000 DA, rien sinon. Le code suivant est faux. Pourquoi
+? Corrigez-le et donnez la remise pour 900 000, 1 200 000 et 400
+000.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.31" lang="R">
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ifelse</span>(ca <span class="sc">&gt;</span> <span class="dv">500000</span>, <span class="fl">0.02</span> <span class="sc">*</span> ca,</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>       <span class="fu">ifelse</span>(ca <span class="sc">&gt;</span> <span class="dv">1000000</span>, <span class="fl">0.05</span> <span class="sc">*</span> ca, <span class="dv">0</span>))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 9.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Programmer une règle pour une valeur, puis
+pour un vecteur.</p>
+</div>
+<div class="etape">
+<p>Les 40 premières heures de la semaine sont payées 500 DA, les
+suivantes 750 DA.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculez le salaire pour 46 heures avec un <code>if</code>.</li>
+<li>Calculez-le en une ligne pour <code>c(35, 40, 46, 52)</code>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 9</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

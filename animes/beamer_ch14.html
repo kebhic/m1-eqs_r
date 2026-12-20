@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erreurs, débogage, qualité et performance — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Erreurs, débogage, qualité et performance</h1><div class="sous">Chapitre 14 · Programmer</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li><p>distinguer un message, un avertissement et une erreur ;</p></li>
+<li><p>lire un message d’erreur et trouver l’appel qui l’a produit
+;</p></li>
+<li><p>appliquer une méthode en cinq étapes pour corriger un programme
+;</p></li>
+<li><p>repérer une erreur <strong>silencieuse</strong>, celle qui ne
+produit aucun message ;</p></li>
+<li><p>empêcher une erreur d’arrêter un traitement avec
+<code>tryCatch()</code> ;</p></li>
+<li><p>protéger une fonction par des contrôles ;</p></li>
+<li><p>écrire un code lisible ;</p></li>
+<li><p>mesurer une durée d’exécution et éviter les deux causes de
+lenteur les plus courantes.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>L’idée</li>
+<li>Définitions</li>
+<li>Trois sortes de signaux</li>
+<li>Lire un message d’erreur</li>
+<li>Une méthode en cinq étapes</li>
+<li>Les outils pour localiser</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="7" type="1">
+<li>Les erreurs silencieuses</li>
+<li>Empêcher une erreur d’arrêter un traitement</li>
+<li>Protéger ses fonctions</li>
+<li>Écrire un code lisible</li>
+<li>Mesurer et améliorer la vitesse</li>
+<li>Application économique : un traitement qui résiste aux cas
+anormaux</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="L’idée">
+<h2>L’idée</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Tout programme contient des erreurs au moment où on l’écrit. La
+compétence n’est pas de ne pas en faire : c’est de les <strong>trouver
+vite</strong> et d’être sûr de les avoir corrigées. Cela s’apprend comme
+une méthode, et non comme un don.</p>
+</div>
+<div class="etape">
+<p>Il existe deux sortes d’erreurs. Celles que R signale sont les plus
+faciles : il y a un message. Les plus dangereuses sont celles où le
+programme s’exécute sans rien dire et donne un <strong>résultat
+faux</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Erreur</strong> : R ne peut pas continuer ; l’exécution
+s’arrête et aucun résultat n’est produit.</li>
+<li><strong>Avertissement</strong> (<em>warning</em>) : R a continué,
+mais signale un résultat douteux.</li>
+<li><strong>Message</strong> : une simple information.</li>
+<li><strong>Bogue</strong> (<em>bug</em>) : un défaut du programme,
+signalé ou non.</li>
+<li><strong>Déboguer</strong> : chercher la cause d’un défaut et la
+corriger.</li>
+<li><strong>Pile d’appels</strong> : la suite des fonctions en cours
+d’exécution, chacune appelée par la précédente.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Trois sortes de signaux">
+<h2>Trois sortes de signaux (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">message</span>(<span class="st">&quot;Lecture du fichier terminée&quot;</span>)     <span class="co"># information : le programme continue</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.1">
+<pre><code>Lecture du fichier terminée</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.numeric</span>(<span class="st">&quot;12,5&quot;</span>)                         <span class="co"># avertissement : un résultat est produit, NA</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.2">
+<pre><code>Warning: NAs introduced by coercion</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.2">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Trois sortes de signaux">
+<h2>Trois sortes de signaux (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.3" lang="R">
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">log</span>(<span class="st">&quot;a&quot;</span>)                                   <span class="co"># erreur : pas de résultat</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 14.3">
+<pre><code>Error in `log()`:
+! non-numeric argument to mathematical function</code></pre>
+</div>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Le programme continue-t-il ?</th>
+<th>Que faire ?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Message</td>
+<td>Oui</td>
+<td>Lire</td>
+</tr>
+<tr>
+<td>Avertissement</td>
+<td>Oui, avec un résultat</td>
+<td><strong>Toujours</strong> comprendre pourquoi avant de
+continuer</td>
+</tr>
+<tr>
+<td>Erreur</td>
+<td>Non</td>
+<td>Corriger</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Trois sortes de signaux">
+<h2>Trois sortes de signaux (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’avertissement est le signal le plus négligé, à tort.
+<code>NAs introduced by coercion</code> signifie que des valeurs ont été
+perdues : ici, la virgule décimale n’est pas comprise par R, et le
+nombre est devenu une valeur manquante. Tout calcul qui suit est
+affecté.</p>
+</div>
+<div class="etape">
+<p>On produit soi-même ces signaux avec <code>message()</code>,
+<code>warning()</code> et <code>stop()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un message d’erreur">
+<h2>Lire un message d’erreur (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un message d’erreur a deux parties : <strong>où</strong> et
+<strong>quoi</strong>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.4" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>taux_croissance <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  x[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">/</span> x[<span class="sc">-</span><span class="fu">length</span>(x)] <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">taux_croissance</span>(<span class="fu">c</span>(<span class="st">&quot;100&quot;</span>, <span class="st">&quot;110&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 14.4">
+<pre><code>Error in `x[-1] / x[-length(x)]`:
+! non-numeric argument to binary operator</code></pre>
+</div>
+</div>
+<div class="etape">
+<ul>
+<li><code>Error in x[-1]/x[-length(x)]</code> : l’instruction où R s’est
+arrêté.</li>
+<li><code>non-numeric argument to binary operator</code> : la raison. Un
+opérateur à deux opérandes, ici <code>/</code>, a reçu autre chose qu’un
+nombre.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Lire un message d’erreur">
+<h2>Lire un message d’erreur (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La cause n’est pas dans la fonction : elle est dans l’appel, qui lui
+donne du texte. C’est le cas le plus fréquent. <strong>L’endroit où R
+s’arrête est rarement l’endroit de la faute.</strong></p>
+</div>
+<div class="etape">
+<div class="encadre note" data-title="Dans la console et sur ce site">
+<p>La console de R écrit une erreur sur une ligne :
+<code>Error in f(x) : message</code>. Les pages de ce site, produites
+par Quarto, l’affichent sur deux lignes : <code>Error in f():</code>,
+puis <code>! message</code>. Le contenu est le même ; seule la
+présentation change.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Lire un message d’erreur">
+<h2>Remonter la pile d’appels (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Quand les fonctions s’appellent les unes les autres, le message ne
+cite que la dernière.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.5" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>calculer  <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">log</span>(x)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>preparer  <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">calculer</span>(x)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>analyser  <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">preparer</span>(x)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">analyser</span>(<span class="st">&quot;a&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 14.5">
+<pre><code>Error in `log()`:
+! non-numeric argument to mathematical function</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le message cite <code>log(x)</code>, alors qu’on a appelé
+<code>analyser()</code>. Dans la console, juste après l’erreur,
+<code>traceback()</code> affiche la suite des appels, le plus récent en
+premier :</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un message d’erreur">
+<h2>Remonter la pile d’appels (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.6" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">traceback</span>()</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># 3: calculer(x)</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 2: preparer(x)</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 1: analyser(&quot;a&quot;)</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>On lit de bas en haut : <code>analyser("a")</code> a appelé
+<code>preparer()</code>, qui a appelé <code>calculer()</code>, où
+l’erreur s’est produite. Dans RStudio, le lien <em>Show Traceback</em>
+qui accompagne le message d’erreur donne la même information.</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un message d’erreur">
+<h2>Les messages les plus courants (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message</th>
+<th>Traduction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>object 'x' not found</code></td>
+<td>Ce nom n’existe pas : faute de frappe, ligne non exécutée</td>
+</tr>
+<tr>
+<td><code>could not find function "f"</code></td>
+<td>Fonction mal orthographiée, non définie, ou package non chargé</td>
+</tr>
+<tr>
+<td><code>non-numeric argument to binary operator</code></td>
+<td>Un calcul sur du texte ou un facteur</td>
+</tr>
+<tr>
+<td><code>non-numeric argument to mathematical function</code></td>
+<td>Une fonction mathématique appliquée à du texte</td>
+</tr>
+<tr>
+<td><code>subscript out of bounds</code></td>
+<td>Indice de ligne ou de colonne inexistant</td>
+</tr>
+<tr>
+<td><code>undefined columns selected</code></td>
+<td>Nom de colonne inexistant</td>
+</tr>
+<tr>
+<td><code>argument "x" is missing, with no default</code></td>
+<td>Argument obligatoire oublié</td>
+</tr>
+<tr>
+<td><code>unused argument</code></td>
+<td>Argument que la fonction ne connaît pas</td>
+</tr>
+<tr>
+<td><code>missing value where TRUE/FALSE needed</code></td>
+<td>Un <code>NA</code> dans la condition d’un <code>if</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Lire un message d’erreur">
+<h2>Les messages les plus courants (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message</th>
+<th>Traduction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unexpected symbol</code>, <code>unexpected ')'</code></td>
+<td>Faute de syntaxe : virgule, parenthèse, guillemet</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Le dictionnaire des erreurs du site en donne la liste complète.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (1/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On prend un exemple. La fonction suivante doit calculer le
+<strong>taux de croissance annuel moyen</strong> d’une série : le taux
+constant qui mène de la première valeur à la dernière.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>x</mi><mi>n</mi></msub><msub><mi>x</mi><mn>1</mn></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mfrac><mn>1</mn><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mfrac></msup><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">
+g = \left(\frac{x_n}{x_1}\right)^{\frac{1}{n-1}} - 1
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (2/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>tcam <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(x)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  (x[n] <span class="sc">/</span> x[<span class="dv">1</span>])<span class="sc">^</span>(<span class="dv">1</span> <span class="sc">/</span> n) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>pib <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">180</span>, <span class="dv">186</span>, <span class="dv">191</span>, <span class="dv">189</span>, <span class="dv">172</span>, <span class="dv">181</span>, <span class="dv">195</span>, <span class="dv">204</span>, <span class="dv">212</span>, <span class="dv">221</span>)   <span class="co"># valeurs d&#39;exemple</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">tcam</span>(pib) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.7">
+<pre><code>[1] 2.07</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Aucun message. Le résultat, 2,07 % par an, est plausible. Il est
+faux.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (3/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Étape 1 — Reproduire sur un cas dont on connaît la
+réponse.</strong> Si une grandeur passe de 100 à 200 en une période, son
+taux de croissance est de 100 %. Si elle passe de 100 à 110 puis à 121,
+il est de 10 %.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>))            <span class="co"># attendu : 1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.8">
+<pre><code>[1] 0.4142136</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">110</span>, <span class="dv">121</span>))       <span class="co"># attendu : 0.10</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.9">
+<pre><code>[1] 0.06560224</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le défaut est maintenant visible, sur deux exemples de deux et trois
+valeurs.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (4/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Étape 2 — Réduire.</strong> On garde le plus petit exemple
+qui montre le défaut : <code>c(100, 200)</code>. Deux valeurs se
+vérifient à la main ; dix, non.</p>
+</div>
+<div class="etape">
+<p><strong>Étape 3 — Localiser.</strong> On examine les valeurs
+intermédiaires, une à une.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(x)</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>n                            <span class="co"># 2 : correct</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.10">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (5/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>x[n] <span class="sc">/</span> x[<span class="dv">1</span>]                  <span class="co"># 2 : correct</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.11">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">/</span> n                        <span class="co"># 0.5 : l&#39;exposant devrait être 1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.12">
+<pre><code>[1] 0.5</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le rapport est juste ; l’exposant ne l’est pas. Entre deux valeurs il
+y a <strong>une</strong> période, et non deux : entre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+valeurs, il y a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n - 1</annotation></semantics></math>
+périodes.</p>
+</div>
+<div class="etape">
+<p><strong>Étape 4 — Corriger</strong>, et seulement la cause
+trouvée.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (6/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>tcam <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(x)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  (x[n] <span class="sc">/</span> x[<span class="dv">1</span>])<span class="sc">^</span>(<span class="dv">1</span> <span class="sc">/</span> (n <span class="sc">-</span> <span class="dv">1</span>)) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Étape 5 — Vérifier, et conserver les tests.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.14" lang="R">
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.14">
+<pre><code>[1] 1</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (7/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.15" lang="R">
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">110</span>, <span class="dv">121</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.15">
+<pre><code>[1] 0.1</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.16" lang="R">
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">tcam</span>(pib) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.16">
+<pre><code>[1] 2.31</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les deux cas connus donnent les valeurs attendues. Le taux de la
+série est de 2,31 % par an, et non de 2,07 %. Les deux tests restent
+dans le script : si la fonction est modifiée un jour, ils diront
+aussitôt si elle est encore juste.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une méthode en cinq étapes">
+<h2>Une méthode en cinq étapes (8/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre important" data-title="La méthode">
+<ol type="1">
+<li><strong>Reproduire</strong> le défaut sur un cas dont la réponse est
+connue.</li>
+<li><strong>Réduire</strong> à l’exemple le plus petit.</li>
+<li><strong>Localiser</strong> en examinant les valeurs
+intermédiaires.</li>
+<li><strong>Corriger</strong> la cause, et elle seule.</li>
+<li><strong>Vérifier</strong>, puis garder le test.</li>
+</ol>
+</div>
+</div>
+<div class="etape">
+<p>Ce qu’il ne faut pas faire : modifier le code au hasard jusqu’à ce
+que le message disparaisse. Un message qui disparaît n’est pas un
+programme juste.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les outils pour localiser">
+<h2>Les outils pour localiser (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Afficher.</strong> L’outil le plus simple reste le meilleur
+pour commencer : <code>print()</code>, <code>str()</code>,
+<code>class()</code>, <code>length()</code>, <code>head()</code> sur les
+objets intermédiaires. Dans une boucle, on affiche l’indice et la valeur
+à chaque tour, comme dans le tableau d’exécution du chapitre 10.</p>
+</div>
+<div class="etape">
+<p><strong>S’arrêter dans une fonction.</strong> <code>browser()</code>,
+placé dans le corps d’une fonction, suspend l’exécution à cet endroit.
+La console permet alors d’examiner les variables locales, celles que
+l’on ne voit jamais d’ordinaire.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.17" lang="R">
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>tcam <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(x)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">browser</span>()                          <span class="co"># l&#39;exécution s&#39;arrête ici</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  (x[n] <span class="sc">/</span> x[<span class="dv">1</span>])<span class="sc">^</span>(<span class="dv">1</span> <span class="sc">/</span> n) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les outils pour localiser">
+<h2>Les outils pour localiser (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À l’invite <code>Browse[1]&gt;</code>, on tape le nom d’une variable
+pour voir sa valeur, <code>n</code> pour exécuter la ligne suivante,
+<code>c</code> pour continuer jusqu’à la fin, <code>Q</code> pour
+quitter. On retire <code>browser()</code> une fois le défaut trouvé.</p>
+</div>
+<div class="etape">
+<p><strong>Sans modifier le code.</strong> <code>debugonce(tcam)</code>
+produit le même effet au prochain appel de <code>tcam()</code>, ligne
+par ligne, sans rien écrire dans la fonction. Dans RStudio, un clic dans
+la marge d’un script, à gauche du numéro de ligne, pose un point d’arrêt
+équivalent.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les erreurs silencieuses">
+<h2>Les erreurs silencieuses (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Ce sont les plus coûteuses. Trois familles reviennent sans cesse.</p>
+</div>
+<div class="etape">
+<p><strong>Le décalage d’une unité.</strong> Un indice qui commence ou
+finit une position trop tôt ou trop tard :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+au lieu de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n - 1</annotation></semantics></math>,
+comme ci-dessus. Le remède est le test sur un cas minuscule calculé à la
+main.</p>
+</div>
+<div class="etape">
+<p><strong>Les valeurs manquantes.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.18" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>parts <span class="ot">&lt;-</span> <span class="cf">function</span>(x) x <span class="sc">/</span> <span class="fu">sum</span>(x) <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">parts</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="cn">NA</span>, <span class="dv">30</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.18">
+<pre><code>[1] NA NA NA</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les erreurs silencieuses">
+<h2>Les erreurs silencieuses (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une seule valeur manquante rend <strong>toutes</strong> les parts
+manquantes. Ici, le défaut se voit. Il ne se verrait pas si la fonction
+utilisait <code>na.rm = TRUE</code> sans que l’on ait décidé ce que cela
+signifie : les parts seraient alors calculées sur un total
+incomplet.</p>
+</div>
+<div class="etape">
+<p><strong>Le recyclage et les conversions.</strong> Un vecteur plus
+court répété sans message (chapitre 5) ; un nombre lu comme du texte ;
+un facteur converti en ses codes (chapitre 7). Le remède est le même
+dans tous les cas :</p>
+</div>
+<div class="etape">
+<div class="encadre tip" data-title="Trois contrôles de vraisemblance">
+<ul>
+<li><strong>L’ordre de grandeur</strong> : un taux de croissance annuel
+de 240 % mérite un second regard.</li>
+<li><strong>Les totaux</strong> : des parts doivent sommer à 100 ; un
+tableau d’amortissement doit finir à zéro.</li>
+<li><strong>Le cas simple</strong> : une série constante doit avoir une
+croissance nulle.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Empêcher une erreur d’arrêter un traitement">
+<h2>Empêcher une erreur d’arrêter un traitement (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une erreur arrête tout. Quand on traite vingt fichiers ou cent
+projets, on veut souvent noter l’échec de l’un d’eux et poursuivre.
+C’est le rôle de <code>tryCatch()</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.19" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">log</span>(<span class="st">&quot;a&quot;</span>), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="cn">NA</span>)      <span class="co"># en cas d&#39;erreur : renvoyer NA</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.19">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.20" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">log</span>(<span class="dv">100</span>), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="cn">NA</span>)      <span class="co"># sans erreur : le résultat normal</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.20">
+<pre><code>[1] 4.60517</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Empêcher une erreur d’arrêter un traitement">
+<h2>Empêcher une erreur d’arrêter un traitement (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>tryCatch(expression, error = function(e) ...)</code> évalue
+l’expression. Si elle réussit, son résultat est renvoyé. Si elle échoue,
+la fonction donnée dans <code>error</code> est appelée, et c’est son
+résultat qui est renvoyé.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.21" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">log</span>(<span class="st">&quot;a&quot;</span>), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.21">
+<pre><code>[1] &quot;non-numeric argument to mathematical function&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On peut aussi intercepter les avertissements, avec l’argument
+<code>warning</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Empêcher une erreur d’arrêter un traitement">
+<h2>Empêcher une erreur d’arrêter un traitement (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.22" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">as.numeric</span>(<span class="st">&quot;12,5&quot;</span>), <span class="at">warning =</span> <span class="cf">function</span>(w) <span class="st">&quot;valeur illisible&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.22">
+<pre><code>[1] &quot;valeur illisible&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="encadre warning" data-title="À utiliser avec retenue">
+<p><code>tryCatch()</code> ne corrige rien : il empêche l’arrêt.
+Envelopper tout un programme dans <code>tryCatch()</code> pour ne plus
+voir d’erreurs, c’est fabriquer des erreurs silencieuses.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Protéger ses fonctions">
+<h2>Protéger ses fonctions (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Mieux vaut une erreur claire à l’entrée qu’un message obscur dix
+lignes plus loin, ou pas de message du tout. Le chapitre 11 a présenté
+<code>stop()</code>. <code>stopifnot()</code> permet d’écrire plusieurs
+contrôles en une ligne.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.23" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>tcam <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stopifnot</span>(<span class="fu">is.numeric</span>(x), <span class="fu">length</span>(x) <span class="sc">&gt;=</span> <span class="dv">2</span>)</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(x <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">&quot;la série doit être strictement positive&quot;</span>)</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(x)</span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>  (x[n] <span class="sc">/</span> x[<span class="dv">1</span>])<span class="sc">^</span>(<span class="dv">1</span> <span class="sc">/</span> (n <span class="sc">-</span> <span class="dv">1</span>)) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="st">&quot;a&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 14.23">
+<pre><code>Error in `tcam()`:
+! is.numeric(x) is not TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Protéger ses fonctions">
+<h2>Protéger ses fonctions (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.24" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="dv">120</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 14.24">
+<pre><code>Error in `tcam()`:
+! length(x) &gt;= 2 is not TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.25" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tcam</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="sc">-</span><span class="dv">50</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 14.25">
+<pre><code>Error in `tcam()`:
+! la série doit être strictement positive</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Protéger ses fonctions">
+<h2>Protéger ses fonctions (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>stopifnot()</code> arrête la fonction dès qu’une condition
+n’est pas vraie, et cite cette condition. Le message est sobre ;
+<code>stop()</code> permet d’écrire le sien, plus parlant pour
+l’utilisateur. Un <code>warning()</code> convient quand le résultat
+reste utilisable mais demande l’attention.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire un code lisible">
+<h2>Écrire un code lisible (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un code lisible contient moins d’erreurs, parce qu’on les y voit. Les
+règles suivantes sont celles que ce cours applique depuis le premier
+chapitre.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire un code lisible">
+<h2>Écrire un code lisible (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Plutôt que</th>
+<th>Écrire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Des noms qui disent ce qu’ils contiennent</td>
+<td><code>x2</code>, <code>tmp</code>, <code>d1</code></td>
+<td><code>taux_mensuel</code>, <code>ventes_2023</code></td>
+</tr>
+<tr>
+<td>Des espaces autour des opérateurs et après les virgules</td>
+<td><code>m&lt;-c*r/(1-(1+r)^-n)</code></td>
+<td><code>m &lt;- c * r / (1 - (1 + r)^(-n))</code></td>
+</tr>
+<tr>
+<td>Une instruction par ligne, des lignes courtes</td>
+<td>Tout sur une ligne</td>
+<td>Une étape par ligne</td>
+</tr>
+<tr>
+<td>L’indentation du contenu des accolades</td>
+<td>Tout aligné à gauche</td>
+<td>Deux espaces par niveau</td>
+</tr>
+<tr>
+<td>Pas de valeur numérique enfouie dans le code</td>
+<td><code>prix * 1.19</code></td>
+<td><code>taux_tva &lt;- 0.19</code>, puis
+<code>prix * (1 + taux_tva)</code></td>
+</tr>
+<tr>
+<td>Un commentaire qui dit <strong>pourquoi</strong></td>
+<td><code># on divise par n - 1</code></td>
+<td><code># n valeurs, donc n - 1 périodes</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Écrire un code lisible">
+<h2>Écrire un code lisible (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Plutôt que</th>
+<th>Écrire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pas de code copié trois fois</td>
+<td>Trois blocs presque identiques</td>
+<td>Une fonction</td>
+</tr>
+<tr>
+<td><code>TRUE</code> et <code>FALSE</code> en toutes lettres</td>
+<td><code>T</code>, <code>F</code></td>
+<td><code>TRUE</code>, <code>FALSE</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Dans RStudio, <code>Ctrl + I</code> réindente la sélection, et
+<code>Ctrl + Maj + A</code> la remet en forme.</p>
+</div>
+<div class="etape">
+<p>Un script se lit de haut en bas : les packages, puis les fonctions ou
+l’appel à <code>source()</code>, puis les données, puis l’analyse. Il
+doit s’exécuter en entier dans une session neuve. C’est le dernier test,
+et le seul qui compte :</p>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer et améliorer la vitesse">
+<h2>Mesurer et améliorer la vitesse (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La règle d’ordre : <strong>d’abord juste, ensuite lisible, enfin
+rapide</strong>, et seulement si la lenteur gêne. Un programme rapide et
+faux n’a aucune valeur.</p>
+</div>
+<div class="etape">
+<p><code>system.time()</code> mesure la durée d’une expression. On lit
+la valeur <code>elapsed</code>, le temps écoulé, en secondes.</p>
+</div>
+<div class="etape">
+<p>Voici trois écritures du même calcul, les carrés des entiers de 1 à
+20 000.</p>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer et améliorer la vitesse">
+<h2>Mesurer et améliorer la vitesse (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.26" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">20000</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a>duree_1 <span class="ot">&lt;-</span> <span class="fu">system.time</span>({</span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>  r1 <span class="ot">&lt;-</span> <span class="fu">c</span>()</span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) r1 <span class="ot">&lt;-</span> <span class="fu">c</span>(r1, i<span class="sc">^</span><span class="dv">2</span>)       <span class="co"># le vecteur est agrandi à chaque tour</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a>duree_2 <span class="ot">&lt;-</span> <span class="fu">system.time</span>({</span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a>  r2 <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)                      <span class="co"># le vecteur est créé une fois, à sa taille</span></span>
+<span id="cb49-10"><a href="#cb49-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) r2[i] <span class="ot">&lt;-</span> i<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb49-11"><a href="#cb49-11" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb49-12"><a href="#cb49-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-13"><a href="#cb49-13" aria-hidden="true" tabindex="-1"></a>duree_3 <span class="ot">&lt;-</span> <span class="fu">system.time</span>({</span>
+<span id="cb49-14"><a href="#cb49-14" aria-hidden="true" tabindex="-1"></a>  r3 <span class="ot">&lt;-</span> (<span class="dv">1</span><span class="sc">:</span>n)<span class="sc">^</span><span class="dv">2</span>                         <span class="co"># calcul vectorisé</span></span>
+<span id="cb49-15"><a href="#cb49-15" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb49-16"><a href="#cb49-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-17"><a href="#cb49-17" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(r1, r2)                       <span class="co"># les trois résultats sont les mêmes</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer et améliorer la vitesse">
+<h2>Mesurer et améliorer la vitesse (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.26">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.27" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(r2, r3)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.27">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer et améliorer la vitesse">
+<h2>Mesurer et améliorer la vitesse (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.28" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">agrandir =</span> duree_1[[<span class="st">&quot;elapsed&quot;</span>]], <span class="at">preallouer =</span> duree_2[[<span class="st">&quot;elapsed&quot;</span>]], <span class="at">vectoriser =</span> duree_3[[<span class="st">&quot;elapsed&quot;</span>]])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.28">
+<pre><code>  agrandir preallouer vectoriser 
+     0.424      0.002      0.000 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les durées dépendent de l’ordinateur ; leur <strong>ordre</strong> ne
+change pas. Agrandir un vecteur à chaque tour oblige R à le recopier en
+entier chaque fois : le coût augmente comme le carré de la longueur. Ce
+sont les deux leçons du chapitre 10, que l’on peut maintenant mesurer
+:</p>
+</div>
+</section>
+<section class="diapo" data-section="Mesurer et améliorer la vitesse">
+<h2>Mesurer et améliorer la vitesse (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li><strong>créer le vecteur de résultats à sa taille</strong> avant la
+boucle ;</li>
+<li><strong>vectoriser</strong> quand l’opération s’y prête.</li>
+</ol>
+</div>
+<div class="etape">
+<p>Une troisième s’y ajoute : utiliser la fonction spécialisée quand
+elle existe. <code>colMeans(m)</code> donne le même résultat que
+<code>apply(m, 2, mean)</code>, plus vite.</p>
+</div>
+<div class="etape">
+<p>On vérifie toujours, avec <code>identical()</code> ou
+<code>all.equal()</code>, que la version rapide donne le même résultat
+que la version lente. Et l’on ne cherche à accélérer que ce que la
+mesure a désigné comme lent.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un traitement qui résiste aux cas anormaux">
+<h2>Application économique : un traitement qui résiste aux cas anormaux
+(1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> On reçoit une liste de projets
+d’investissement et l’on doit calculer le taux de rendement interne de
+chacun. L’un d’eux a été mal saisi.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.29" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>  periodes <span class="ot">&lt;-</span> <span class="dv">0</span><span class="sc">:</span>(<span class="fu">length</span>(flux) <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>periodes)</span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a>tri <span class="ot">&lt;-</span> <span class="cf">function</span>(flux) {</span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">uniroot</span>(<span class="cf">function</span>(tx) <span class="fu">van</span>(flux, tx), <span class="at">interval =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>))<span class="sc">$</span>root</span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb55-8"><a href="#cb55-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb55-9"><a href="#cb55-9" aria-hidden="true" tabindex="-1"></a>projets <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">A =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000000</span>, <span class="dv">300000</span>, <span class="dv">350000</span>, <span class="dv">400000</span>, <span class="dv">300000</span>),</span>
+<span id="cb55-10"><a href="#cb55-10" aria-hidden="true" tabindex="-1"></a>                <span class="at">B =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000</span>, <span class="dv">200</span>, <span class="dv">200</span>),</span>
+<span id="cb55-11"><a href="#cb55-11" aria-hidden="true" tabindex="-1"></a>                <span class="at">C =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">500000</span>, <span class="dv">100000</span>, <span class="dv">150000</span>, <span class="dv">200000</span>, <span class="dv">250000</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Le traitement naïf s’arrête.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un traitement qui résiste aux cas anormaux">
+<h2>Application économique : un traitement qui résiste aux cas anormaux
+(2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.30" lang="R">
+<div class="sourceCode" id="cb56"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(projets, tri)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 14.30">
+<pre><code>Error in `uniroot()`:
+! f() values at end points not of opposite sign</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Aucun résultat, pas même pour les projets A et C, qui sont valides.
+Et le message ne dit pas quel projet est en cause.</p>
+</div>
+<div class="etape">
+<p><strong>Comprendre avant de contourner.</strong> On applique la
+méthode : on cherche le projet fautif, puis la cause.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un traitement qui résiste aux cas anormaux">
+<h2>Application économique : un traitement qui résiste aux cas anormaux
+(3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.31" lang="R">
+<div class="sourceCode" id="cb58"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(projets, <span class="cf">function</span>(f) <span class="fu">sum</span>(f))          <span class="co"># somme des flux, sans actualisation</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.31">
+<pre><code>     A      B      C 
+350000   -600 200000 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.32" lang="R">
+<div class="sourceCode" id="cb60"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(projets, van, <span class="at">taux =</span> <span class="dv">0</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.32">
+<pre><code>     A      B      C 
+350000   -600 200000 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un traitement qui résiste aux cas anormaux">
+<h2>Application économique : un traitement qui résiste aux cas anormaux
+(4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.33" lang="R">
+<div class="sourceCode" id="cb62"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(projets, van, <span class="at">taux =</span> <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.33">
+<pre><code>      A       B       C 
+-693750    -850 -371875 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Pour le projet B, la VAN est négative à 0 % comme à 100 % : les
+recettes, 400, ne couvrent pas l’investissement, 1 000. La VAN ne
+s’annule pour aucun taux positif. <code>uniroot()</code> a raison de
+refuser : <strong>ce projet n’a pas de TRI</strong> dans
+l’intervalle.</p>
+</div>
+<div class="etape">
+<p><strong>Rendre le traitement robuste.</strong> L’échec est prévu et a
+un sens ; on le note par une valeur manquante.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un traitement qui résiste aux cas anormaux">
+<h2>Application économique : un traitement qui résiste aux cas anormaux
+(5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.34" lang="R">
+<div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>tri_sur <span class="ot">&lt;-</span> <span class="cf">function</span>(flux) {</span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tryCatch</span>(<span class="fu">tri</span>(flux), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="cn">NA</span>)</span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sapply</span>(projets, tri_sur) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.34">
+<pre><code>    A     B     C 
+13.04    NA 12.83 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Garder la trace.</strong> Un <code>NA</code> sans explication
+est une autre forme de silence. On signale le cas.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un traitement qui résiste aux cas anormaux">
+<h2>Application économique : un traitement qui résiste aux cas anormaux
+(6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.35" lang="R">
+<div class="sourceCode" id="cb66"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>resultats <span class="ot">&lt;-</span> <span class="fu">sapply</span>(projets, tri_sur)</span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>sans_tri <span class="ot">&lt;-</span> <span class="fu">names</span>(resultats)[<span class="fu">is.na</span>(resultats)]</span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">length</span>(sans_tri) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">&quot;Projet(s) sans TRI entre 0 et 100 % : &quot;</span>, <span class="fu">paste</span>(sans_tri, <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>))</span>
+<span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 14.35">
+<pre><code>Projet(s) sans TRI entre 0 et 100 % : B</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un traitement qui résiste aux cas anormaux">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Lecture financière.</strong> Les projets A et C ont des TRI
+de 13,04 % et 12,83 %. Le projet B n’en a pas : ses recettes sont
+inférieures à sa dépense, il détruit de la valeur quel que soit le taux.
+Selon toute vraisemblance, des flux ont été saisis dans une autre unité
+que l’investissement ; la décision à prendre est de <strong>retourner à
+la source</strong>, et non d’écarter la ligne.</li>
+<li><strong>Lecture informatique.</strong> L’erreur n’était pas un
+défaut du programme : elle signalait un défaut des données.
+<code>tryCatch()</code> a été posé autour d’une seule opération, après
+que la cause a été comprise, et l’échec reste visible dans le résultat
+et dans un message.</li>
+<li><strong>La règle.</strong> On n’intercepte une erreur que si l’on
+sait ce qu’elle veut dire.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>On modifie le code au hasard jusqu’à ce que « ça marche »</td>
+<td>Pas de méthode</td>
+<td>Reproduire, réduire, localiser, corriger, vérifier</td>
+</tr>
+<tr>
+<td>On corrige l’endroit que cite le message</td>
+<td>La cause est souvent en amont</td>
+<td><code>traceback()</code> ; examiner les arguments reçus</td>
+</tr>
+<tr>
+<td>Les avertissements sont ignorés</td>
+<td>Le programme a continué</td>
+<td>Les lire tous ; <code>warnings()</code> les réaffiche</td>
+</tr>
+<tr>
+<td>Le résultat est faux sans aucun message</td>
+<td>Erreur silencieuse</td>
+<td>Tester sur un cas calculé à la main</td>
+</tr>
+<tr>
+<td>Un <code>browser()</code> oublié suspend le script</td>
+<td>Outil de débogage laissé en place</td>
+<td>Le retirer</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tout le programme est dans un <code>tryCatch()</code></td>
+<td>Les erreurs sont cachées, non traitées</td>
+<td>L’employer autour d’une opération, garder la trace</td>
+</tr>
+<tr>
+<td>Le script marche chez soi, pas ailleurs</td>
+<td>Objets restés en mémoire, chemins absolus</td>
+<td><em>Restart R</em> puis tout exécuter ; chemins relatifs</td>
+</tr>
+<tr>
+<td>Une boucle très lente</td>
+<td>Vecteur agrandi à chaque tour</td>
+<td>Préallouer ; vectoriser</td>
+</tr>
+<tr>
+<td>On optimise avant d’avoir un résultat juste</td>
+<td>Ordre des priorités inversé</td>
+<td>Juste, lisible, puis rapide</td>
+</tr>
+<tr>
+<td>La version rapide donne un autre résultat</td>
+<td>Non vérifiée</td>
+<td><code>identical()</code> ou <code>all.equal()</code> avec la version
+lente</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>Une <strong>erreur</strong> arrête ; un
+<strong>avertissement</strong> n’arrête pas, et doit toujours être
+compris.</p></li>
+<li><p>Un message d’erreur dit <strong>où</strong> et
+<strong>quoi</strong> ; la cause est souvent <strong>en
+amont</strong>.</p></li>
+<li><p>La méthode : <strong>reproduire, réduire, localiser, corriger,
+vérifier</strong>.</p></li>
+<li><p>L’erreur la plus dangereuse est <strong>silencieuse</strong> :
+seul un test sur un cas connu la révèle.</p></li>
+<li><p><code>tryCatch()</code> empêche l’arrêt ; il ne corrige rien, et
+l’échec doit rester visible.</p></li>
+<li><p><code>stop()</code> et <code>stopifnot()</code> font échouer une
+fonction tôt, avec un message clair.</p></li>
+<li><p>Un code <strong>lisible</strong> contient moins
+d’erreurs.</p></li>
+<li><p><strong>Juste, lisible, rapide</strong>, dans cet ordre ;
+préallouer et vectoriser.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Trois signaux</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Produit par</th>
+<th>Le programme continue ?</th>
+<th>Conduite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Message</td>
+<td><code>message()</code></td>
+<td>Oui</td>
+<td>Lire</td>
+</tr>
+<tr>
+<td>Avertissement</td>
+<td><code>warning()</code></td>
+<td>Oui</td>
+<td>Toujours comprendre</td>
+</tr>
+<tr>
+<td>Erreur</td>
+<td><code>stop()</code></td>
+<td>Non</td>
+<td>Corriger</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>La méthode</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li><strong>Reproduire</strong> sur un cas dont la réponse est
+connue.</li>
+<li><strong>Réduire</strong> au plus petit exemple.</li>
+<li><strong>Localiser</strong> : valeurs intermédiaires,
+<code>traceback()</code>.</li>
+<li><strong>Corriger</strong> la cause, et elle seule.</li>
+<li><strong>Vérifier</strong>, et garder le test.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les outils</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.36" lang="R">
+<div class="sourceCode" id="cb68"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">traceback</span>()                 <span class="co"># après une erreur : la suite des appels</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(x); <span class="fu">str</span>(x)            <span class="co"># valeurs intermédiaires</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a><span class="fu">browser</span>()                   <span class="co"># dans une fonction : s&#39;arrêter ici (n, c, Q)</span></span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a><span class="fu">debugonce</span>(f)                <span class="co"># exécuter f ligne par ligne au prochain appel</span></span>
+<span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a><span class="fu">warnings</span>()                  <span class="co"># réafficher les avertissements</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les erreurs silencieuses</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Famille</th>
+<th>Exemple</th>
+<th>Garde-fou</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Décalage d’une unité</td>
+<td><code>n</code> au lieu de <code>n - 1</code> ;
+<code>1:n-1</code></td>
+<td>Test sur deux ou trois valeurs</td>
+</tr>
+<tr>
+<td>Valeurs manquantes</td>
+<td>Un <code>NA</code> qui se propage, ou qu’on retire sans le dire</td>
+<td><code>anyNA()</code>, <code>summary()</code></td>
+</tr>
+<tr>
+<td>Recyclage, conversion</td>
+<td>Longueurs différentes ; nombre lu comme texte</td>
+<td><code>str()</code> avant de calculer</td>
+</tr>
+<tr>
+<td>Mauvaise base</td>
+<td>Diviser par la valeur d’arrivée</td>
+<td>Cas « de 100 à 200 »</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Intercepter et contrôler</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.37" lang="R">
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">tri</span>(flux), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="cn">NA</span>)               <span class="co"># échec prévu : NA</span></span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(expr, <span class="at">warning =</span> <span class="cf">function</span>(w) ..., <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e))</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">is.numeric</span>(x), <span class="fu">length</span>(x) <span class="sc">&gt;=</span> <span class="dv">2</span>)                  <span class="co"># contrôles en une ligne</span></span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">any</span>(x <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">&quot;la série doit être positive&quot;</span>)      <span class="co"># message rédigé</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Vitesse</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.38" lang="R">
+<div class="sourceCode" id="cb70"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">system.time</span>(expr)                     <span class="co"># lire elapsed</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)                       <span class="co"># préallouer avant la boucle</span></span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>(<span class="dv">1</span><span class="sc">:</span>n)<span class="sc">^</span><span class="dv">2</span>                               <span class="co"># vectoriser</span></span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(a, b); <span class="fu">all.equal</span>(a, b)      <span class="co"># la version rapide donne-t-elle le même résultat ?</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 14.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Distinguer erreur, avertissement et
+absence de signal.</p>
+</div>
+<div class="etape">
+<p>Pour chaque instruction, dites si R produit une erreur, un
+avertissement ou rien, et quel résultat : <code>sqrt(-4)</code>,
+<code>"a" + 1</code>, <code>1 / 0</code>,
+<code>as.numeric("abc")</code>, <code>mean()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 14.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Trouver une erreur silencieuse de
+décalage. <em>Programme à corriger.</em></p>
+</div>
+<div class="etape">
+<p>La fonction doit calculer la moyenne mobile sur <code>k</code>
+valeurs : la moyenne des <code>k</code> dernières valeurs connues, à
+partir de la <code>k</code>-ième.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.54" lang="R">
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>moyenne_mobile <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">k =</span> <span class="dv">3</span>) {</span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">length</span>(x) <span class="sc">-</span> k)</span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> k<span class="sc">:</span><span class="fu">length</span>(x)) r[i <span class="sc">-</span> k] <span class="ot">&lt;-</span> <span class="fu">mean</span>(x[(i <span class="sc">-</span> k)<span class="sc">:</span>i])</span>
+<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a>  r</span>
+<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Pour <code>c(10, 20, 30, 40, 50)</code> et <code>k = 3</code>, quel
+résultat attend-on ? Qu’obtient-on ? Corrigez.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 14.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Corriger un programme qui contient deux
+défauts. <em>Programme à corriger.</em></p>
+</div>
+<div class="etape">
+<p>Ce script doit donner le capital restant dû après chaque annuité d’un
+emprunt de 1 000 000 DA sur 5 ans à 6 %, l’annuité étant de 237 396,40
+DA (chapitre 10). Le capital doit être nul à la fin.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 14.74" lang="R">
+<div class="sourceCode" id="cb72"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>capital <span class="ot">&lt;-</span> <span class="dv">1000000</span>; taux <span class="ot">&lt;-</span> <span class="fl">0.06</span>; n <span class="ot">&lt;-</span> <span class="dv">5</span>; annuite <span class="ot">&lt;-</span> <span class="fl">237396.40</span></span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>restant <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a>du <span class="ot">&lt;-</span> capital</span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (an <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n<span class="dv">-1</span>) {</span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a>  interet <span class="ot">&lt;-</span> capital <span class="sc">*</span> taux</span>
+<span id="cb72-6"><a href="#cb72-6" aria-hidden="true" tabindex="-1"></a>  du <span class="ot">&lt;-</span> du <span class="sc">-</span> (annuite <span class="sc">-</span> interet)</span>
+<span id="cb72-7"><a href="#cb72-7" aria-hidden="true" tabindex="-1"></a>  restant[an] <span class="ot">&lt;-</span> du</span>
+<span id="cb72-8"><a href="#cb72-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb72-9"><a href="#cb72-9" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(restant)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 14</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

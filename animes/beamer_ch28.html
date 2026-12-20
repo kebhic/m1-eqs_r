@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logit et probit — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Logit et probit</h1><div class="sous">Chapitre 28 · Économétrie</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li><p>dire pourquoi la régression linéaire convient mal à une variable
+expliquée qui vaut 0 ou 1 ;</p></li>
+<li><p>écrire le modèle logit et sa vraisemblance ;</p></li>
+<li><p>l’estimer par maximum de vraisemblance, avec <code>optim()</code>
+puis avec <code>glm()</code> ;</p></li>
+<li><p>interpréter un coefficient : signe, rapport de cotes, effet
+marginal ;</p></li>
+<li><p>calculer une probabilité prévue ;</p></li>
+<li><p>comparer deux modèles par le test du rapport de vraisemblance
+;</p></li>
+<li><p>juger un modèle : tableau de classement, et ce qu’un taux de bon
+classement cache ;</p></li>
+<li><p>estimer un probit et le comparer au logit.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Pourquoi pas la régression linéaire ?</li>
+<li>Le modèle logit</li>
+<li>Estimer : le maximum de vraisemblance</li>
+<li>Lire la sortie</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="7" type="1">
+<li>Interpréter les coefficients</li>
+<li>Prévoir une probabilité</li>
+<li>Tester et comparer des modèles</li>
+<li>Juger le modèle : classer</li>
+<li>Le probit</li>
+<li>Application économique : noter des dossiers de crédit</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une banque dispose de 400 dossiers de crédit. Pour chacun, elle sait
+si l’emprunteur a fait <strong>défaut</strong> ou non. Elle veut savoir
+de quoi dépend le risque : du taux d’effort, de l’ancienneté dans
+l’emploi, d’un incident de paiement antérieur ?</p>
+</div>
+<div class="etape">
+<p>La variable à expliquer ne prend que deux valeurs. Ce n’est plus une
+quantité : c’est un événement. Le modèle doit produire une
+<strong>probabilité</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>credits <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/credits.csv&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>credits<span class="sc">$</span>effort <span class="ot">&lt;-</span> (credits<span class="sc">$</span>montant <span class="sc">/</span> credits<span class="sc">$</span>duree) <span class="sc">/</span> credits<span class="sc">$</span>revenu     <span class="co"># mensualité / revenu</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(credits)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.1">
+<pre><code>&#39;data.frame&#39;:   400 obs. of  8 variables:
+ $ id_dossier: int  8001 8002 8003 8004 8005 8006 8007 8008 8009 8010 ...
+ $ revenu    : int  97 148 103 143 124 144 95 44 52 42 ...
+ $ montant   : int  670 920 660 1510 480 570 1660 280 440 1200 ...
+ $ duree     : int  24 24 24 24 24 24 36 36 24 60 ...
+ $ anciennete: int  20 23 1 13 18 23 5 24 24 12 ...
+ $ incident  : int  0 0 0 0 0 0 0 0 0 0 ...
+ $ defaut    : int  0 0 0 0 0 0 1 0 0 0 ...
+ $ effort    : num  0.288 0.259 0.267 0.44 0.161 ...</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(credits<span class="sc">$</span>defaut)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.2">
+<pre><code>[1] 0.19</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="encadre note" data-title="Données fictives">
+<p><code>credits.csv</code> est un fichier <strong>pédagogique
+fictif</strong> de 400 dossiers, fabriqué pour ce cours (page Données).
+Les montants sont en milliers de DA. Le taux d’effort est ici la
+mensualité hors intérêts rapportée au revenu mensuel.</p>
+</div>
+</div>
+<div class="etape">
+<p>Le taux de défaut est de 19 % : 76 dossiers sur 400.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Variable binaire</strong> : variable qui vaut 1 si
+l’événement se produit, 0 sinon.</li>
+<li><strong>Cote</strong> d’un événement de probabilité
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p/(1-p)</annotation></semantics></math>.
+Une probabilité de 20 % est une cote de 1 contre 4, soit 0,25.</li>
+<li><strong>Fonction logistique</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Λ</mi><mo stretchy="false" form="prefix">(</mo><mi>z</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mstyle displaystyle="true"><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>z</mi></mrow></msup></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">\Lambda(z) = \dfrac{1}{1 + e^{-z}}</annotation></semantics></math>,
+comprise entre 0 et 1.</li>
+<li><strong>Vraisemblance</strong> : la probabilité des données
+observées, vue comme fonction des paramètres.</li>
+<li><strong>Effet marginal</strong> : la variation de la probabilité
+pour une variation d’une variable.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Pourquoi pas la régression linéaire ?">
+<h2>Pourquoi pas la régression linéaire ? (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On peut régresser le défaut, codé 0 ou 1, sur les variables : c’est
+le <strong>modèle de probabilité linéaire</strong>. La valeur ajustée
+s’interprète comme une probabilité.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>lineaire <span class="ot">&lt;-</span> <span class="fu">lm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> credits)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">coef</span>(lineaire), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.3">
+<pre><code>(Intercept)      effort  anciennete    incident 
+    -0.0982      1.0693     -0.0098      0.2100 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Pourquoi pas la régression linéaire ?">
+<h2>Pourquoi pas la régression linéaire ? (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(<span class="fu">fitted</span>(lineaire))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.4">
+<pre><code>[1] -0.1808076  0.6287128</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">fitted</span>(lineaire) <span class="sc">&lt;</span> <span class="dv">0</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.5">
+<pre><code>[1] 52</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le modèle a trois défauts.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Pourquoi pas la régression linéaire ?">
+<h2>Pourquoi pas la régression linéaire ? (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Des probabilités impossibles</strong> : 52 dossiers ont une
+« probabilité » de défaut <strong>négative</strong>.</li>
+<li><strong>Un effet constant</strong> : un point de taux d’effort en
+plus ajouterait toujours le même risque, que l’on parte de 2 % ou de 60
+%. Près de 0 ou de 1, c’est impossible.</li>
+<li><strong>Une hétéroscédasticité par construction</strong> : la
+variance d’une variable binaire est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p(1-p)</annotation></semantics></math>,
+qui dépend de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>.</li>
+</ul>
+</div>
+<div class="etape">
+<p>Il n’est pas sans usage : ses coefficients se lisent directement et,
+employé avec des erreurs-types robustes, il donne souvent de bons effets
+moyens. Mais il ne convient pas pour <strong>prévoir</strong> une
+probabilité.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le modèle logit">
+<h2>L’idée (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On garde une combinaison linéaire des variables,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>x</mi><mrow><mi>i</mi><mn>1</mn></mrow></msub><mo>+</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">z_i = \beta_0 + \beta_1 x_{i1} + \dots</annotation></semantics></math>,
+et on la fait passer par une fonction qui la ramène entre 0 et 1 :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn><mo>∣</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi mathvariant="normal">Λ</mi><mo stretchy="false" form="prefix">(</mo><msubsup><mi>x</mi><mi>i</mi><mo>′</mo></msubsup><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mi>−</mi><msubsup><mi>x</mi><mi>i</mi><mo>′</mo></msubsup><mi>β</mi></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+P(y_i = 1 \mid x_i) = \Lambda(x_i&#39;\beta) = \frac{1}{1 + e^{-x_i&#39;\beta}}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">curve</span>(<span class="fu">plogis</span>(x), <span class="at">from =</span> <span class="sc">-</span><span class="dv">6</span>, <span class="at">to =</span> <span class="dv">6</span>, <span class="at">lwd =</span> <span class="dv">2</span>,</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>      <span class="at">main =</span> <span class="st">&quot;La fonction logistique&quot;</span>, <span class="at">xlab =</span> <span class="st">&quot;z&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;Probabilité&quot;</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.5</span>, <span class="dv">1</span>), <span class="at">lty =</span> <span class="dv">3</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">plogis</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">3</span>, <span class="dv">0</span>, <span class="dv">3</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.6">
+<pre><code>[1] 0.04742587 0.50000000 0.95257413</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le modèle logit">
+<h2>L’idée (2/3)</h2>
+<div class="trait"></div>
+<div class="etape zoom">
+<div class="centre">
+<p><img src="data:image/png;base64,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"
+style="height:56.0%" /></p>
+</div>
+<div class="legende">
+<p>La fonction logistique.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le modèle logit">
+<h2>L’idée (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>plogis()</code> est la fonction logistique. Elle vaut 0,5 en
+zéro, s’approche de 0 et de 1 sans les atteindre, et sa pente est forte
+au milieu, faible aux extrémités : un même changement de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+a un grand effet sur la probabilité vers 50 %, un petit vers 2 % ou 98
+%.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le modèle logit">
+<h2>La lecture en cotes</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le modèle s’écrit aussi :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mfrac><msub><mi>p</mi><mi>i</mi></msub><mrow><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub></mrow></mfrac><mo>=</mo><msubsup><mi>x</mi><mi>i</mi><mo>′</mo></msubsup><mi>β</mi></mrow><annotation encoding="application/x-tex">
+\ln\frac{p_i}{1 - p_i} = x_i&#39;\beta
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le logarithme de la cote est linéaire dans les variables. D’où la
+lecture d’un coefficient : quand
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>
+augmente d’une unité, la <strong>cote</strong> est multipliée par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><msub><mi>β</mi><mi>j</mi></msub></msup><annotation encoding="application/x-tex">e^{\beta_j}</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Estimer : le maximum de vraisemblance">
+<h2>La vraisemblance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Chaque dossier est un tirage de Bernoulli de probabilité
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>.
+La log-vraisemblance de l’échantillon est :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℓ</mi><mo stretchy="false" form="prefix">(</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">[</mo><mspace width="0.167em"></mspace><msub><mi>y</mi><mi>i</mi></msub><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><msub><mi>p</mi><mi>i</mi></msub><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">
+\ell(\beta) = \sum_{i=1}^{n} \big[\, y_i \ln p_i + (1 - y_i) \ln(1 - p_i) \,\big]
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>On cherche les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+qui la rendent <strong>maximale</strong> : ceux pour lesquels les
+données observées étaient les plus probables. Il n’existe pas de formule
+; il faut chercher numériquement (chapitre 16).</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Estimer : le maximum de vraisemblance">
+<h2>Avec <code>optim()</code> (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> credits<span class="sc">$</span>defaut</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">1</span>, credits<span class="sc">$</span>effort, credits<span class="sc">$</span>anciennete, credits<span class="sc">$</span>incident)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>moins_log_vraisemblance <span class="ot">&lt;-</span> <span class="cf">function</span>(beta) {</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="fu">plogis</span>(X <span class="sc">%*%</span> beta)                       <span class="co"># probabilité de défaut de chaque dossier</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="sc">-</span><span class="fu">sum</span>(y <span class="sc">*</span> <span class="fu">log</span>(p) <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">-</span> y) <span class="sc">*</span> <span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> p))       <span class="co"># opposé : optim() minimise</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="fu">moins_log_vraisemblance</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>))          <span class="co"># au départ : tous les dossiers à 50 %</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.7">
+<pre><code>[1] 277.2589</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Estimer : le maximum de vraisemblance">
+<h2>Avec <code>optim()</code> (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="dv">400</span> <span class="sc">*</span> <span class="fu">log</span>(<span class="dv">2</span>)                                    <span class="co"># vérification à la main</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.8">
+<pre><code>[1] 277.2589</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> <span class="fu">optim</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>), moins_log_vraisemblance, <span class="at">method =</span> <span class="st">&quot;BFGS&quot;</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>resultat<span class="sc">$</span>convergence</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.9">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Estimer : le maximum de vraisemblance">
+<h2>Avec <code>optim()</code> (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(resultat<span class="sc">$</span>par, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.10">
+<pre><code>[1] -4.3399  8.9867 -0.0758  1.5501</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="sc">-</span>resultat<span class="sc">$</span>value                                 <span class="co"># la log-vraisemblance maximale</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.11">
+<pre><code>[1] -158.4158</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Au point de départ, toutes les probabilités valent 0,5 et la
+log-vraisemblance est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>400</mn><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>0</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">400 \ln 0{,}5</annotation></semantics></math>
+: le calcul à la main confirme la fonction. <code>optim()</code>
+converge.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Estimer : le maximum de vraisemblance">
+<h2>Avec <code>glm()</code> (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> credits,</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">family =</span> binomial)</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">coef</span>(logit), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.12">
+<pre><code>(Intercept)      effort  anciennete    incident 
+    -4.3399      8.9862     -0.0758      1.5500 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">logLik</span>(logit)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.13">
+<pre><code>&#39;log Lik.&#39; -158.4158 (df=4)</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Estimer : le maximum de vraisemblance">
+<h2>Avec <code>glm()</code> (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Mêmes coefficients, même log-vraisemblance. <code>glm()</code> estime
+les <strong>modèles linéaires généralisés</strong> ;
+<code>family = binomial</code> désigne une variable expliquée binaire,
+avec le lien logistique par défaut. Sa syntaxe est celle de
+<code>lm()</code>.</p>
+</div>
+<div class="etape">
+<div class="encadre warning" data-title="Ne pas oublier family">
+<p>Sans <code>family = binomial</code>, <code>glm()</code> estime une
+régression linéaire ordinaire, sans aucun message. C’est l’erreur
+silencieuse de ce chapitre.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Lire la sortie">
+<h2>Lire la sortie (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(logit)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.14">
+<pre><code>
+Call:
+glm(formula = defaut ~ effort + anciennete + incident, family = binomial, 
+    data = credits)
+
+Coefficients:
+            Estimate Std. Error z value Pr(&gt;|z|)    
+(Intercept) -4.33989    0.68086  -6.374 1.84e-10 ***
+effort       8.98625    1.51943   5.914 3.33e-09 ***
+anciennete  -0.07575    0.01994  -3.800 0.000145 ***
+incident     1.54997    0.34981   4.431 9.38e-06 ***
+---
+Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
+[... 8 lignes de plus : voir le manuel, Output 28.14]</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Lire la sortie">
+<h2>Lire la sortie (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Estimate</code></td>
+<td>Coefficients, sur l’échelle du <strong>logarithme de la
+cote</strong></td>
+</tr>
+<tr>
+<td><code>Std. Error</code>, <code>z value</code>,
+<code>Pr(&gt;|z|)</code></td>
+<td>Erreur-type, rapport, valeur p : test de nullité, par la loi
+<strong>normale</strong></td>
+</tr>
+<tr>
+<td><code>Null deviance</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2</mn><mspace width="0.167em"></mspace><mi>ℓ</mi></mrow><annotation encoding="application/x-tex">-2\,\ell</annotation></semantics></math>
+du modèle sans variable</td>
+</tr>
+<tr>
+<td><code>Residual deviance</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2</mn><mspace width="0.167em"></mspace><mi>ℓ</mi></mrow><annotation encoding="application/x-tex">-2\,\ell</annotation></semantics></math>
+du modèle estimé</td>
+</tr>
+<tr>
+<td><code>AIC</code></td>
+<td>Critère de comparaison :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2</mn><mspace width="0.167em"></mspace><mi>ℓ</mi><mo>+</mo><mn>2</mn><mi>k</mi></mrow><annotation encoding="application/x-tex">-2\,\ell + 2k</annotation></semantics></math>
+; plus petit est meilleur</td>
+</tr>
+<tr>
+<td><code>Fisher Scoring iterations</code></td>
+<td>Nombre d’itérations de l’algorithme</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Il n’y a ni
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+ni écart-type résiduel : ces notions n’ont pas de sens ici. Les tests
+reposent sur une approximation valable pour de grands échantillons.</p>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Le signe</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(logit)<span class="sc">$</span>coefficients, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.15">
+<pre><code>            Estimate Std. Error z value Pr(&gt;|z|)
+(Intercept)  -4.3399     0.6809 -6.3742    0e+00
+effort        8.9862     1.5194  5.9142    0e+00
+anciennete   -0.0758     0.0199 -3.7997    1e-04
+incident      1.5500     0.3498  4.4309    0e+00</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le signe se lit directement. Le risque de défaut
+<strong>augmente</strong> avec le taux d’effort et avec un incident
+antérieur ; il <strong>diminue</strong> avec l’ancienneté. L’ampleur,
+elle, ne se lit pas sur le coefficient : 8,99 n’est pas un effet sur la
+probabilité.</p>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Les rapports de cotes (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">coef</span>(logit)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.16">
+<pre><code>(Intercept)      effort  anciennete    incident 
+      0.013    7992.428       0.927       4.711 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Les rapports de cotes (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">exp</span>(<span class="fu">confint.default</span>(logit)), <span class="dv">3</span>)           <span class="co"># intervalles de confiance des rapports de cotes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.17">
+<pre><code>              2.5 %     97.5 %
+(Intercept)   0.003      0.050
+effort      406.759 157043.565
+anciennete    0.892      0.964
+incident      2.373      9.352</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Les rapports de cotes (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">exp</span>(<span class="fu">coef</span>(logit)[<span class="st">&quot;effort&quot;</span>] <span class="sc">*</span> <span class="fl">0.10</span>)               <span class="co"># pour 10 points de taux d&#39;effort en plus</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.18">
+<pre><code>  effort 
+2.456223 </code></pre>
+</div>
+</div>
+<div class="etape">
+<ul>
+<li><strong>Incident : 4,71.</strong> À taux d’effort et ancienneté
+égaux, un incident antérieur multiplie la <strong>cote</strong> du
+défaut par 4,7.</li>
+<li><strong>Ancienneté : 0,927.</strong> Chaque année d’ancienneté
+multiplie la cote par 0,93, soit une baisse de 7 %.</li>
+<li><strong>Effort.</strong> Le taux d’effort varie de 0,15 à 0,55 : une
+« unité » de plus, de 0 à 1, n’a pas de sens. Pour <strong>dix
+points</strong> de plus, la cote est multipliée par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mn>0</mn><mo>,</mo><mn>899</mn></mrow></msup><mo>≈</mo><mn>2</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">e^{0{,}899} \approx 2{,}5</annotation></semantics></math>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Les rapports de cotes (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une cote multipliée par 4,7 n’est <strong>pas</strong> une
+probabilité multipliée par 4,7. De 5 % à 20 %, la probabilité est
+multipliée par 4 et la cote par 4,75 ; les deux ne se confondent que
+pour de petites probabilités.</p>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Les effets marginaux (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’effet d’une variable sur la <strong>probabilité</strong> dépend du
+point où l’on se trouve :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>∂</mi><msub><mi>p</mi><mi>i</mi></msub></mrow><mrow><mi>∂</mi><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mo>=</mo><msub><mi>β</mi><mi>j</mi></msub><mspace width="0.167em"></mspace><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
+\frac{\partial p_i}{\partial x_{ij}} = \beta_j\, p_i\,(1 - p_i)
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Il est maximal quand
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">p_i = 0{,}5</annotation></semantics></math>,
+et faible quand
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>i</mi></msub><annotation encoding="application/x-tex">p_i</annotation></semantics></math>
+est proche de 0 ou de 1. On résume par l’<strong>effet marginal
+moyen</strong> : la moyenne de cette quantité sur l’échantillon.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">fitted</span>(logit)                                        <span class="co"># probabilités ajustées</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>effets_moyens <span class="ot">&lt;-</span> <span class="fu">coef</span>(logit)[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">*</span> <span class="fu">mean</span>(p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p))</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(effets_moyens, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.19">
+<pre><code>    effort anciennete   incident 
+    1.1213    -0.0095     0.1934 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Les effets marginaux (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">coef</span>(lineaire)[<span class="sc">-</span><span class="dv">1</span>], <span class="dv">4</span>)                              <span class="co"># modèle de probabilité linéaire</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.20">
+<pre><code>    effort anciennete   incident 
+    1.0693    -0.0098     0.2100 </code></pre>
+</div>
+</div>
+<div class="etape">
+<ul>
+<li><strong>Effort : 1,12.</strong> Dix points de taux d’effort en plus
+élèvent la probabilité de défaut d’environ 11 points, en moyenne.</li>
+<li><strong>Ancienneté : −0,0095.</strong> Une année de plus la réduit
+d’environ un point.</li>
+</ul>
+</div>
+<div class="etape">
+<p>Ces effets moyens sont proches des coefficients du modèle de
+probabilité linéaire : les deux modèles s’accordent sur l’effet
+<strong>moyen</strong>, et diffèrent sur la forme.</p>
+</div>
+<div class="etape">
+<p>Pour une variable binaire comme l’incident, la dérivée a peu de sens.
+On compare directement les deux probabilités prévues, tout le reste
+étant fixé.</p>
+</div>
+</section>
+<section class="diapo" data-section="Interpréter les coefficients">
+<h2>Les effets marginaux (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>avec  <span class="ot">&lt;-</span> <span class="fu">transform</span>(credits, <span class="at">incident =</span> <span class="dv">1</span>)</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>sans  <span class="ot">&lt;-</span> <span class="fu">transform</span>(credits, <span class="at">incident =</span> <span class="dv">0</span>)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(<span class="fu">predict</span>(logit, avec, <span class="at">type =</span> <span class="st">&quot;response&quot;</span>) <span class="sc">-</span> <span class="fu">predict</span>(logit, sans, <span class="at">type =</span> <span class="st">&quot;response&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.21">
+<pre><code>[1] 0.2334639</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>transform()</code> renvoie le tableau avec une colonne
+modifiée. En moyenne sur les 400 dossiers, un incident antérieur élève
+la probabilité de défaut de 23 points.</p>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir une probabilité">
+<h2>Prévoir une probabilité (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>profils <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">effort =</span> <span class="fu">c</span>(<span class="fl">0.20</span>, <span class="fl">0.40</span>, <span class="fl">0.40</span>),</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>                      <span class="at">anciennete =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">10</span>, <span class="dv">2</span>),</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>                      <span class="at">incident =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>))</span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cbind</span>(profils, <span class="at">probabilite =</span> <span class="fu">round</span>(<span class="fu">predict</span>(logit, <span class="at">newdata =</span> profils, <span class="at">type =</span> <span class="st">&quot;response&quot;</span>), <span class="dv">3</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.22">
+<pre><code>  effort anciennete incident probabilite
+1    0.2         10        0       0.036
+2    0.4         10        0       0.182
+3    0.4          2        1       0.658</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong><code>type = "response"</code> est indispensable</strong> :
+sans lui, <code>predict()</code> renvoie
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mo>′</mo></msup><mover><mi>β</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">x&#39;\hat\beta</annotation></semantics></math>,
+le logarithme de la cote, qui n’est pas une probabilité.</p>
+</div>
+<div class="etape">
+<p><strong>Vérification</strong> à la main, pour le deuxième profil
+:</p>
+</div>
+</section>
+<section class="diapo" data-section="Prévoir une probabilité">
+<h2>Prévoir une probabilité (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">sum</span>(<span class="fu">coef</span>(logit) <span class="sc">*</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.40</span>, <span class="dv">10</span>, <span class="dv">0</span>))</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">z =</span> z, <span class="at">probabilite =</span> <span class="fu">plogis</span>(z))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.23">
+<pre><code>          z probabilite 
+ -1.5029133   0.1819914 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Un emprunteur ancien, sans incident, au taux d’effort de 20 % : 3,6 %
+de risque. Le même à 40 % : 18 %. Avec peu d’ancienneté et un incident :
+66 %.</p>
+</div>
+</section>
+<section class="diapo" data-section="Tester et comparer des modèles">
+<h2>Le test du rapport de vraisemblance (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>C’est l’équivalent du test de Fisher. Pour deux modèles emboîtés
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>R</mi><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>ℓ</mi><mn>1</mn></msub><mo>−</mo><msub><mi>ℓ</mi><mn>0</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>D</mi><mn>0</mn></msub><mo>−</mo><msub><mi>D</mi><mn>1</mn></msub><mo>∼</mo><msup><mi>χ</mi><mn>2</mn></msup><mo stretchy="false" form="prefix">(</mo><mi>q</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
+LR = 2\,(\ell_1 - \ell_0) = D_0 - D_1 \sim \chi^2(q)
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+est la déviance et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>
+le nombre de coefficients ajoutés.</p>
+</div>
+</section>
+<section class="diapo" data-section="Tester et comparer des modèles">
+<h2>Le test du rapport de vraisemblance (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>restreint <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort, <span class="at">data =</span> credits, <span class="at">family =</span> binomial)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(restreint, logit, <span class="at">test =</span> <span class="st">&quot;Chisq&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.24">
+<pre><code>Analysis of Deviance Table
+
+Model 1: defaut ~ effort
+Model 2: defaut ~ effort + anciennete + incident
+  Resid. Df Resid. Dev Df Deviance  Pr(&gt;Chi)    
+1       398     351.87                          
+2       396     316.83  2    35.04 2.461e-08 ***
+---
+Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Tester et comparer des modèles">
+<h2>Le test du rapport de vraisemblance (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.25" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>lr <span class="ot">&lt;-</span> <span class="fu">deviance</span>(restreint) <span class="sc">-</span> <span class="fu">deviance</span>(logit)</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">lr =</span> lr, <span class="at">valeur_p =</span> <span class="fu">pchisq</span>(lr, <span class="at">df =</span> <span class="dv">2</span>, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.25">
+<pre><code>          lr     valeur_p 
+3.504048e+01 2.460692e-08 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’ancienneté et l’incident, ensemble, améliorent très nettement le
+modèle.</p>
+</div>
+</section>
+<section class="diapo" data-section="Tester et comparer des modèles">
+<h2>Un
+pseudo-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math></h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mtext mathvariant="normal">McFadden</mtext><mn>2</mn></msubsup><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>ℓ</mi><mn>1</mn></msub><msub><mi>ℓ</mi><mn>0</mn></msub></mfrac><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>D</mi><mn>1</mn></msub><msub><mi>D</mi><mtext mathvariant="normal">nulle</mtext></msub></mfrac></mrow><annotation encoding="application/x-tex">
+R^2_{\text{McFadden}} = 1 - \frac{\ell_1}{\ell_0} = 1 - \frac{D_1}{D_{\text{nulle}}}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.26" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">-</span> <span class="fu">deviance</span>(logit) <span class="sc">/</span> logit<span class="sc">$</span>null.deviance</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.26">
+<pre><code>[1] 0.1854775</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>0,19. Ce nombre ne se lit pas comme un
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+de régression : des valeurs de 0,2 à 0,4 correspondent déjà à de bons
+ajustements. Il sert à comparer des modèles estimés sur les mêmes
+données.</p>
+</div>
+</section>
+<section class="diapo" data-section="Juger le modèle : classer">
+<h2>Le tableau de classement (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On déclare « défaut prévu » un dossier dont la probabilité estimée
+dépasse un seuil.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.27" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>prevu <span class="ot">&lt;-</span> <span class="fu">fitted</span>(logit) <span class="sc">&gt;</span> <span class="fl">0.5</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="at">reel =</span> credits<span class="sc">$</span>defaut, <span class="at">prevu =</span> prevu)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.27">
+<pre><code>    prevu
+reel FALSE TRUE
+   0   314   10
+   1    63   13</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Juger le modèle : classer">
+<h2>Le tableau de classement (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.28" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(prevu <span class="sc">==</span> credits<span class="sc">$</span>defaut)                   <span class="co"># taux de bon classement</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.28">
+<pre><code>[1] 0.8175</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>82 % de dossiers bien classés. Le chiffre paraît bon. Il ne l’est
+pas.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.29" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(credits<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">0</span>)                       <span class="co"># en prévoyant « pas de défaut » pour tous</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.29">
+<pre><code>[1] 0.81</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Juger le modèle : classer">
+<h2>Le tableau de classement (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Prévoir qu’aucun dossier ne fera défaut donne 81 % de bons
+classements</strong>, sans aucun modèle. Le modèle fait à peine mieux.
+Et le tableau montre pourquoi : sur 76 défauts réels, il n’en détecte
+que 13.</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mesure</th>
+<th>Définition</th>
+<th>Ici</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Taux de bon classement</td>
+<td>Bien classés / total</td>
+<td>82 %</td>
+</tr>
+<tr>
+<td>Sensibilité</td>
+<td>Défauts détectés / défauts réels</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>13</mn><mi>/</mi><mn>76</mn><mo>=</mo><mn>17</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">13/76 = 17\,\%</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>Spécificité</td>
+<td>Non-défauts reconnus / non-défauts réels</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>314</mn><mi>/</mi><mn>324</mn><mo>=</mo><mn>97</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">314/324 = 97\,\%</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Quand l’événement est rare, le taux de bon classement est trompeur :
+on le compare toujours à celui de la règle naïve, et l’on regarde la
+sensibilité.</p>
+</div>
+</section>
+<section class="diapo" data-section="Juger le modèle : classer">
+<h2>Le seuil est un choix (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.30" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>mesures <span class="ot">&lt;-</span> <span class="cf">function</span>(seuil) {</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>  prevu <span class="ot">&lt;-</span> <span class="fu">fitted</span>(logit) <span class="sc">&gt;</span> seuil</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">seuil =</span> seuil,</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">bon_classement =</span> <span class="fu">mean</span>(prevu <span class="sc">==</span> credits<span class="sc">$</span>defaut),</span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">sensibilite =</span> <span class="fu">sum</span>(prevu <span class="sc">&amp;</span> credits<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="fu">sum</span>(credits<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">1</span>),</span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">specificite =</span> <span class="fu">sum</span>(<span class="sc">!</span>prevu <span class="sc">&amp;</span> credits<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">0</span>) <span class="sc">/</span> <span class="fu">sum</span>(credits<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">0</span>))</span>
+<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">t</span>(<span class="fu">sapply</span>(<span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.3</span>, <span class="fl">0.19</span>, <span class="fl">0.1</span>), mesures)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.30">
+<pre><code>     seuil bon_classement sensibilite specificite
+[1,]  0.50          0.818       0.171       0.969
+[2,]  0.30          0.802       0.526       0.867
+[3,]  0.19          0.710       0.750       0.701
+[4,]  0.10          0.527       0.908       0.438</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Juger le modèle : classer">
+<h2>Le seuil est un choix (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Abaisser le seuil fait détecter plus de défauts, au prix de plus de
+fausses alertes. Il n’y a pas de « bon » seuil statistique : le choix
+dépend du <strong>coût</strong> des deux erreurs.</p>
+</div>
+<div class="etape">
+<p>Le modèle n’est pas mauvais pour autant : il <strong>ordonne</strong>
+correctement les dossiers.</p>
+</div>
+</section>
+<section class="diapo" data-section="Juger le modèle : classer">
+<h2>Le seuil est un choix (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.31" lang="R">
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>classes <span class="ot">&lt;-</span> <span class="fu">cut</span>(<span class="fu">fitted</span>(logit), <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.4</span>, <span class="dv">1</span>))</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cbind</span>(<span class="at">dossiers =</span> <span class="fu">table</span>(classes),</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>      <span class="at">taux_de_defaut =</span> <span class="fu">round</span>(<span class="fu">tapply</span>(credits<span class="sc">$</span>defaut, classes, mean), <span class="dv">3</span>),</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">probabilite_moyenne =</span> <span class="fu">round</span>(<span class="fu">tapply</span>(<span class="fu">fitted</span>(logit), classes, mean), <span class="dv">3</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.31">
+<pre><code>          dossiers taux_de_defaut probabilite_moyenne
+(0,0.1]        149          0.047               0.046
+(0.1,0.2]      108          0.148               0.145
+(0.2,0.4]       89          0.281               0.278
+(0.4,1]         54          0.519               0.534</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Dans chaque classe de probabilité prévue, le taux de défaut observé
+est proche de la probabilité moyenne prévue. Le modèle sépare des
+dossiers à 5 % de risque de dossiers à plus de 50 % : c’est ce qu’on lui
+demande.</p>
+</div>
+</section>
+<section class="diapo" data-section="Juger le modèle : classer">
+<h2>Le seuil est un choix (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning"
+data-title="Juger sur les données qui ont servi à estimer">
+<p>Toutes ces mesures sont calculées sur les 400 dossiers qui ont servi
+à estimer le modèle : elles sont optimistes. Pour savoir ce que vaut un
+modèle sur de <strong>nouveaux</strong> dossiers, il faut le juger sur
+des données qu’il n’a pas vues. C’est l’objet du chapitre 30.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le probit">
+<h2>Le probit (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le probit remplace la fonction logistique par la fonction de
+répartition de la loi normale :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi mathvariant="normal">Φ</mi><mo stretchy="false" form="prefix">(</mo><msubsup><mi>x</mi><mi>i</mi><mo>′</mo></msubsup><mi>β</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">P(y_i = 1) = \Phi(x_i&#39;\beta)</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.32" lang="R">
+<div class="sourceCode" id="cb63"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>probit <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> credits,</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>              <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">&quot;probit&quot;</span>))</span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">logit =</span> <span class="fu">coef</span>(logit), <span class="at">probit =</span> <span class="fu">coef</span>(probit), <span class="at">rapport =</span> <span class="fu">coef</span>(logit) <span class="sc">/</span> <span class="fu">coef</span>(probit)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.32">
+<pre><code>        (Intercept) effort anciennete incident
+logit        -4.340  8.986     -0.076    1.550
+probit       -2.392  4.888     -0.043    0.857
+rapport       1.815  1.838      1.745    1.808</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le probit">
+<h2>Le probit (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.33" lang="R">
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">logit =</span> <span class="fu">as.numeric</span>(<span class="fu">logLik</span>(logit)), <span class="at">probit =</span> <span class="fu">as.numeric</span>(<span class="fu">logLik</span>(probit))), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.33">
+<pre><code>  logit  probit 
+-158.42 -158.73 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.34" lang="R">
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cor</span>(<span class="fu">fitted</span>(logit), <span class="fu">fitted</span>(probit))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.34">
+<pre><code>[1] 0.9986992</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le probit">
+<h2>Le probit (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.35" lang="R">
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">fitted</span>(logit) <span class="sc">-</span> <span class="fu">fitted</span>(probit)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.35">
+<pre><code>[1] 0.03895462</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les coefficients du logit sont environ 1,8 fois ceux du probit : les
+deux fonctions n’ont pas la même échelle. On ne compare donc
+<strong>jamais</strong> des coefficients de logit et de probit. Les
+<strong>probabilités prévues</strong>, elles, sont presque
+identiques.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : noter des dossiers de crédit">
+<h2>Application économique : noter des dossiers de crédit (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Estimer un modèle de risque, dire quelles
+caractéristiques comptent, et donner la probabilité de défaut de trois
+dossiers types.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.36" lang="R">
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>tableau <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">coefficient    =</span> <span class="fu">coef</span>(logit),</span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">erreur_type    =</span> <span class="fu">summary</span>(logit)<span class="sc">$</span>coefficients[, <span class="st">&quot;Std. Error&quot;</span>],</span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>                 <span class="at">rapport_cotes  =</span> <span class="fu">exp</span>(<span class="fu">coef</span>(logit)),</span>
+<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a>                 <span class="at">effet_moyen    =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">coef</span>(logit)[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">*</span> <span class="fu">mean</span>(p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p))))</span>
+<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(tableau, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.36">
+<pre><code>            coefficient erreur_type rapport_cotes effet_moyen
+(Intercept)     -4.3399      0.6809        0.0130          NA
+effort           8.9862      1.5194     7992.4283      1.1213
+anciennete      -0.0758      0.0199        0.9270     -0.0095
+incident         1.5500      0.3498        4.7113      0.1934</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : noter des dossiers de crédit">
+<h2>Application économique : noter des dossiers de crédit (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.37" lang="R">
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">n =</span> <span class="fu">nobs</span>(logit), <span class="at">defauts =</span> <span class="fu">sum</span>(credits<span class="sc">$</span>defaut),</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>        <span class="at">log_vraisemblance =</span> <span class="fu">as.numeric</span>(<span class="fu">logLik</span>(logit)),</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a>        <span class="at">pseudo_r2 =</span> <span class="dv">1</span> <span class="sc">-</span> <span class="fu">deviance</span>(logit) <span class="sc">/</span> logit<span class="sc">$</span>null.deviance), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 28.37">
+<pre><code>                n           defauts log_vraisemblance         pseudo_r2 
+          400.000            76.000          -158.416             0.185 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : noter des dossiers de crédit">
+<h2>Interprétation (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Le taux d’effort.</strong> Dix points de plus multiplient la
+cote du défaut par 2,5 et élèvent sa probabilité d’environ 11 points en
+moyenne. C’est le facteur dont l’étendue d’effet est la plus grande : de
+15 % à 55 % d’effort, le risque d’un emprunteur sans incident, ancien de
+dix ans, passe d’environ 2 % à 46 %.</li>
+<li><strong>L’ancienneté.</strong> Chaque année réduit la cote de 7 %,
+la probabilité d’un point en moyenne.</li>
+<li><strong>L’incident antérieur.</strong> Il multiplie la cote par 4,7
+et élève la probabilité de 23 points en moyenne.</li>
+<li><strong>Ce que vaut le modèle.</strong> Il ordonne bien les
+dossiers. Il ne permet pas de dire qui fera défaut : au seuil de 50 %,
+il manque cinq défauts sur six.</li>
+<li><strong>Ce qu’il ne dit pas.</strong> Le fichier ne contient que des
+crédits <strong>accordés</strong>. Les dossiers refusés n’y sont pas, et
+l’on ne sait rien de leur risque : le modèle décrit les emprunteurs
+qu’une politique passée a sélectionnés. L’appliquer à tous les
+demandeurs suppose qu’ils leur ressemblent. Ce biais de sélection est le
+problème central de la notation de crédit réelle.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : noter des dossiers de crédit">
+<h2>Interprétation (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Ces données sont fictives : la démarche compte, pas les chiffres.</p>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>glm()</code> donne les coefficients de <code>lm()</code></td>
+<td><code>family = binomial</code> oublié</td>
+<td>L’écrire</td>
+</tr>
+<tr>
+<td><code>predict()</code> renvoie des nombres négatifs ou supérieurs à
+1</td>
+<td>Échelle du logarithme de la cote</td>
+<td><code>type = "response"</code></td>
+</tr>
+<tr>
+<td>Coefficient lu comme un effet sur la probabilité</td>
+<td>Il porte sur le logarithme de la cote</td>
+<td>Rapport de cotes, ou effet marginal</td>
+</tr>
+<tr>
+<td>Rapport de cotes lu comme un rapport de probabilités</td>
+<td>Confusion cote et probabilité</td>
+<td>« La cote est multipliée par »</td>
+</tr>
+<tr>
+<td><code>glm.fit: fitted probabilities numerically 0 or 1 occurred</code></td>
+<td>Une variable sépare parfaitement les deux groupes</td>
+<td>Examiner la variable ; modèle à revoir</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>glm.fit: algorithm did not converge</code></td>
+<td>Séparation, ou variables d’échelles extrêmes</td>
+<td>Idem ; changer d’unités</td>
+</tr>
+<tr>
+<td><code>y values must be 0 &lt;= y &lt;= 1</code></td>
+<td>Variable expliquée non binaire</td>
+<td>La coder 0 et 1, ou en facteur à deux niveaux</td>
+</tr>
+<tr>
+<td>Coefficients de logit et de probit comparés</td>
+<td>Échelles différentes</td>
+<td>Comparer les probabilités prévues, les effets marginaux</td>
+</tr>
+<tr>
+<td>Taux de bon classement présenté seul</td>
+<td>Événement rare</td>
+<td>Le comparer à la règle naïve ; sensibilité</td>
+</tr>
+<tr>
+<td>Seuil de 0,5 par habitude</td>
+<td>Le seuil est un choix</td>
+<td>Le choisir d’après le coût des erreurs</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+demandé pour un logit</td>
+<td>Notion sans objet</td>
+<td>Log-vraisemblance,
+pseudo-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>,
+AIC</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>confint()</code> très lent ou différent</td>
+<td>Il emploie une autre méthode</td>
+<td><code>confint.default()</code> pour l’intervalle usuel</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Pour une variable binaire, le modèle donne une
+<strong>probabilité</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mi mathvariant="normal">Λ</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>x</mi><mo>′</mo></msup><mi>β</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p = \Lambda(x&#39;\beta)</annotation></semantics></math>.</li>
+<li>Estimation par <strong>maximum de vraisemblance</strong> :
+<code>glm(y ~ x, family = binomial)</code> ; c’est ce que fait
+<code>optim()</code> sur la log-vraisemblance.</li>
+<li>Le <strong>signe</strong> d’un coefficient se lit ; son ampleur,
+non.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>e</mi><msub><mi>β</mi><mi>j</mi></msub></msup><annotation encoding="application/x-tex">e^{\beta_j}</annotation></semantics></math>
+est un <strong>rapport de cotes</strong> ; l’<strong>effet marginal
+moyen</strong> est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\beta_j</annotation></semantics></math>
+fois la moyenne de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p(1-p)</annotation></semantics></math>.</li>
+<li><code>predict(m, newdata, type = "response")</code> donne la
+probabilité.</li>
+<li>Modèles emboîtés : <strong>rapport de vraisemblance</strong>,
+<code>anova(m0, m1, test = "Chisq")</code>.</li>
+<li>Le <strong>taux de bon classement</strong> se compare à la règle
+naïve ; le <strong>seuil</strong> est un choix économique.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Logit et probit donnent les mêmes probabilités ; leurs coefficients
+ne se comparent pas.</li>
+<li>Un modèle se juge sur des données qu’il <strong>n’a pas
+vues</strong>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Le modèle</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.38" lang="R">
+<div class="sourceCode" id="cb75"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2, <span class="at">data =</span> d, <span class="at">family =</span> binomial)             <span class="co"># logit</span></span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">glm</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2, <span class="at">data =</span> d, <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">&quot;probit&quot;</span>))</span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plogis</span>(z); <span class="fu">qlogis</span>(p)                                           <span class="co"># logistique et réciproque</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Interpréter</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Lecture</th>
+<th>Calcul</th>
+<th>Phrase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signe</td>
+<td><code>coef(m)</code></td>
+<td>« Le risque augmente avec… »</td>
+</tr>
+<tr>
+<td>Rapport de cotes</td>
+<td><code>exp(coef(m))</code></td>
+<td>« La cote est multipliée par… »</td>
+</tr>
+<tr>
+<td>Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+unités</td>
+<td><code>exp(c * coef(m)["x"])</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Effet marginal moyen</td>
+<td><code>coef(m)[-1] * mean(p * (1 - p))</code></td>
+<td>« La probabilité augmente de … points en moyenne »</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.39" lang="R">
+<div class="sourceCode" id="cb76"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">fitted</span>(m)</span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Variable binaire : différence de prévisions</span></span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(<span class="fu">predict</span>(m, <span class="fu">transform</span>(d, <span class="at">z =</span> <span class="dv">1</span>), <span class="at">type =</span> <span class="st">&quot;response&quot;</span>) <span class="sc">-</span></span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a>     <span class="fu">predict</span>(m, <span class="fu">transform</span>(d, <span class="at">z =</span> <span class="dv">0</span>), <span class="at">type =</span> <span class="st">&quot;response&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Prévoir</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.40" lang="R">
+<div class="sourceCode" id="cb77"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(m, <span class="at">newdata =</span> nouveaux, <span class="at">type =</span> <span class="st">&quot;response&quot;</span>)    <span class="co"># une probabilité</span></span>
+<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plogis</span>(<span class="fu">sum</span>(<span class="fu">coef</span>(m) <span class="sc">*</span> <span class="fu">c</span>(<span class="dv">1</span>, x1, x2)))                  <span class="co"># à la main</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Tester et comparer</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.41" lang="R">
+<div class="sourceCode" id="cb78"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(m0, m1, <span class="at">test =</span> <span class="st">&quot;Chisq&quot;</span>)                <span class="co"># rapport de vraisemblance</span></span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a><span class="fu">logLik</span>(m); <span class="fu">deviance</span>(m); <span class="fu">AIC</span>(m)</span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">-</span> <span class="fu">deviance</span>(m) <span class="sc">/</span> m<span class="sc">$</span>null.deviance            <span class="co"># pseudo-R2 de McFadden</span></span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a><span class="fu">exp</span>(<span class="fu">confint.default</span>(m))                      <span class="co"># intervalles des rapports de cotes</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Juger un classement</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 28.42" lang="R">
+<div class="sourceCode" id="cb79"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a>prevu <span class="ot">&lt;-</span> <span class="fu">fitted</span>(m) <span class="sc">&gt;</span> seuil</span>
+<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="at">reel =</span> d<span class="sc">$</span>y, <span class="at">prevu =</span> prevu)</span>
+<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(prevu <span class="sc">==</span> d<span class="sc">$</span>y)                           <span class="co"># à comparer à la règle naïve</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les pièges</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Un coefficient n’est pas un effet sur la probabilité.</li>
+<li>Une cote n’est pas une probabilité.</li>
+<li>Coefficients de logit et de probit : pas comparables ; les
+probabilités prévues, si.</li>
+<li>Taux de bon classement trompeur quand l’événement est rare.</li>
+<li>Séparation parfaite : coefficients énormes, avertissement de
+<code>glm.fit</code>.</li>
+<li>Mesures calculées sur les données d’estimation : optimistes
+(chapitre 30).</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 28.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Passer d’une probabilité à une cote et
+inversement.</p>
+</div>
+<div class="etape">
+<p>Donnez la cote pour les probabilités 0,10 ; 0,50 ; 0,80. Quelle
+probabilité correspond à une cote de 3 ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 28.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Voir que l’effet sur la probabilité dépend
+du point de départ.</p>
+</div>
+<div class="etape">
+<p>Pour un emprunteur ancien de 10 ans sans incident, calculez la hausse
+de probabilité quand le taux d’effort passe de 0,15 à 0,25, puis de 0,45
+à 0,55.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 28.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Estimer un logit par maximum de
+vraisemblance, avec les erreurs-types.</p>
+</div>
+<div class="etape">
+<p>Estimez le modèle avec <code>optim()</code> en demandant la matrice
+hessienne. Les erreurs-types sont les racines de la diagonale de son
+inverse. Comparez à <code>glm()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 28</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

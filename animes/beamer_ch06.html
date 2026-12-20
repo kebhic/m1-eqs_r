@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indexation et sélection — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Indexation et sélection</h1><div class="sous">Chapitre 6 · Structures de données</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>extraire des éléments d’un vecteur par leur position, par exclusion,
+par condition et par nom ;</li>
+<li>prévoir le résultat d’une sélection hors limites ;</li>
+<li>filtrer un vecteur selon une ou plusieurs conditions, en présence de
+valeurs manquantes ;</li>
+<li>retrouver la position d’éléments avec <code>which()</code>,
+<code>which.max()</code> et <code>which.min()</code> ;</li>
+<li>modifier une partie d’un vecteur ;</li>
+<li>trier un vecteur, et en classer un selon les valeurs d’un autre avec
+<code>order()</code> ;</li>
+<li>calculer une variation par décalage de la série.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Quatre façons de sélectionner</li>
+<li>Aux limites</li>
+<li>Retrouver des positions</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="6" type="1">
+<li>Les valeurs manquantes dans un filtre</li>
+<li>Modifier une partie d’un vecteur</li>
+<li>Trier et classer</li>
+<li>Décaler une série</li>
+<li>Application économique : la structure des exportations</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les douze ventes mensuelles du chapitre 5 sont dans un vecteur. On
+sait compter les mois au-dessus de 160 unités. On veut maintenant savoir
+<strong>lesquels</strong>, et <strong>combien</strong> on y a vendu.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>ventes <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">135</span>, <span class="dv">128</span>, <span class="dv">150</span>, <span class="dv">162</span>, <span class="dv">158</span>, <span class="dv">171</span>, <span class="dv">149</span>, <span class="dv">166</span>, <span class="dv">180</span>, <span class="dv">175</span>, <span class="dv">210</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(ventes) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;jan&quot;</span>, <span class="st">&quot;fev&quot;</span>, <span class="st">&quot;mar&quot;</span>, <span class="st">&quot;avr&quot;</span>, <span class="st">&quot;mai&quot;</span>, <span class="st">&quot;jun&quot;</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                   <span class="st">&quot;jul&quot;</span>, <span class="st">&quot;aou&quot;</span>, <span class="st">&quot;sep&quot;</span>, <span class="st">&quot;oct&quot;</span>, <span class="st">&quot;nov&quot;</span>, <span class="st">&quot;dec&quot;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>ventes[ventes <span class="sc">&gt;</span> <span class="dv">160</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.1">
+<pre><code>mai jul sep oct nov dec 
+162 171 166 180 175 210 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les crochets <code>[ ]</code> extraient une partie d’un vecteur. Ce
+que l’on écrit entre eux s’appelle un <strong>indice</strong>. Presque
+tout le travail sur des données consiste à sélectionner : des individus,
+une période, les observations valides.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Indexation</strong> : l’extraction d’une partie d’un objet à
+l’aide de crochets.</li>
+<li><strong>Indice</strong> : ce que l’on écrit entre les crochets pour
+dire quels éléments on veut.</li>
+<li><strong>Filtre</strong> : un vecteur logique utilisé comme indice ;
+on garde les éléments où il vaut <code>TRUE</code>.</li>
+</ul>
+</div>
+</div>
+<div class="etape">
+<p>En mathématiques, on note
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+le
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>-ième
+terme d’une suite. En R, on écrit <code>x[i]</code>. Deux différences :
+<code>i</code> peut désigner <strong>plusieurs</strong> éléments à la
+fois, et <strong>la numérotation commence à 1</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Quatre façons de sélectionner</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Indice</th>
+<th>Ce que l’on garde</th>
+<th>Exemple</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entiers positifs</td>
+<td>Les éléments à ces positions</td>
+<td><code>ventes[c(1, 12)]</code></td>
+<td>janvier et décembre</td>
+</tr>
+<tr>
+<td>Entiers négatifs</td>
+<td>Tout <strong>sauf</strong> ces positions</td>
+<td><code>ventes[-1]</code></td>
+<td>tout sauf janvier</td>
+</tr>
+<tr>
+<td>Vecteur logique</td>
+<td>Les éléments où l’indice vaut <code>TRUE</code></td>
+<td><code>ventes[ventes &gt; 160]</code></td>
+<td>les mois au-dessus de 160</td>
+</tr>
+<tr>
+<td>Noms</td>
+<td>Les éléments portant ces noms</td>
+<td><code>ventes[c("jan", "dec")]</code></td>
+<td>janvier et décembre</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par position (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">1</span>]                     <span class="co"># le premier élément</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.2">
+<pre><code>jan 
+120 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">6</span>, <span class="dv">12</span>)]           <span class="co"># plusieurs positions, réunies par c()</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.3">
+<pre><code>jan jun dec 
+120 158 210 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par position (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">4</span><span class="sc">:</span><span class="dv">6</span>]                   <span class="co"># une plage : le deuxième trimestre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.4">
+<pre><code>avr mai jun 
+150 162 158 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="fu">length</span>(ventes)]        <span class="co"># le dernier, quelle que soit la longueur</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.5">
+<pre><code>dec 
+210 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’indice est lui-même un vecteur : <code>ventes[1, 6, 12]</code> est
+une erreur, il faut <code>ventes[c(1, 6, 12)]</code>. On peut demander
+les positions dans l’ordre que l’on veut, ou plusieurs fois la même.</p>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par exclusion (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="sc">-</span><span class="dv">1</span>]                    <span class="co"># tout sauf le premier</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.6">
+<pre><code>fev mar avr mai jun jul aou sep oct nov dec 
+135 128 150 162 158 171 149 166 180 175 210 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="sc">-</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">9</span>)]                <span class="co"># tout sauf les neuf premiers : le dernier trimestre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.7">
+<pre><code>oct nov dec 
+180 175 210 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les parenthèses de <code>-(1:9)</code> sont nécessaires :
+<code>-1:9</code> désigne les entiers de −1 à 9. On ne mélange pas
+positions et exclusions dans un même indice :</p>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par exclusion (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">2</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 6.8">
+<pre><code>Error in `ventes[c(-1, 2)]`:
+! only 0&#39;s may be mixed with negative subscripts</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par condition (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>C’est la forme la plus utile. On l’obtient en deux temps : la
+comparaison produit un vecteur logique, et ce vecteur sert d’indice.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>ventes <span class="sc">&gt;</span> <span class="dv">160</span>                  <span class="co"># étape 1 : une réponse par mois</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.9">
+<pre><code>  jan   fev   mar   avr   mai   jun   jul   aou   sep   oct   nov   dec 
+FALSE FALSE FALSE FALSE  TRUE FALSE  TRUE FALSE  TRUE  TRUE  TRUE  TRUE </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par condition (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>ventes[ventes <span class="sc">&gt;</span> <span class="dv">160</span>]          <span class="co"># étape 2 : on garde les mois où la réponse est TRUE</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.10">
+<pre><code>mai jul sep oct nov dec 
+162 171 166 180 175 210 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les conditions se combinent avec les opérateurs logiques du chapitre
+4.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>ventes[ventes <span class="sc">&gt;</span> <span class="dv">160</span> <span class="sc">&amp;</span> ventes <span class="sc">&lt;</span> <span class="dv">180</span>]       <span class="co"># entre 160 et 180</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.11">
+<pre><code>mai jul sep nov 
+162 171 166 175 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par condition (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>ventes[ventes <span class="sc">&lt;</span> <span class="dv">130</span> <span class="sc">|</span> ventes <span class="sc">&gt;</span> <span class="dv">200</span>]       <span class="co"># les mois extrêmes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.12">
+<pre><code>jan mar dec 
+120 128 210 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>ventes[ventes <span class="sc">&gt;</span> <span class="fu">mean</span>(ventes)]             <span class="co"># au-dessus de la moyenne</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.13">
+<pre><code>mai jul sep oct nov dec 
+162 171 166 180 175 210 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par condition (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le filtre peut venir d’un <strong>autre</strong> vecteur de même
+longueur. C’est ainsi que l’on sélectionne les valeurs d’une variable
+selon une autre :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>pays <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;A&quot;</span>, <span class="st">&quot;B&quot;</span>, <span class="st">&quot;C&quot;</span>, <span class="st">&quot;D&quot;</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>pib  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">120</span>, <span class="dv">450</span>, <span class="dv">210</span>)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>pays[pib <span class="sc">&gt;</span> <span class="dv">200</span>]               <span class="co"># noms des pays dont le PIB dépasse 200</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.14">
+<pre><code>[1] &quot;A&quot; &quot;C&quot; &quot;D&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par nom (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="st">&quot;mar&quot;</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.15">
+<pre><code>mar 
+128 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="fu">c</span>(<span class="st">&quot;jan&quot;</span>, <span class="st">&quot;dec&quot;</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.16">
+<pre><code>jan dec 
+120 210 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Quatre façons de sélectionner">
+<h2>Par nom (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(ventes)[ventes <span class="sc">&gt;</span> <span class="dv">160</span>]   <span class="co"># les noms des mois, sans les valeurs</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.17">
+<pre><code>[1] &quot;mai&quot; &quot;jul&quot; &quot;sep&quot; &quot;oct&quot; &quot;nov&quot; &quot;dec&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Sélectionner par nom est plus sûr que par position :
+<code>ventes["mar"]</code> reste juste si l’on ajoute ou retire des
+mois, alors que <code>ventes[3]</code> désignerait un autre élément.</p>
+</div>
+</section>
+<section class="diapo" data-section="Aux limites">
+<h2>Aux limites (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>z[<span class="dv">5</span>]                          <span class="co"># position inexistante : NA, sans erreur</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.18">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>z[<span class="sc">-</span><span class="dv">5</span>]                         <span class="co"># exclure une position inexistante : aucun effet</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.19">
+<pre><code>[1] 10 20 30</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Aux limites">
+<h2>Aux limites (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>z[<span class="dv">0</span>]                          <span class="co"># position zéro : vecteur vide</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.20">
+<pre><code>numeric(0)</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>R ne signale pas une position qui n’existe pas : il renvoie
+<code>NA</code>. Une erreur de numérotation dans une boucle produit donc
+des valeurs manquantes plutôt qu’un message.</p>
+</div>
+</section>
+<section class="diapo" data-section="Retrouver des positions">
+<h2>Retrouver des positions (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>which()</code> renvoie les <strong>positions</strong> où une
+condition est vraie.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">which</span>(ventes <span class="sc">&gt;</span> <span class="dv">160</span>)           <span class="co"># positions des mois au-dessus de 160</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.21">
+<pre><code>mai jul sep oct nov dec 
+  5   7   9  10  11  12 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">which.max</span>(ventes)             <span class="co"># position du maximum</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.22">
+<pre><code>dec 
+ 12 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Retrouver des positions">
+<h2>Retrouver des positions (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="fu">which.max</span>(ventes)]     <span class="co"># le maximum, avec son nom</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.23">
+<pre><code>dec 
+210 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="fu">which.max</span>(pib)]          <span class="co"># le pays au PIB le plus élevé</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.24">
+<pre><code>[1] &quot;C&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La dernière ligne est une écriture à retenir : <strong>chercher la
+position dans un vecteur, puis lire un autre vecteur à cette
+position.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les valeurs manquantes dans un filtre">
+<h2>Les valeurs manquantes dans un filtre (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une comparaison avec <code>NA</code> donne <code>NA</code>, et un
+indice <code>NA</code> renvoie <code>NA</code>. Un filtre naïf laisse
+donc passer les valeurs manquantes.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.25" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="cn">NA</span>, <span class="dv">7</span>, <span class="dv">20</span>, <span class="cn">NA</span>, <span class="dv">3</span>)</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a>x[x <span class="sc">&gt;</span> <span class="dv">5</span>]                      <span class="co"># les NA restent dans le résultat</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.25">
+<pre><code>[1] 12 NA  7 20 NA</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.26" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>x[<span class="fu">which</span>(x <span class="sc">&gt;</span> <span class="dv">5</span>)]               <span class="co"># which() ne retient que les TRUE</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.26">
+<pre><code>[1] 12  7 20</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Les valeurs manquantes dans un filtre">
+<h2>Les valeurs manquantes dans un filtre (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.27" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>x[<span class="sc">!</span><span class="fu">is.na</span>(x) <span class="sc">&amp;</span> x <span class="sc">&gt;</span> <span class="dv">5</span>]          <span class="co"># ou l&#39;on exclut explicitement les NA</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.27">
+<pre><code>[1] 12  7 20</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.28" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>x[<span class="sc">!</span><span class="fu">is.na</span>(x)]                  <span class="co"># toutes les valeurs connues</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.28">
+<pre><code>[1] 12  7 20  3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Modifier une partie d’un vecteur">
+<h2>Modifier une partie d’un vecteur (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une sélection placée <strong>à gauche</strong> de la flèche désigne
+les éléments à remplacer.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.29" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">135</span>, <span class="dv">128</span>, <span class="dv">150</span>)</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a>v[<span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="dv">140</span>                   <span class="co"># corriger une valeur</span></span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a>v</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.29">
+<pre><code>[1] 120 140 128 150</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.30" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>v[v <span class="sc">&lt;</span> <span class="dv">130</span>] <span class="ot">&lt;-</span> <span class="dv">130</span>             <span class="co"># remplacer toutes les valeurs inférieures à 130</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>v</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.30">
+<pre><code>[1] 130 140 130 150</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Modifier une partie d’un vecteur">
+<h2>Modifier une partie d’un vecteur (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le remplacement des valeurs manquantes suit le même schéma :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.31" lang="R">
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">42000</span>, <span class="dv">58000</span>, <span class="cn">NA</span>, <span class="dv">35000</span>, <span class="dv">61000</span>)</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>s[<span class="fu">is.na</span>(s)] <span class="ot">&lt;-</span> <span class="fu">mean</span>(s, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)      <span class="co"># imputation par la moyenne des valeurs connues</span></span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>s</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.31">
+<pre><code>[1] 42000 58000 49000 35000 61000</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Cette écriture est commode ; elle n’est pas innocente. Remplacer une
+valeur manquante par la moyenne réduit artificiellement la dispersion.
+C’est une décision statistique, qui se justifie et se signale.</p>
+</div>
+<div class="etape">
+<p>Affecter au-delà de la longueur <strong>allonge</strong> le vecteur,
+en comblant par des <code>NA</code> :</p>
+</div>
+</section>
+<section class="diapo" data-section="Modifier une partie d’un vecteur">
+<h2>Modifier une partie d’un vecteur (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.32" lang="R">
+<div class="sourceCode" id="cb63"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">8</span>, <span class="dv">3</span>)</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>w[<span class="dv">6</span>] <span class="ot">&lt;-</span> <span class="dv">9</span></span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>w</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.32">
+<pre><code>[1]  5  8  3 NA NA  9</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Trier et classer">
+<h2>Trier et classer (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Renvoie</th>
+<th>Sur <code>c(30, 10, 20)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sort(x)</code></td>
+<td>Les <strong>valeurs</strong> triées</td>
+<td><code>10 20 30</code></td>
+</tr>
+<tr>
+<td><code>sort(x, decreasing = TRUE)</code></td>
+<td>Les valeurs, ordre décroissant</td>
+<td><code>30 20 10</code></td>
+</tr>
+<tr>
+<td><code>order(x)</code></td>
+<td>Les <strong>positions</strong> dans l’ordre du tri</td>
+<td><code>2 3 1</code></td>
+</tr>
+<tr>
+<td><code>rev(x)</code></td>
+<td>Le vecteur à l’envers</td>
+<td><code>20 10 30</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><code>order()</code> répond à la question : « à quelle position se
+trouve le plus petit, puis le suivant, puis le suivant ? » Son résultat
+est un vecteur d’indices. Il sert à <strong>classer un vecteur selon les
+valeurs d’un autre</strong>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.33" lang="R">
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">order</span>(pib)                            <span class="co"># positions du plus petit au plus grand PIB</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.33">
+<pre><code>[1] 2 4 1 3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Trier et classer">
+<h2>Trier et classer (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.34" lang="R">
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="fu">order</span>(pib)]                      <span class="co"># pays classés par PIB croissant</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.34">
+<pre><code>[1] &quot;B&quot; &quot;D&quot; &quot;A&quot; &quot;C&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.35" lang="R">
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="fu">order</span>(pib, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)]   <span class="co"># par PIB décroissant</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.35">
+<pre><code>[1] &quot;C&quot; &quot;A&quot; &quot;D&quot; &quot;B&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>sort(pib)</code> trierait les PIB mais perdrait le lien avec
+les pays. <code>order()</code> conserve ce lien : c’est lui qui servira
+à trier les lignes d’un tableau de données.</p>
+</div>
+</section>
+<section class="diapo" data-section="Décaler une série">
+<h2>Décaler une série (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>x[-1]</code> est la série privée de son premier terme ;
+<code>x[-length(x)]</code> est la série privée de son dernier. Mises
+côte à côte, elles alignent chaque valeur avec la précédente.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Rang</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x[-1]</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>2</mn></msub><annotation encoding="application/x-tex">x_2</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>3</mn></msub><annotation encoding="application/x-tex">x_3</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>4</mn></msub><annotation encoding="application/x-tex">x_4</annotation></semantics></math></td>
+</tr>
+<tr>
+<td><code>x[-length(x)]</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>1</mn></msub><annotation encoding="application/x-tex">x_1</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>2</mn></msub><annotation encoding="application/x-tex">x_2</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mn>3</mn></msub><annotation encoding="application/x-tex">x_3</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Le taux de croissance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><msub><mi>x</mi><mi>t</mi></msub><mi>/</mi><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">g_t = x_t / x_{t-1} - 1</annotation></semantics></math>
+s’écrit alors en une ligne :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.36" lang="R">
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>prix <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">104</span>, <span class="dv">110</span>)</span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>prix[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">/</span> prix[<span class="sc">-</span><span class="fu">length</span>(prix)] <span class="sc">-</span> <span class="dv">1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.36">
+<pre><code>[1] 0.04000000 0.05769231</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Décaler une série">
+<h2>Décaler une série (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>C’est l’écriture, vue au chapitre 5 avec <code>diff()</code> et
+<code>head()</code>, dans sa forme la plus directe.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Application économique : la structure des exportations</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Un pays exporte six produits. Les
+montants, en millions de dollars, sont des valeurs d’exemple. On veut la
+part de chaque produit, les trois premiers, puis la structure hors
+hydrocarbures.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.37" lang="R">
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>exports <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">hydrocarbures =</span> <span class="dv">4200</span>, <span class="at">engrais =</span> <span class="dv">310</span>, <span class="at">ciment =</span> <span class="dv">95</span>,</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">dattes =</span> <span class="dv">60</span>, <span class="at">sucre =</span> <span class="dv">140</span>, <span class="at">fer =</span> <span class="dv">220</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Parts dans le total (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mi>a</mi><mi>r</mi><msub><mi>t</mi><mi>i</mi></msub><mo>=</mo><mfrac><msub><mi>X</mi><mi>i</mi></msub><mrow><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>X</mi><mi>j</mi></msub></mrow></mfrac><mo>×</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">
+part_i = \frac{X_i}{\sum_j X_j} \times 100
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>À la main, pour les hydrocarbures : le total vaut
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4200</mn><mo>+</mo><mn>310</mn><mo>+</mo><mn>95</mn><mo>+</mo><mn>60</mn><mo>+</mo><mn>140</mn><mo>+</mo><mn>220</mn><mo>=</mo><mn>5025</mn></mrow><annotation encoding="application/x-tex">4200 + 310 + 95 + 60 + 140 + 220 = 5025</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4200</mn><mi>/</mi><mn>5025</mn><mo>≈</mo><mn>83</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">4200 / 5025 \approx 83{,}6\,\%</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.38" lang="R">
+<div class="sourceCode" id="cb74"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(exports)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.38">
+<pre><code>[1] 5025</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Parts dans le total (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.39" lang="R">
+<div class="sourceCode" id="cb76"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(exports <span class="sc">/</span> <span class="fu">sum</span>(exports) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.39">
+<pre><code>hydrocarbures       engrais        ciment        dattes         sucre 
+         83.6           6.2           1.9           1.2           2.8 
+          fer 
+          4.4 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Les trois premiers produits</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.40" lang="R">
+<div class="sourceCode" id="cb78"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a>classement <span class="ot">&lt;-</span> <span class="fu">sort</span>(exports, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>classement[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.40">
+<pre><code>hydrocarbures       engrais           fer 
+         4200           310           220 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.41" lang="R">
+<div class="sourceCode" id="cb80"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(classement)[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.41">
+<pre><code>[1] &quot;hydrocarbures&quot; &quot;engrais&quot;       &quot;fer&quot;          </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Hors hydrocarbures (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On exclut le produit par son nom, puis on recalcule les parts sur le
+nouveau total.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.42" lang="R">
+<div class="sourceCode" id="cb82"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a>hors_hc <span class="ot">&lt;-</span> exports[<span class="fu">names</span>(exports) <span class="sc">!=</span> <span class="st">&quot;hydrocarbures&quot;</span>]</span>
+<span id="cb82-2"><a href="#cb82-2" aria-hidden="true" tabindex="-1"></a>hors_hc</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.42">
+<pre><code>engrais  ciment  dattes   sucre     fer 
+    310      95      60     140     220 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.43" lang="R">
+<div class="sourceCode" id="cb84"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(hors_hc)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.43">
+<pre><code>[1] 825</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Hors hydrocarbures (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.44" lang="R">
+<div class="sourceCode" id="cb86"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(hors_hc <span class="sc">/</span> <span class="fu">sum</span>(hors_hc) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.44">
+<pre><code>engrais  ciment  dattes   sucre     fer 
+   37.6    11.5     7.3    17.0    26.7 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Vérification.</strong> <code>exports[-1]</code> donne le même
+vecteur, puisque les hydrocarbures sont en première position. La
+sélection par nom est préférable : elle resterait juste si l’ordre des
+produits changeait.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Les produits au-dessus de 200 millions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.45" lang="R">
+<div class="sourceCode" id="cb88"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a>exports[exports <span class="sc">&gt;</span> <span class="dv">200</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.45">
+<pre><code>hydrocarbures       engrais           fer 
+         4200           310           220 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.46" lang="R">
+<div class="sourceCode" id="cb90"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(exports)[exports <span class="sc">&gt;</span> <span class="dv">200</span> <span class="sc">&amp;</span> <span class="fu">names</span>(exports) <span class="sc">!=</span> <span class="st">&quot;hydrocarbures&quot;</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 6.46">
+<pre><code>[1] &quot;engrais&quot; &quot;fer&quot;    </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la structure des exportations">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Lecture statistique.</strong> La distribution est très
+concentrée : un produit sur six représente 83,6 % du total. La moyenne
+des exportations par produit (837,5) ne décrit aucun produit réel ; la
+médiane serait plus parlante.</li>
+<li><strong>Lecture économique.</strong> Les exportations hors
+hydrocarbures s’élèvent à 825 millions, soit 16,4 % du total. À
+l’intérieur de cet ensemble, les engrais (37,6 %) et le fer (26,7 %)
+dominent. Changer de total change la lecture : les engrais pèsent 6,2 %
+des exportations totales, mais plus du tiers des exportations hors
+hydrocarbures. Un pourcentage se lit toujours avec son
+dénominateur.</li>
+<li><strong>Contrôle.</strong> La part des hydrocarbures et la part hors
+hydrocarbures font bien 100 %.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>incorrect number of dimensions</code></td>
+<td><code>x[1, 3]</code> au lieu de <code>x[c(1, 3)]</code></td>
+<td>Réunir les positions avec <code>c()</code></td>
+</tr>
+<tr>
+<td><code>only 0's may be mixed with negative subscripts</code></td>
+<td>Positions positives et négatives dans le même indice</td>
+<td>Choisir l’une des deux formes</td>
+</tr>
+<tr>
+<td>Le résultat contient des <code>NA</code> inattendus</td>
+<td>Position hors limites, ou filtre sur un vecteur contenant des
+<code>NA</code></td>
+<td>Vérifier <code>length()</code> ; <code>which()</code> ou
+<code>!is.na(x) &amp;</code></td>
+</tr>
+<tr>
+<td><code>x[-1:3]</code> renvoie une erreur</td>
+<td><code>-1:3</code> va de −1 à 3</td>
+<td><code>x[-(1:3)]</code></td>
+</tr>
+<tr>
+<td>Le filtre renvoie un vecteur vide</td>
+<td>Aucune valeur ne satisfait la condition</td>
+<td>Vérifier la condition avec <code>sum()</code></td>
+</tr>
+<tr>
+<td><code>x[x &gt; 5 &amp; &lt; 10]</code> : erreur de syntaxe</td>
+<td>La variable n’est pas répétée</td>
+<td><code>x[x &gt; 5 &amp; x &lt; 10]</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Les valeurs triées ne correspondent plus aux noms d’un autre
+vecteur</td>
+<td><code>sort()</code> sur un seul des deux vecteurs</td>
+<td><code>order()</code> sur l’un, appliqué aux deux</td>
+</tr>
+<tr>
+<td>Le premier élément est ignoré</td>
+<td>Numérotation commencée à 0</td>
+<td>En R, la première position est 1</td>
+</tr>
+<tr>
+<td>Un vecteur s’est allongé avec des <code>NA</code></td>
+<td>Affectation à une position au-delà de la longueur</td>
+<td>Vérifier l’indice</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p><code>x[i]</code> extrait ; <code>i</code> peut être des
+<strong>positions</strong>, des <strong>exclusions</strong> (négatif),
+un <strong>filtre logique</strong> ou des
+<strong>noms</strong>.</p></li>
+<li><p>La numérotation commence à <strong>1</strong>.
+<code>x[length(x)]</code> est le dernier élément.</p></li>
+<li><p><strong>Filtrer</strong> se fait en deux temps : la comparaison
+donne un vecteur logique, qui sert d’indice.</p></li>
+<li><p><code>which()</code> donne des positions ;
+<code>which.max()</code> celle du maximum.</p></li>
+<li><p>Une position inexistante renvoie <code>NA</code>, sans
+erreur.</p></li>
+<li><p>Une sélection à gauche de <code>&lt;-</code>
+<strong>modifie</strong> les éléments choisis.</p></li>
+<li><p><code>sort()</code> trie des valeurs ; <code>order()</code> donne
+les positions, pour classer un vecteur selon un autre.</p></li>
+<li><p><code>x[-1] / x[-length(x)] - 1</code> : taux de croissance par
+décalage.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les quatre indices</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Indice</th>
+<th>Exemple</th>
+<th>Garde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Positions</td>
+<td><code>x[c(1, 3)]</code>, <code>x[2:4]</code></td>
+<td>Ces positions</td>
+</tr>
+<tr>
+<td>Exclusions</td>
+<td><code>x[-1]</code>, <code>x[-(1:3)]</code></td>
+<td>Tout sauf ces positions</td>
+</tr>
+<tr>
+<td>Condition</td>
+<td><code>x[x &gt; 160]</code></td>
+<td>Les éléments où la condition est vraie</td>
+</tr>
+<tr>
+<td>Noms</td>
+<td><code>x[c("jan", "dec")]</code></td>
+<td>Ces noms</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Filtrer</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.47" lang="R">
+<div class="sourceCode" id="cb92"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a>x[x <span class="sc">&gt;</span> <span class="dv">160</span> <span class="sc">&amp;</span> x <span class="sc">&lt;</span> <span class="dv">180</span>]          <span class="co"># deux conditions</span></span>
+<span id="cb92-2"><a href="#cb92-2" aria-hidden="true" tabindex="-1"></a>pays[pib <span class="sc">&gt;</span> <span class="dv">200</span>]               <span class="co"># filtre venu d&#39;un autre vecteur</span></span>
+<span id="cb92-3"><a href="#cb92-3" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(x)[x <span class="sc">&gt;</span> <span class="dv">160</span>]             <span class="co"># les noms plutôt que les valeurs</span></span>
+<span id="cb92-4"><a href="#cb92-4" aria-hidden="true" tabindex="-1"></a>x[<span class="sc">!</span><span class="fu">is.na</span>(x) <span class="sc">&amp;</span> x <span class="sc">&gt;</span> <span class="dv">5</span>]          <span class="co"># en écartant les valeurs manquantes</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Positions</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>which(x &gt; 160)</code></td>
+<td>Les positions où la condition est vraie</td>
+</tr>
+<tr>
+<td><code>which.max(x)</code>, <code>which.min(x)</code></td>
+<td>La position du maximum, du minimum</td>
+</tr>
+<tr>
+<td><code>pays[which.max(pib)]</code></td>
+<td>La valeur d’un autre vecteur à cette position</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Aux limites</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x[99]</code></td>
+<td><code>NA</code>, sans erreur</td>
+</tr>
+<tr>
+<td><code>x[0]</code></td>
+<td>Vecteur vide</td>
+</tr>
+<tr>
+<td><code>x[c(-1, 2)]</code></td>
+<td>Erreur : positions et exclusions mêlées</td>
+</tr>
+<tr>
+<td><code>x[9] &lt;- 1</code> au-delà de la longueur</td>
+<td>Le vecteur s’allonge, comblé par des <code>NA</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Modifier</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.48" lang="R">
+<div class="sourceCode" id="cb93"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a>x[<span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="dv">140</span>                   <span class="co"># une valeur</span></span>
+<span id="cb93-2"><a href="#cb93-2" aria-hidden="true" tabindex="-1"></a>x[x <span class="sc">&lt;</span> <span class="dv">130</span>] <span class="ot">&lt;-</span> <span class="dv">130</span>             <span class="co"># toutes celles qui satisfont une condition</span></span>
+<span id="cb93-3"><a href="#cb93-3" aria-hidden="true" tabindex="-1"></a>x[<span class="fu">is.na</span>(x)] <span class="ot">&lt;-</span> <span class="dv">0</span>              <span class="co"># les valeurs manquantes (décision à justifier)</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Trier et classer</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sort(x)</code></td>
+<td>Les valeurs triées</td>
+</tr>
+<tr>
+<td><code>order(x)</code></td>
+<td>Les positions dans l’ordre du tri</td>
+</tr>
+<tr>
+<td><code>pays[order(pib, decreasing = TRUE)]</code></td>
+<td>Un vecteur classé selon un autre</td>
+</tr>
+<tr>
+<td><code>sort(x, decreasing = TRUE)[1:3]</code></td>
+<td>Les trois plus grandes valeurs</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Décaler</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 6.49" lang="R">
+<div class="sourceCode" id="cb94"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> x[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">/</span> x[<span class="sc">-</span><span class="fu">length</span>(x)] <span class="sc">-</span> <span class="dv">1</span>    <span class="co"># taux de croissance</span></span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a>annees[<span class="sc">-</span><span class="dv">1</span>][g <span class="sc">&lt;</span> <span class="dv">0</span>]                 <span class="co"># les années correspondantes</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les réflexes</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Plusieurs positions se réunissent avec <code>c()</code>.</li>
+<li>Préférer la sélection par nom à la sélection par position.</li>
+<li>Un pourcentage se lit avec son dénominateur.</li>
+<li>Avant de filtrer, compter les valeurs manquantes.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 6.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Sélectionner par position.</p>
+</div>
+<div class="etape">
+<p>Prévoyez : <code>x[2]</code>, <code>x[c(1, 5)]</code>,
+<code>x[2:4]</code>, <code>x[-1]</code>, <code>x[length(x)]</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 6.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Modifier une partie d’un vecteur.</p>
+</div>
+<div class="etape">
+<p>Un règlement relève à 10 toute note inférieure à 10. Appliquez-le à
+<code>notes &lt;- c(8, 12, 15, 9, 17, 11)</code> en une instruction.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 6.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Analyser une structure et changer de
+dénominateur.</p>
+</div>
+<div class="etape">
+<p>Le budget mensuel d’un ménage (valeurs d’exemple, en DA) est
+<code>c(alimentation = 42000, logement = 25000, transport = 12000, sante = 6000, loisirs = 5000, autres = 10000)</code>.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculez les coefficients budgétaires (parts en %).</li>
+<li>Donnez les deux premiers postes.</li>
+<li>Calculez la structure hors alimentation.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 6</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

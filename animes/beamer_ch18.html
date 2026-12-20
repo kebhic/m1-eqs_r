@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importation et exportation — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Importation et exportation</h1><div class="sous">Chapitre 18 · Données et statistique</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>regarder un fichier de données <strong>avant</strong> de l’importer,
+et y lire son format ;</li>
+<li>importer un fichier texte en réglant séparateur, décimale, valeurs
+manquantes et encodage ;</li>
+<li>contrôler une importation : dimensions, types, valeurs manquantes
+;</li>
+<li>installer et charger un package, et lire un classeur Excel avec
+<code>readxl</code> ;</li>
+<li>exporter un tableau en CSV, et conserver un objet R avec
+<code>saveRDS()</code> ;</li>
+<li>organiser un projet pour que les chemins fonctionnent sur un autre
+ordinateur.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Regarder avant d’importer</li>
+<li>Importer un fichier texte</li>
+<li>Les chemins</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="6" type="1">
+<li>Lire un classeur Excel : un premier package</li>
+<li>Exporter</li>
+<li>Organiser les données d’un projet</li>
+<li>Application économique : importer et diagnostiquer le registre des
+commandes</li>
+<li>Un autre lecteur de fichiers : <code>readr</code></li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Jusqu’ici, un seul fichier a été lu, <code>longley.csv</code>, et
+tout s’est bien passé : il avait été préparé pour cela. Un fichier réel
+ne l’est pas. Voici celui de ce chapitre et des deux suivants : le
+registre des commandes d’une petite entreprise de vente en ligne.</p>
+</div>
+<div class="etape">
+<div class="encadre note" data-title="Données fictives">
+<p><code>commandes_brut.csv</code>, <code>produits.csv</code> et
+<code>referentiel.xlsx</code> sont des fichiers <strong>pédagogiques
+fictifs</strong>, fabriqués pour ce cours avec des défauts placés
+volontairement. Ils ne décrivent aucune entreprise réelle. Ils sont
+décrits sur la page Données.</p>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/commandes_brut.csv&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 18.1">
+<pre><code>Error in `read.table()`:
+! duplicate &#39;row.names&#39; are not allowed</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’instruction qui a toujours fonctionné échoue, avec un message sans
+rapport apparent avec le problème. <strong>Importer est la première
+étape d’une analyse, et la première où elle peut être
+faussée.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Fichier texte délimité</strong> : une ligne par observation,
+les valeurs séparées par un caractère fixe. CSV signifie
+<em>comma-separated values</em>.</li>
+<li><strong>Séparateur de champs</strong> : le caractère entre deux
+valeurs : virgule, point-virgule, tabulation.</li>
+<li><strong>Séparateur décimal</strong> : point ou virgule, dans
+l’écriture des nombres.</li>
+<li><strong>Encodage</strong> : la convention qui associe des octets aux
+caractères, en particulier accentués.</li>
+<li><strong>Package</strong> : un ensemble de fonctions ajouté à R.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Regarder avant d’importer">
+<h2>Regarder avant d’importer (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On ne devine pas le format d’un fichier : on le regarde.
+<code>readLines()</code> lit les lignes comme du texte brut, sans rien
+interpréter.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">readLines</span>(<span class="st">&quot;data/commandes_brut.csv&quot;</span>, <span class="at">n =</span> <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.2">
+<pre><code>[1] &quot;id_commande;date;wilaya;code_produit;quantite;montant;mode_paiement&quot;
+[2] &quot;1001;04/02/2026;Béjaïa;P03;9;2250,00;Virement&quot;                      
+[3] &quot;1002;07/06/2026;constantine ;P05;3;9600,00;virement&quot;                
+[4] &quot;1003;04/06/2026;Constantine;P01;1;950,00;Virement&quot;                  </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Quatre lignes suffisent pour répondre à cinq questions.</p>
+</div>
+</section>
+<section class="diapo" data-section="Regarder avant d’importer">
+<h2>Regarder avant d’importer (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Ce que l’on voit ici</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Y a-t-il une ligne de titres ?</td>
+<td>Oui, la première</td>
+</tr>
+<tr>
+<td>Quel est le séparateur de champs ?</td>
+<td>Le point-virgule</td>
+</tr>
+<tr>
+<td>Quel est le séparateur décimal ?</td>
+<td>La virgule : <code>2250,00</code></td>
+</tr>
+<tr>
+<td>Comment les dates sont-elles écrites ?</td>
+<td>jour/mois/année</td>
+</tr>
+<tr>
+<td>Le texte porte-t-il des accents ?</td>
+<td>Oui : <code>Béjaïa</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>C’est le format produit par un tableur réglé en français. L’erreur de
+départ s’explique : <code>read.csv()</code> attend la
+<strong>virgule</strong> comme séparateur.</p>
+</div>
+<div class="etape">
+<p>Dans RStudio, un clic sur le fichier dans l’onglet <em>Files</em>,
+puis <em>View File</em>, montre la même chose.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Deux fonctions, deux conventions (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Séparateur de champs</th>
+<th>Séparateur décimal</th>
+<th>Convention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read.csv()</code></td>
+<td><code>,</code></td>
+<td><code>.</code></td>
+<td>Anglo-saxonne</td>
+</tr>
+<tr>
+<td><code>read.csv2()</code></td>
+<td><code>;</code></td>
+<td><code>,</code></td>
+<td>Française, tableur</td>
+</tr>
+<tr>
+<td><code>read.delim()</code></td>
+<td>tabulation</td>
+<td><code>.</code></td>
+<td>Fichiers <code>.txt</code>, <code>.tsv</code></td>
+</tr>
+<tr>
+<td><code>read.table()</code></td>
+<td>à préciser</td>
+<td>à préciser</td>
+<td>La fonction générale</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Les trois premières sont <code>read.table()</code> avec d’autres
+valeurs par défaut.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Deux fonctions, deux conventions (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="ot">&lt;-</span> <span class="fu">read.csv2</span>(<span class="st">&quot;data/commandes_brut.csv&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(commandes)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.3">
+<pre><code>&#39;data.frame&#39;:   62 obs. of  7 variables:
+ $ id_commande  : int  1001 1002 1003 1004 1005 1006 1007 1008 1009 1010 ...
+ $ date         : chr  &quot;04/02/2026&quot; &quot;07/06/2026&quot; &quot;04/06/2026&quot; &quot;19/03/2026&quot; ...
+ $ wilaya       : chr  &quot;Béjaïa&quot; &quot;constantine &quot; &quot;Constantine&quot; &quot; alger &quot; ...
+ $ code_produit : chr  &quot;P03&quot; &quot;P05&quot; &quot;P01&quot; &quot;P02&quot; ...
+ $ quantite     : chr  &quot;9&quot; &quot;3&quot; &quot;1&quot; &quot;1&quot; ...
+ $ montant      : chr  &quot;2250,00&quot; &quot;9600,00&quot; &quot;950,00&quot; &quot;700,50&quot; ...
+ $ mode_paiement: chr  &quot;Virement&quot; &quot;virement&quot; &quot;Virement&quot; &quot;virement&quot; ...</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le tableau a 62 lignes et 7 colonnes : la lecture a réussi. Elle
+n’est pas encore juste.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Contrôler ce qui a été lu (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>str()</code> est le premier contrôle, et il révèle deux
+anomalies.</p>
+</div>
+<div class="etape">
+<ul>
+<li><code>quantite</code> est de type <code>chr</code>. Une quantité
+devrait être un nombre : une valeur au moins n’en est pas un.</li>
+<li><code>montant</code> est aussi de type <code>chr</code>, alors que
+<code>read.csv2()</code> connaît la virgule décimale.</li>
+</ul>
+</div>
+<div class="etape">
+<p>On cherche les valeurs responsables.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Valeurs de quantite qui ne se convertissent pas en nombre</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>essai <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(commandes<span class="sc">$</span>quantite)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.4">
+<pre><code>Warning: NAs introduced by coercion</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Contrôler ce qui a été lu (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>commandes<span class="sc">$</span>quantite[<span class="fu">is.na</span>(essai)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.5">
+<pre><code>[1] &quot;n.d.&quot; &quot;&quot;    </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Deux valeurs : le texte <code>n.d.</code> et un champ vide. Une seule
+valeur non numérique suffit à faire de toute une colonne du texte.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Déclarer les valeurs manquantes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>R ne reconnaît d’office que <code>NA</code>. L’argument
+<code>na.strings</code> lui indique les autres codes employés dans le
+fichier.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="ot">&lt;-</span> <span class="fu">read.csv2</span>(<span class="st">&quot;data/commandes_brut.csv&quot;</span>, <span class="at">na.strings =</span> <span class="fu">c</span>(<span class="st">&quot;&quot;</span>, <span class="st">&quot;n.d.&quot;</span>))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(commandes)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.6">
+<pre><code>&#39;data.frame&#39;:   62 obs. of  7 variables:
+ $ id_commande  : int  1001 1002 1003 1004 1005 1006 1007 1008 1009 1010 ...
+ $ date         : chr  &quot;04/02/2026&quot; &quot;07/06/2026&quot; &quot;04/06/2026&quot; &quot;19/03/2026&quot; ...
+ $ wilaya       : chr  &quot;Béjaïa&quot; &quot;constantine &quot; &quot;Constantine&quot; &quot; alger &quot; ...
+ $ code_produit : chr  &quot;P03&quot; &quot;P05&quot; &quot;P01&quot; &quot;P02&quot; ...
+ $ quantite     : int  9 3 1 1 6 2 3 7 1 NA ...
+ $ montant      : chr  &quot;2250,00&quot; &quot;9600,00&quot; &quot;950,00&quot; &quot;700,50&quot; ...
+ $ mode_paiement: chr  &quot;Virement&quot; &quot;virement&quot; &quot;Virement&quot; &quot;virement&quot; ...</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Déclarer les valeurs manquantes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(commandes))       <span class="co"># nombre de valeurs manquantes par colonne</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.7">
+<pre><code>  id_commande          date        wilaya  code_produit      quantite 
+            0             0             0             0             2 
+      montant mode_paiement 
+            1             1 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>quantite</code> est maintenant un entier, avec deux valeurs
+manquantes. Les codes varient d’une source à l’autre :
+<code>n.d.</code>, <code>ND</code>, <code>..</code>, <code>-</code>,
+<code>9999</code>. On les trouve dans la documentation de la source, ou
+en regardant le fichier ; on ne les suppose pas.</p>
+</div>
+<div class="etape">
+<p><code>montant</code> reste du texte. On en cherche la raison de la
+même façon.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Déclarer les valeurs manquantes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(commandes<span class="sc">$</span>montant[<span class="fu">grepl</span>(<span class="st">&quot; &quot;</span>, commandes<span class="sc">$</span>montant)])     <span class="co"># montants contenant une espace</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.8">
+<pre><code>[1] &quot;4 903,50&quot;  &quot;37 500,00&quot; &quot;9 600,00&quot;  &quot;4 203,00&quot;  &quot;37 500,00&quot; &quot;25 000,00&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Certains montants portent une espace entre les milliers. Aucun
+argument de lecture ne règle ce cas : c’est un
+<strong>nettoyage</strong>, objet du chapitre 19. L’importation s’arrête
+quand chaque colonne est lue fidèlement ; elle ne répare pas.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Les arguments à connaître (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Rôle</th>
+<th>Exemple</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sep</code></td>
+<td>Séparateur de champs</td>
+<td><code>sep = ";"</code>, <code>sep = "\t"</code></td>
+</tr>
+<tr>
+<td><code>dec</code></td>
+<td>Séparateur décimal</td>
+<td><code>dec = ","</code></td>
+</tr>
+<tr>
+<td><code>header</code></td>
+<td>Première ligne = noms des colonnes</td>
+<td><code>header = TRUE</code></td>
+</tr>
+<tr>
+<td><code>na.strings</code></td>
+<td>Codes des valeurs manquantes</td>
+<td><code>na.strings = c("", "n.d.")</code></td>
+</tr>
+<tr>
+<td><code>skip</code></td>
+<td>Lignes à sauter en tête</td>
+<td><code>skip = 3</code></td>
+</tr>
+<tr>
+<td><code>nrows</code></td>
+<td>Nombre de lignes à lire</td>
+<td><code>nrows = 100</code></td>
+</tr>
+<tr>
+<td><code>fileEncoding</code></td>
+<td>Encodage du fichier</td>
+<td><code>fileEncoding = "latin1"</code></td>
+</tr>
+<tr>
+<td><code>colClasses</code></td>
+<td>Type imposé à chaque colonne</td>
+<td><code>colClasses = c(code = "character")</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>Les arguments à connaître (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Rôle</th>
+<th>Exemple</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strip.white</code></td>
+<td>Retirer les espaces autour des valeurs</td>
+<td><code>strip.white = TRUE</code></td>
+</tr>
+<tr>
+<td><code>stringsAsFactors</code></td>
+<td>Convertir le texte en facteurs</td>
+<td><code>FALSE</code> par défaut</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><code>colClasses</code> protège les <strong>codes</strong> : un code
+postal ou un code de wilaya comme <code>06</code>, lu comme un nombre,
+devient <code>6</code> et perd son zéro.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>L’encodage</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Si les accents s’affichent sous la forme <code>BÃ©jaÃ¯a</code>, le
+fichier est en UTF-8 et a été lu comme du Latin-1 ; l’inverse produit
+des caractères illisibles ou une erreur
+<code>invalid multibyte string</code>. On relit en précisant
+<code>fileEncoding = "UTF-8"</code> ou
+<code>fileEncoding = "latin1"</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>La liste de contrôle (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Après toute importation, sans exception :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(commandes)                  <span class="co"># le nombre de lignes et de colonnes attendu ?</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.9">
+<pre><code>[1] 62  7</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>La liste de contrôle (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(commandes, <span class="dv">3</span>)              <span class="co"># les premières lignes ressemblent-elles au fichier ?</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.10">
+<pre><code>  id_commande       date       wilaya code_produit quantite montant
+1        1001 04/02/2026       Béjaïa          P03        9 2250,00
+2        1002 07/06/2026 constantine           P05        3 9600,00
+3        1003 04/06/2026  Constantine          P01        1  950,00
+  mode_paiement
+1      Virement
+2      virement
+3      Virement</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>La liste de contrôle (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(commandes, class)        <span class="co"># chaque colonne a-t-elle le type attendu ?</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.11">
+<pre><code>  id_commande          date        wilaya  code_produit      quantite 
+    &quot;integer&quot;   &quot;character&quot;   &quot;character&quot;   &quot;character&quot;     &quot;integer&quot; 
+      montant mode_paiement 
+  &quot;character&quot;   &quot;character&quot; </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Puis <code>colSums(is.na(...))</code> et <code>summary()</code>. On
+compare le nombre de lignes à celui du fichier ;
+<code>length(readLines(...)) - 1</code> le donne, titres déduits.</p>
+</div>
+</section>
+<section class="diapo" data-section="Importer un fichier texte">
+<h2>La liste de contrôle (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">readLines</span>(<span class="st">&quot;data/commandes_brut.csv&quot;</span>)) <span class="sc">-</span> <span class="dv">1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.12">
+<pre><code>[1] 62</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les chemins">
+<h2>Les chemins (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>"data/commandes_brut.csv"</code> est un chemin
+<strong>relatif</strong> : il part du dossier du projet. Un chemin
+<strong>absolu</strong>, comme
+<code>C:/Users/amine/Documents/m1_r/data/commandes_brut.csv</code>, ne
+fonctionne que sur un ordinateur.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">file.exists</span>(<span class="st">&quot;data/commandes_brut.csv&quot;</span>)       <span class="co"># le fichier est-il là ?</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.13">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les chemins">
+<h2>Les chemins (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">list.files</span>(<span class="st">&quot;data&quot;</span>, <span class="at">pattern =</span> <span class="st">&quot;csv$&quot;</span>)         <span class="co"># les fichiers csv du dossier</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.14">
+<pre><code> [1] &quot;app_cigarettes.csv&quot;              &quot;app_consommation_usa.csv&quot;       
+ [3] &quot;app_couts_electricite1955.csv&quot;   &quot;app_croissance_pays.csv&quot;        
+ [5] &quot;app_indices_boursiers.csv&quot;       &quot;app_investissement_grunfeld.csv&quot;
+ [7] &quot;app_macro_usa.csv&quot;               &quot;app_prix_poivre.csv&quot;            
+ [9] &quot;app_revues.csv&quot;                  &quot;app_salaires_cps1985.csv&quot;       
+[11] &quot;app_solow1957.csv&quot;               &quot;commandes_brut.csv&quot;             
+[13] &quot;commandes_propres.csv&quot;           &quot;credits.csv&quot;                    
+[15] &quot;export_large_fictif.csv&quot;         &quot;longley.csv&quot;                    
+[17] &quot;menages_brut.csv&quot;                &quot;menages_propres.csv&quot;            
+[19] &quot;produits.csv&quot;                    &quot;wilayas_regions.csv&quot;            </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les chemins">
+<h2>Les chemins (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>cannot open file '…': No such file or directory</code> signifie
+toujours la même chose : le chemin est faux, ou le dossier de travail
+n’est pas celui du projet. On vérifie avec <code>getwd()</code> et
+<code>file.exists()</code>. On n’emploie pas <code>setwd()</code> dans
+un script : on ouvre le projet.</p>
+</div>
+<div class="etape">
+<p>Un fichier en ligne se lit de la même façon, en donnant son adresse à
+la place du chemin. Pour un travail reproductible, on le
+<strong>télécharge</strong> dans <code>data/</code>, on note l’adresse
+et la date, et on lit la copie locale : une page peut changer ou
+disparaître.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Lire un classeur Excel : un premier package">
+<h2>Lire un classeur Excel : un premier package</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>R de base ne lit pas les fichiers <code>.xlsx</code>. C’est
+l’occasion d’employer un premier package, <code>readxl</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Lire un classeur Excel : un premier package">
+<h2>Installer une fois, charger à chaque session (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;readxl&quot;</span>)      <span class="co"># une seule fois, dans la console, avec une connexion</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.16" lang="R">
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readxl)                 <span class="co"># à chaque session, en tête de script</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th><code>install.packages("readxl")</code></th>
+<th><code>library(readxl)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rôle</td>
+<td>Copie le package sur l’ordinateur</td>
+<td>Le rend disponible dans la session</td>
+</tr>
+<tr>
+<td>Fréquence</td>
+<td>Une fois</td>
+<td>À chaque session</td>
+</tr>
+<tr>
+<td>Où</td>
+<td>Dans la console, jamais dans un script</td>
+<td>En tête de script</td>
+</tr>
+<tr>
+<td>Guillemets</td>
+<td>Oui</td>
+<td>Non</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Lire un classeur Excel : un premier package">
+<h2>Installer une fois, charger à chaque session (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>there is no package called 'readxl'</code> : le package n’est
+pas installé. <code>could not find function "read_excel"</code> : il est
+installé, mais n’a pas été chargé. L’écriture
+<code>readxl::read_excel()</code> appelle une fonction sans charger le
+package (chapitre 13).</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Lire un classeur Excel : un premier package">
+<h2>Lire une feuille (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un classeur contient plusieurs feuilles, et une feuille n’est pas
+toujours un tableau propre.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.17" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">excel_sheets</span>(<span class="st">&quot;data/referentiel.xlsx&quot;</span>)                          <span class="co"># noms des feuilles</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.17">
+<pre><code>[1] &quot;produits&quot;  &quot;objectifs&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Lire un classeur Excel : un premier package">
+<h2>Lire une feuille (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.18" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>produits <span class="ot">&lt;-</span> <span class="fu">read_excel</span>(<span class="st">&quot;data/referentiel.xlsx&quot;</span>, <span class="at">sheet =</span> <span class="st">&quot;produits&quot;</span>)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>produits</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.18">
+<pre><code># A tibble: 6 x 4
+  code_produit libelle           categorie    prix_unitaire
+  &lt;chr&gt;        &lt;chr&gt;             &lt;chr&gt;                &lt;dbl&gt;
+1 P01          Huile d&#39;olive 1 L Alimentation          950 
+2 P02          Dattes 1 kg       Alimentation          700.
+3 P03          Savon artisanal   Hygiène               250 
+4 P04          Tapis tissé       Artisanat           12500 
+5 P05          Poterie décorée   Artisanat            3200 
+6 P06          Miel 500 g        Alimentation         1800 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Lire un classeur Excel : un premier package">
+<h2>Lire une feuille (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le résultat est un <em>tibble</em> : un tableau de données, dont
+l’affichage indique les dimensions et le type de chaque colonne. Il
+s’emploie comme un <code>data.frame</code> ;
+<code>as.data.frame()</code> le convertit si nécessaire.</p>
+</div>
+<div class="etape">
+<p>La seconde feuille commence par un titre et une ligne vide, comme
+beaucoup de tableaux statistiques publiés.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.19" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>objectifs <span class="ot">&lt;-</span> <span class="fu">read_excel</span>(<span class="st">&quot;data/referentiel.xlsx&quot;</span>, <span class="at">sheet =</span> <span class="st">&quot;objectifs&quot;</span>, <span class="at">skip =</span> <span class="dv">2</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">as.data.frame</span>(objectifs)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.19">
+<pre><code>       wilaya objectif_s1
+1       Alger      400000
+2        Oran      250000
+3      Béjaïa      200000
+4 Constantine      220000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Lire un classeur Excel : un premier package">
+<h2>Lire une feuille (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>skip = 2</code> saute les deux premières lignes. L’argument
+<code>range</code>, par exemple <code>range = "A3:B7"</code>, désigne
+une plage précise, et <code>na</code> joue le rôle de
+<code>na.strings</code>.</p>
+</div>
+<div class="etape">
+<div class="encadre warning" data-title="Les classeurs mis en forme">
+<p>Cellules fusionnées, titres sur plusieurs lignes, totaux intercalés,
+notes en bas de tableau : un classeur conçu pour être lu par l’œil ne
+s’importe pas tel quel. On repère la plage utile, on la lit avec
+<code>skip</code> ou <code>range</code>, et l’on contrôle.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exporter">
+<h2>Un tableau, en CSV (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.20" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">&quot;sorties&quot;</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)                    <span class="co"># crée le dossier s&#39;il n&#39;existe pas</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>par_wilaya <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">table</span>(<span class="at">wilaya =</span> <span class="fu">trimws</span>(<span class="fu">tolower</span>(commandes<span class="sc">$</span>wilaya))))</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>par_wilaya</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.20">
+<pre><code>       wilaya Freq
+1       alger   15
+2      bejaia    9
+3      béjaïa    5
+4 constantine   17
+5        oran   16</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exporter">
+<h2>Un tableau, en CSV (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.21" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(par_wilaya, <span class="st">&quot;sorties/commandes_par_wilaya.csv&quot;</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">readLines</span>(<span class="st">&quot;sorties/commandes_par_wilaya.csv&quot;</span>, <span class="at">n =</span> <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.21">
+<pre><code>[1] &quot;\&quot;wilaya\&quot;,\&quot;Freq\&quot;&quot; &quot;\&quot;alger\&quot;,15&quot;        &quot;\&quot;bejaia\&quot;,9&quot;       </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Ce tableau est provisoire : Béjaïa y figure encore sous deux
+écritures, que le chapitre 19 réunira. <code>row.names = FALSE</code>
+est presque toujours nécessaire : sans lui, R ajoute une première
+colonne de numéros de lignes, qui devient une variable parasite à la
+relecture.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exporter">
+<h2>Un objet R, tel quel (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un CSV ne conserve ni les types, ni les facteurs, ni les dates : tout
+redevient texte ou nombre à la relecture. <code>saveRDS()</code>
+enregistre <strong>un objet R</strong> à l’identique.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.22" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(commandes, <span class="st">&quot;sorties/commandes.rds&quot;</span>)</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>relu <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">&quot;sorties/commandes.rds&quot;</span>)</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(relu, commandes)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.22">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exporter">
+<h2>Un objet R, tel quel (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Format</th>
+<th>Avantage</th>
+<th>Limite</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.csv</code></td>
+<td>Lisible partout, par tout logiciel</td>
+<td>Perd les types</td>
+<td>Échange, publication, archive</td>
+</tr>
+<tr>
+<td><code>.rds</code></td>
+<td>Conserve l’objet à l’identique</td>
+<td>Lisible par R seulement</td>
+<td>Résultats intermédiaires</td>
+</tr>
+<tr>
+<td><code>.xlsx</code></td>
+<td>Familier</td>
+<td>Mise en forme trompeuse, formats de dates</td>
+<td>À lire quand on le reçoit</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>On n’utilise pas <code>save.image()</code> ni le fichier
+<code>.RData</code> proposé à la fermeture de RStudio : ils cachent dans
+un fichier ce que le script devrait produire (chapitre 2).</p>
+</div>
+</section>
+<section class="diapo" data-section="Organiser les données d’un projet">
+<h2>Organiser les données d’un projet</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>m1_r/
+|-- data/          fichiers reçus, jamais modifiés à la main
+|-- scripts/       01_importation.R, 02_nettoyage.R, 03_analyse.R
+|-- R/             fonctions.R
+`-- sorties/       tableaux et objets produits par les scripts</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Trois règles.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li><strong>Le fichier d’origine est intouchable.</strong> Toute
+correction est faite par le script.</li>
+<li><strong>Tout fichier de <code>sorties/</code> peut être
+supprimé</strong> : les scripts le reproduisent.</li>
+<li><strong>Chaque source est documentée</strong> : origine, date
+d’obtention, définition des variables. C’est le contenu du jalon J2 du
+projet.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : importer et diagnostiquer le registre des commandes">
+<h2>Application économique : importer et diagnostiquer le registre des
+commandes (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Avant toute analyse des ventes, établir ce
+que contient réellement le fichier, et ce qu’il faudra corriger.</p>
+</div>
+<div class="etape">
+<p><strong>L’importation retenue.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.23" lang="R">
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="ot">&lt;-</span> <span class="fu">read.csv2</span>(<span class="st">&quot;data/commandes_brut.csv&quot;</span>, <span class="at">na.strings =</span> <span class="fu">c</span>(<span class="st">&quot;&quot;</span>, <span class="st">&quot;n.d.&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Le diagnostic</strong>, colonne par colonne.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : importer et diagnostiquer le registre des commandes">
+<h2>Application économique : importer et diagnostiquer le registre des
+commandes (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.24" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>diagnostic <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">type       =</span> <span class="fu">sapply</span>(commandes, class),</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">manquantes =</span> <span class="fu">colSums</span>(<span class="fu">is.na</span>(commandes)),</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">distinctes =</span> <span class="fu">sapply</span>(commandes, <span class="cf">function</span>(col) <span class="fu">length</span>(<span class="fu">unique</span>(col)))</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>diagnostic</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.24">
+<pre><code>                   type manquantes distinctes
+id_commande     integer          0         60
+date          character          0         50
+wilaya        character          0         11
+code_produit  character          0          6
+quantite        integer          2         14
+montant       character          1         40
+mode_paiement character          1          7</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : importer et diagnostiquer le registre des commandes">
+<h2>Application économique : importer et diagnostiquer le registre des
+commandes (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le nombre de valeurs distinctes est un révélateur.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.25" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">unique</span>(commandes<span class="sc">$</span>id_commande))     <span class="co"># 62 lignes : autant de commandes ?</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.25">
+<pre><code>[1] 60</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.26" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(<span class="fu">unique</span>(commandes<span class="sc">$</span>wilaya))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.26">
+<pre><code> [1] &quot; alger &quot;      &quot;Alger&quot;        &quot;ALGER&quot;        &quot;Bejaia&quot;       &quot;BEJAIA&quot;      
+ [6] &quot;Béjaïa&quot;       &quot;Constantine&quot;  &quot;constantine &quot; &quot;oran&quot;         &quot;Oran&quot;        
+[11] &quot;Oran &quot;       </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : importer et diagnostiquer le registre des commandes">
+<h2>Application économique : importer et diagnostiquer le registre des
+commandes (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.27" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(<span class="fu">unique</span>(commandes<span class="sc">$</span>mode_paiement))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.27">
+<pre><code>[1] &quot;cb&quot;       &quot;CB&quot;       &quot;especes&quot;  &quot;Espèces&quot;  &quot;virement&quot; &quot;Virement&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : importer et diagnostiquer le registre des commandes">
+<h2>Interprétation (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>60 identifiants pour 62 lignes</strong> : deux commandes
+figurent deux fois.</li>
+<li><strong>Onze écritures pour quatre wilayas</strong> : majuscules,
+espaces, accents. Un tableau des ventes par wilaya fait sur ce fichier
+compterait onze wilayas, sans aucun message.</li>
+<li><strong>Six écritures pour trois modes de paiement</strong>, même
+cause.</li>
+<li><strong><code>montant</code> est du texte</strong>, à cause des
+espaces de milliers ; <strong><code>date</code> aussi</strong>.</li>
+<li><strong>Des valeurs manquantes</strong> sur trois colonnes.</li>
+</ul>
+</div>
+<div class="etape">
+<p><strong>Lecture économique.</strong> Aucun chiffre d’affaires, aucune
+part de marché par wilaya ne peut être calculé à ce stade. Calculés
+quand même, ils seraient faux : doublons comptés deux fois, wilayas
+éclatées, montants inutilisables.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : importer et diagnostiquer le registre des commandes">
+<h2>Interprétation (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Lecture informatique.</strong> L’importation a réussi dès
+<code>read.csv2()</code>. Ce sont les contrôles, <code>str()</code>, les
+valeurs distinctes, le compte des identifiants, qui ont montré qu’elle
+ne suffisait pas. La liste des défauts est le programme du chapitre
+19.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un autre lecteur de fichiers : readr">
+<h2>Un autre lecteur de fichiers : <code>readr</code> (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le package <code>readr</code>, du tidyverse, propose
+<code>read_csv()</code> (séparateur virgule) et <code>read_csv2()</code>
+(point-virgule et virgule décimale). Trois différences avec
+<code>read.csv()</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.28" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readr)</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>produits_t <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">&quot;data/produits.csv&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.28">
+<pre><code>Rows: 6 Columns: 4
+-- Column specification --------------------------------------------------------
+Delimiter: &quot;,&quot;
+chr (3): code_produit, libelle, categorie
+dbl (1): prix_unitaire
+
+i Use `spec()` to retrieve the full column specification for this data.
+i Specify the column types or set `show_col_types = FALSE` to quiet this message.</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un autre lecteur de fichiers : readr">
+<h2>Un autre lecteur de fichiers : <code>readr</code> (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.29" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>produits_t</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.29">
+<pre><code># A tibble: 6 x 4
+  code_produit libelle           categorie    prix_unitaire
+  &lt;chr&gt;        &lt;chr&gt;             &lt;chr&gt;                &lt;dbl&gt;
+1 P01          Huile d&#39;olive 1 L Alimentation          950 
+2 P02          Dattes 1 kg       Alimentation          700.
+3 P03          Savon artisanal   Hygiène               250 
+4 P04          Tapis tissé       Artisanat           12500 
+5 P05          Poterie décorée   Artisanat            3200 
+6 P06          Miel 500 g        Alimentation         1800 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un autre lecteur de fichiers : readr">
+<h2>Un autre lecteur de fichiers : <code>readr</code> (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.30" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(produits_t)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.30">
+<pre><code>[1] &quot;spec_tbl_df&quot; &quot;tbl_df&quot;      &quot;tbl&quot;         &quot;data.frame&quot; </code></pre>
+</div>
+</div>
+<div class="etape">
+<ol type="1">
+<li><code>read_csv()</code> <strong>annonce les types</strong> qu’il a
+devinés, colonne par colonne. On voit tout de suite si un montant a été
+lu comme du texte.</li>
+<li>Il renvoie un <strong>tibble</strong> : un data frame qui n’affiche
+que ses premières lignes, avec le type de chaque colonne.</li>
+<li>Il ne modifie pas les noms de colonnes, alors que
+<code>read.csv()</code> remplace par des points les espaces et les
+caractères qu’il refuse.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Un autre lecteur de fichiers : readr">
+<h2>Un autre lecteur de fichiers : <code>readr</code> (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On peut aussi <strong>imposer</strong> les types au lieu de les
+laisser deviner. C’est la bonne pratique pour un fichier que l’on relira
+chaque mois : si une colonne change de nature, la lecture le
+signale.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un autre lecteur de fichiers : readr">
+<h2>Un autre lecteur de fichiers : <code>readr</code> (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.31" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>produits_t <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">&quot;data/produits.csv&quot;</span>,</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>                       <span class="at">col_types =</span> <span class="fu">cols</span>(<span class="at">code_produit =</span> <span class="fu">col_character</span>(),</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">libelle =</span> <span class="fu">col_character</span>(),</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">categorie =</span> <span class="fu">col_character</span>(),</span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>                                        <span class="at">prix_unitaire =</span> <span class="fu">col_double</span>()))</span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(<span class="fu">as.data.frame</span>(produits_t))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 18.31">
+<pre><code>&#39;data.frame&#39;:   6 obs. of  4 variables:
+ $ code_produit : chr  &quot;P01&quot; &quot;P02&quot; &quot;P03&quot; &quot;P04&quot; ...
+ $ libelle      : chr  &quot;Huile d&#39;olive 1 L&quot; &quot;Dattes 1 kg&quot; &quot;Savon artisanal&quot; &quot;Tapis tissé&quot; ...
+ $ categorie    : chr  &quot;Alimentation&quot; &quot;Alimentation&quot; &quot;Hygiène&quot; &quot;Artisanat&quot; ...
+ $ prix_unitaire: num  950 700 250 12500 3200 ...</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un autre lecteur de fichiers : readr">
+<h2>Un autre lecteur de fichiers : <code>readr</code> (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>read.csv()</code></th>
+<th><code>read_csv()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Package</td>
+<td>utils, livré avec R</td>
+<td><code>readr</code>, à installer</td>
+</tr>
+<tr>
+<td>Résultat</td>
+<td>data frame</td>
+<td>tibble</td>
+</tr>
+<tr>
+<td>Types devinés</td>
+<td>sans message</td>
+<td>annoncés</td>
+</tr>
+<tr>
+<td>Noms de colonnes</td>
+<td>modifiés si besoin</td>
+<td>conservés</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Dans ce manuel, <code>read.csv()</code> reste la fonction par défaut
+: elle est toujours disponible.</p>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cannot open file '…': No such file or directory</code></td>
+<td>Chemin faux, ou mauvais dossier de travail</td>
+<td><code>getwd()</code>, <code>file.exists()</code> ; ouvrir le
+projet</td>
+</tr>
+<tr>
+<td><code>duplicate 'row.names' are not allowed</code></td>
+<td>Mauvais séparateur</td>
+<td>Regarder le fichier ; <code>read.csv2()</code> ou
+<code>sep</code></td>
+</tr>
+<tr>
+<td>Une seule colonne, au nom très long</td>
+<td>Mauvais séparateur</td>
+<td>Idem</td>
+</tr>
+<tr>
+<td><code>more columns than column names</code></td>
+<td>Séparateur faux, ou lignes de titre à sauter</td>
+<td><code>sep</code>, <code>skip</code></td>
+</tr>
+<tr>
+<td>Une colonne numérique lue comme <code>chr</code></td>
+<td>Virgule décimale, code de valeur manquante, espace</td>
+<td><code>dec</code>, <code>na.strings</code> ; sinon nettoyage</td>
+</tr>
+<tr>
+<td>Accents illisibles : <code>BÃ©jaÃ¯a</code></td>
+<td>Encodage</td>
+<td><code>fileEncoding = "UTF-8"</code> ou <code>"latin1"</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>invalid multibyte string</code></td>
+<td>Encodage</td>
+<td>Idem</td>
+</tr>
+<tr>
+<td>Un code <code>06</code> devenu <code>6</code></td>
+<td>Code lu comme un nombre</td>
+<td><code>colClasses = c(code = "character")</code></td>
+</tr>
+<tr>
+<td>Une colonne <code>X</code> en trop à la relecture</td>
+<td>Écriture sans <code>row.names = FALSE</code></td>
+<td>L’ajouter à <code>write.csv()</code></td>
+</tr>
+<tr>
+<td><code>there is no package called '…'</code></td>
+<td>Package non installé</td>
+<td><code>install.packages()</code>, une fois</td>
+</tr>
+<tr>
+<td><code>could not find function "read_excel"</code></td>
+<td>Package non chargé</td>
+<td><code>library(readxl)</code></td>
+</tr>
+<tr>
+<td>Le script marche chez soi seulement</td>
+<td>Chemin absolu, <code>setwd()</code></td>
+<td>Projet, chemins relatifs</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>On <strong>regarde</strong> le fichier avant de l’importer :
+titres, séparateur, décimale, dates, accents.</p></li>
+<li><p><code>read.csv()</code> : virgule et point ;
+<code>read.csv2()</code> : point-virgule et virgule.</p></li>
+<li><p><code>na.strings</code> déclare les codes de valeurs
+manquantes.</p></li>
+<li><p>Une importation <strong>réussie</strong> n’est pas une
+importation <strong>juste</strong> : <code>dim()</code>,
+<code>str()</code>, <code>colSums(is.na())</code>, valeurs
+distinctes.</p></li>
+<li><p>Un package s’<strong>installe une fois</strong> et se
+<strong>charge à chaque session</strong>.</p></li>
+<li><p><code>read_excel(fichier, sheet, skip)</code> lit une feuille
+d’un classeur.</p></li>
+<li><p><code>write.csv(..., row.names = FALSE)</code> pour échanger ;
+<code>saveRDS()</code> pour conserver un objet.</p></li>
+<li><p>Chemins <strong>relatifs</strong>, fichier d’origine
+<strong>intouchable</strong>, source
+<strong>documentée</strong>.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Avant : regarder</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.32" lang="R">
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="fu">readLines</span>(<span class="st">&quot;data/fichier.csv&quot;</span>, <span class="at">n =</span> <span class="dv">5</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Importer</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Fichier</th>
+<th>Fonction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>,</code> et point décimal</td>
+<td><code>read.csv()</code></td>
+</tr>
+<tr>
+<td><code>;</code> et virgule décimale</td>
+<td><code>read.csv2()</code></td>
+</tr>
+<tr>
+<td>Tabulations</td>
+<td><code>read.delim()</code></td>
+</tr>
+<tr>
+<td>Autre</td>
+<td><code>read.table(sep = , dec = , header = )</code></td>
+</tr>
+<tr>
+<td>Classeur Excel</td>
+<td><code>readxl::read_excel(chemin, sheet = , skip = )</code></td>
+</tr>
+<tr>
+<td>Objet R</td>
+<td><code>readRDS()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.33" lang="R">
+<div class="sourceCode" id="cb62"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">read.csv2</span>(<span class="st">&quot;data/fichier.csv&quot;</span>,</span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>               <span class="at">na.strings =</span> <span class="fu">c</span>(<span class="st">&quot;&quot;</span>, <span class="st">&quot;n.d.&quot;</span>),          <span class="co"># codes des valeurs manquantes</span></span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>               <span class="at">fileEncoding =</span> <span class="st">&quot;UTF-8&quot;</span>,              <span class="co"># si les accents sont illisibles</span></span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>               <span class="at">colClasses =</span> <span class="fu">c</span>(<span class="at">code =</span> <span class="st">&quot;character&quot;</span>))  <span class="co"># protéger les codes à zéro initial</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Après : contrôler</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.34" lang="R">
+<div class="sourceCode" id="cb63"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(d)                                   <span class="co"># lignes et colonnes attendues ?</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(d)                                   <span class="co"># types attendus ?</span></span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(d))                        <span class="co"># valeurs manquantes par colonne</span></span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(d, <span class="cf">function</span>(col) <span class="fu">length</span>(<span class="fu">unique</span>(col)))   <span class="co"># valeurs distinctes</span></span>
+<span id="cb63-5"><a href="#cb63-5" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">readLines</span>(chemin)) <span class="sc">-</span> <span class="dv">1</span> <span class="sc">==</span> <span class="fu">nrow</span>(d) <span class="co"># autant de lignes que le fichier</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Packages</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.35" lang="R">
+<div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;readxl&quot;</span>)    <span class="co"># une fois, dans la console</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readxl)               <span class="co"># à chaque session, en tête de script</span></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>readxl<span class="sc">::</span><span class="fu">read_excel</span>(...)       <span class="co"># sans charger</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Exporter</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.36" lang="R">
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(d, <span class="st">&quot;sorties/tableau.csv&quot;</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)   <span class="co"># échange</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv2</span>(d, <span class="st">&quot;sorties/tableau.csv&quot;</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)  <span class="co"># format français</span></span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(d, <span class="st">&quot;sorties/objet.rds&quot;</span>)                          <span class="co"># conserve les types</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les règles</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Chemins <strong>relatifs</strong> ; on ouvre le projet, pas de
+<code>setwd()</code>.</li>
+<li>Le fichier d’origine n’est <strong>jamais</strong> modifié.</li>
+<li>Tout ce qui est dans <code>sorties/</code> se reproduit par un
+script.</li>
+<li>Chaque source est <strong>documentée</strong> : origine, date,
+variables.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 18.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Lire le format d’un fichier dans ses
+premières lignes.</p>
+</div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>annee;pib;inflation
+2021;163,5;7,2
+2022;225,6;9,3</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Donnez le séparateur de champs, le séparateur décimal, et la fonction
+qui convient.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 18.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Importer un fichier sans ligne de
+titres.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 18.48" lang="R">
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>texte <span class="ot">&lt;-</span> <span class="st">&quot;P01;950</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a><span class="st">P02;700,5</span></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a><span class="st">P03;250&quot;</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Importez-le en nommant les colonnes <code>code</code> et
+<code>prix</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 18.11</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Lire une feuille d’un classeur.</p>
+</div>
+<div class="etape">
+<p>Dans <code>data/referentiel.xlsx</code>, listez les feuilles, lisez
+<code>objectifs</code> et calculez l’objectif total.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 18</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

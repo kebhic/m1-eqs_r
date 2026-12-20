@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapport Quarto, bibliographie, tableaux, gestion des versions — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Rapport Quarto, bibliographie, tableaux, gestion des versions</h1><div class="sous">Chapitre 33 · Recherche reproductible</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>écrire un rapport dont <strong>aucun nombre n’est recopié à la
+main</strong> ;</li>
+<li>régler ce que le rapport montre : code, résultats, messages ;</li>
+<li>produire des tableaux propres, dont un tableau de résultats
+d’estimation ;</li>
+<li>numéroter et citer figures, tableaux, équations et sections ;</li>
+<li>gérer une bibliographie et citer correctement ;</li>
+<li>garder l’historique de son travail avec Git ;</li>
+<li>dire ce qui rend un travail reproductible, et le vérifier.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Anatomie d’un rapport</li>
+<li>Le code en ligne</li>
+<li>Les tableaux</li>
+<li>Numéroter et renvoyer</li>
+<li>La bibliographie</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="8" type="1">
+<li>Les formats de sortie</li>
+<li>Les paramètres</li>
+<li>Un rapport complet</li>
+<li>Ce qui rend un travail reproductible</li>
+<li>Garder l’historique : Git</li>
+<li>Application économique : un rapport qui survit à une correction</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un étudiant écrit dans son mémoire : « l’élasticité estimée est de
+0,84 ». Trois semaines plus tard, il corrige une erreur dans ses
+données. Le coefficient devient 0,79. Le tableau est refait ; la phrase,
+à la page 31, ne l’est pas. Le mémoire se contredit.</p>
+</div>
+<div class="etape">
+<p>La cause n’est pas l’inattention : c’est la <strong>méthode</strong>.
+Tant que les nombres passent de R au texte par copier-coller, chaque
+correction oblige à tout relire.</p>
+</div>
+<div class="etape">
+<p>C’est ce que l’on entend par travail <strong>reproductible</strong> :
+un dossier que l’on remet à quelqu’un d’autre, ou à soi-même six mois
+plus tard, et qui redonne les mêmes résultats en une commande.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Rendu</strong> : exécution du document par Quarto, qui
+produit le fichier final.</li>
+<li><strong>Bloc de code</strong> (<em>chunk</em>) : portion de code
+exécutée au rendu.</li>
+<li><strong>Code en ligne</strong> : expression R placée dans une
+phrase, remplacée par sa valeur.</li>
+<li><strong>Renvoi</strong> (<em>cross-reference</em>) : citation d’une
+figure, d’un tableau, d’une équation ou d’une section par son étiquette
+; le numéro est calculé.</li>
+<li><strong>Clé de citation</strong> : identifiant d’une référence dans
+le fichier de bibliographie.</li>
+<li><strong>Dépôt</strong> (<em>repository</em>) : dossier dont Git
+conserve l’historique.</li>
+<li><strong><em>Commit</em></strong> : état du dossier enregistré dans
+l’historique, avec un message.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Anatomie d’un rapport">
+<h2>Anatomie d’un rapport</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un fichier <code>.qmd</code> a trois parties (chapitre 2) : un
+<strong>en-tête</strong> entre deux lignes <code>---</code>, du
+<strong>texte</strong> en Markdown, des <strong>blocs de
+code</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Anatomie d’un rapport">
+<h2>L’en-tête</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.1" lang="YAML">
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>title: &quot;Titre du rapport&quot;</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>author: &quot;Prénom Nom&quot;</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>date: today</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>lang: fr</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>format:</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  html:</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    toc: true                 # table des matières</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    number-sections: true     # sections numérotées</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>execute:</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  echo: false                 # ne pas montrer le code</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  warning: false</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>bibliography: references.bib</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>---</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>L’en-tête est écrit en YAML : <code>clé: valeur</code>, et des
+<strong>retraits de deux espaces</strong> pour les sous-options. Un
+retrait faux est la première cause d’échec du rendu.</p>
+</div>
+</section>
+<section class="diapo" data-section="Anatomie d’un rapport">
+<h2>Les options d’un bloc (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Elles s’écrivent en tête de bloc, après <code>#|</code>.</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#| label: nom</code></td>
+<td>Nom du bloc : unique, sans espace ni accent</td>
+</tr>
+<tr>
+<td><code>#| echo: false</code></td>
+<td>Cacher le code, montrer le résultat</td>
+</tr>
+<tr>
+<td><code>#| eval: false</code></td>
+<td>Montrer le code, ne pas l’exécuter</td>
+</tr>
+<tr>
+<td><code>#| include: false</code></td>
+<td>Exécuter, ne rien montrer : pour les préparatifs</td>
+</tr>
+<tr>
+<td><code>#| warning: false</code>, <code>#| message: false</code></td>
+<td>Cacher avertissements et messages</td>
+</tr>
+<tr>
+<td><code>#| fig-cap: "…"</code>, <code>#| tbl-cap: "…"</code></td>
+<td>Légende d’une figure, d’un tableau</td>
+</tr>
+<tr>
+<td><code>#| fig-width: 6</code>, <code>#| fig-height: 4</code></td>
+<td>Taille de la figure, en pouces</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Les options placées sous <code>execute:</code> dans l’en-tête valent
+pour tout le document ; celles d’un bloc l’emportent pour ce bloc.</p>
+</div>
+</section>
+<section class="diapo" data-section="Anatomie d’un rapport">
+<h2>Les options d’un bloc (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre tip" data-title="Rapport ou annexe">
+<p>Dans un rapport, le lecteur veut les résultats :
+<code>echo: false</code>. Le code va en annexe, ou dans le dossier remis
+avec le rapport. Dans un TP, c’est l’inverse.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le code en ligne">
+<h2>Le code en ligne (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.2" lang="R">
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>longley <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/longley.csv&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(Employed <span class="sc">~</span> GNP, <span class="at">data =</span> longley)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>pente <span class="ot">&lt;-</span> <span class="fu">coef</span>(modele)[<span class="st">&quot;GNP&quot;</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Dans le texte, on écrit :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.3" lang="Markdown">
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>Un milliard de dollars de produit national en plus s&#39;accompagne de</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>`{{r}} round(pente * 1000)` milliers d&#39;emplois en plus.</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Au rendu, l’expression est remplacée par sa valeur :</p>
+</div>
+<div class="etape">
+<blockquote>
+<p>Un milliard de dollars de produit national en plus s’accompagne de
+&gt; 35 milliers d’emplois en plus.</p>
+</blockquote>
+</div>
+<div class="etape">
+<p>Si les données changent, la phrase change. C’est la réponse au
+problème de départ.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le code en ligne">
+<h2>Le code en ligne (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Règle pratique : calculer dans un bloc, <strong>nommer</strong> le
+résultat, et n’écrire en ligne qu’un nom ou un arrondi. Une longue
+expression au milieu d’une phrase est illisible.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le code en ligne">
+<h2>Mettre un nombre en forme (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.4" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fl">1234567.891</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(x, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.4">
+<pre><code>[1] 1234568</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.5" lang="R">
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(x, <span class="at">big.mark =</span> <span class="st">&quot; &quot;</span>, <span class="at">nsmall =</span> <span class="dv">2</span>)                     <span class="co"># séparateur de milliers</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.5">
+<pre><code>[1] &quot;1 234 567.89&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le code en ligne">
+<h2>Mettre un nombre en forme (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.6" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fl">0.0834</span>, <span class="at">nsmall =</span> <span class="dv">3</span>, <span class="at">decimal.mark =</span> <span class="st">&quot;,&quot;</span>)            <span class="co"># virgule décimale</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.6">
+<pre><code>[1] &quot;0,0834&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.7" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sprintf</span>(<span class="st">&quot;%.1f %%&quot;</span>, <span class="fl">8.34</span>)                                  <span class="co"># un pourcentage, une décimale</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.7">
+<pre><code>[1] &quot;8.3 %&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le code en ligne">
+<h2>Mettre un nombre en forme (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.8" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format.pval</span>(<span class="fu">c</span>(<span class="fl">0.2134</span>, <span class="fl">0.0312</span>, <span class="fl">0.00001</span>), <span class="at">digits =</span> <span class="dv">2</span>, <span class="at">eps =</span> <span class="fl">0.001</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.8">
+<pre><code>[1] &quot;0.213&quot;  &quot;0.031&quot;  &quot;&lt;0.001&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>format()</code> et <code>sprintf()</code> rendent du
+<strong>texte</strong> : on les emploie au dernier moment, pour
+l’affichage, jamais avant un calcul. <code>format.pval()</code> écrit «
+&lt;0.001 » au lieu d’une suite de zéros.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les tableaux">
+<h2><code>kable()</code></h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un tableau de données affiché tel quel par R n’a pas sa place dans un
+rapport. <code>knitr::kable()</code> le met en forme.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>digits</code></td>
+<td>Nombre de décimales ; un vecteur en donne une par colonne</td>
+</tr>
+<tr>
+<td><code>col.names</code></td>
+<td>Titres des colonnes</td>
+</tr>
+<tr>
+<td><code>align</code></td>
+<td>Alignement : <code>"l"</code>, <code>"c"</code>, <code>"r"</code>
+par colonne ; <code>"lrr"</code></td>
+</tr>
+<tr>
+<td><code>caption</code></td>
+<td>Légende ; dans Quarto, préférer <code>#| tbl-cap:</code></td>
+</tr>
+<tr>
+<td><code>format.args = list(big.mark = " ")</code></td>
+<td>Séparateur de milliers</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Trois règles de présentation : des titres de colonnes <strong>en
+clair</strong>, pas des noms de variables ; <strong>peu de
+décimales</strong>, les mêmes dans une colonne ; les nombres alignés à
+droite.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les tableaux">
+<h2>Un tableau de résultats</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>coef(summary(modele))</code> est une matrice : on la transforme
+en tableau, on renomme lignes et colonnes, on met en forme la valeur
+p.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les tableaux">
+<h2>Plusieurs modèles côte à côte</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un article présente souvent plusieurs spécifications en colonnes,
+avec l’erreur-type entre parenthèses sous chaque coefficient, ou à côté.
+On peut l’écrire soi-même.</p>
+</div>
+<div class="etape">
+<p>La fonction réunit les noms de toutes les variables, puis remplit une
+colonne par modèle. Elle emploie ce que l’on sait depuis les chapitres
+11 et 12 : une fonction, une liste, <code>sapply()</code>.</p>
+</div>
+<div class="etape">
+<p>Des packages font cela avec plus d’options de mise en forme,
+<code>modelsummary</code> par exemple. Les écrire une fois soi-même
+permet de savoir ce qu’ils font.</p>
+</div>
+<div class="etape">
+<div class="encadre important"
+data-title="Ce que tout tableau de résultats doit dire">
+<p>La variable expliquée ; la méthode d’estimation ; ce qu’il y a entre
+parenthèses (erreurs-types, et de quel type : usuelles ou robustes) ; le
+nombre d’observations.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Numéroter et renvoyer">
+<h2>Numéroter et renvoyer (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une étiquette commençant par <code>fig-</code>, <code>tbl-</code>,
+<code>eq-</code> ou <code>sec-</code> rend l’élément
+<strong>citable</strong>.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Étiquette</th>
+<th>Citation dans le texte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Figure</td>
+<td><code>#| label: fig-nuage</code> et <code>#| fig-cap:</code></td>
+<td><code>figure</code></td>
+</tr>
+<tr>
+<td>Tableau</td>
+<td><code>#| label: tbl-coef</code> et <code>#| tbl-cap:</code></td>
+<td><code>tableau</code></td>
+</tr>
+<tr>
+<td>Équation</td>
+<td><code>$$ ... $$ {#eq-modele}</code></td>
+<td><code>équation</code></td>
+</tr>
+<tr>
+<td>Section</td>
+<td><code>## Données {#sec-donnees}</code></td>
+<td><code>section</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Les numéros sont calculés au rendu : si l’on insère une figure, tous
+les renvois se mettent à jour. On n’écrit jamais « la figure 3 » à la
+main.</p>
+</div>
+<div class="etape">
+<p>Sur cette page, « le <code>tableau</code> » donne : le tableau.</p>
+</div>
+<div class="etape">
+<p>En français, on règle les mots employés dans l’en-tête :</p>
+</div>
+</section>
+<section class="diapo" data-section="Numéroter et renvoyer">
+<h2>Numéroter et renvoyer (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.9" lang="YAML">
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>crossref:</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  tbl-title: &quot;Tableau&quot;        # dans la légende</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  tbl-prefix: &quot;tableau&quot;       # dans le texte</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  fig-prefix: &quot;figure&quot;</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  eq-prefix: &quot;équation&quot;</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  sec-prefix: &quot;section&quot;</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Sans légende (<code>fig-cap</code>, <code>tbl-cap</code>), l’élément
+n’est pas numéroté et le renvoi échoue.</p>
+</div>
+</section>
+<section class="diapo" data-section="La bibliographie">
+<h2>Le fichier <code>.bib</code> (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les références sont décrites dans un fichier texte,
+<code>references.bib</code>, une entrée par référence.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.10" lang="BibTeX">
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>@article{longley1967,</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  author  = {Longley, James W.},</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  title   = {An Appraisal of Least Squares Programs for the Electronic Computer</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>             from the Point of View of the User},</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  journal = {Journal of the American Statistical Association},</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  year    = {1967},</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  volume  = {62},</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  number  = {319},</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  pages   = {819--841}</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La bibliographie">
+<h2>Le fichier <code>.bib</code> (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>longley1967</code> est la <strong>clé</strong>. Les types
+courants : <code>@article</code>, <code>@book</code>,
+<code>@incollection</code> (chapitre d’ouvrage),
+<code>@techreport</code> (document de travail, rapport),
+<code>@misc</code> (page web, jeu de données).</p>
+</div>
+</section>
+<section class="diapo" data-section="La bibliographie">
+<h2>Citer</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>On écrit</th>
+<th>On obtient</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@longley1967</code></td>
+<td>Longley (1967)</td>
+<td>L’auteur est sujet de la phrase</td>
+</tr>
+<tr>
+<td><code>[@longley1967]</code></td>
+<td>(Longley 1967)</td>
+<td>Référence à l’appui d’une affirmation</td>
+</tr>
+<tr>
+<td><code>[@longley1967, p. 819]</code></td>
+<td>(Longley 1967, p. 819)</td>
+<td>Avec une page</td>
+</tr>
+<tr>
+<td><code>[@cle1; @cle2]</code></td>
+<td>(Auteur 1 ; Auteur 2)</td>
+<td>Plusieurs références</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Exemple : les données sont celles de <span class="citation"
+data-cites="longley1967">@longley1967</span>. La liste des références
+citées est construite automatiquement, à la fin du document ; seules les
+références <strong>citées</strong> y figurent.</p>
+</div>
+<div class="etape">
+<p>Le style, auteur-date par défaut, se change avec un fichier de style
+: <code>csl: fichier.csl</code> dans l’en-tête.</p>
+</div>
+</section>
+<section class="diapo" data-section="La bibliographie">
+<h2>Où trouver les entrées</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les éditeurs, les catalogues de bibliothèque et les moteurs de
+recherche académiques proposent un export « BibTeX » de chaque
+référence. On le colle dans le fichier <code>.bib</code>.</p>
+</div>
+<div class="etape">
+<div class="encadre warning"
+data-title="Trois règles pour une bibliographie honnête">
+<ol type="1">
+<li><strong>On ne cite que ce que l’on a lu</strong>, ou au moins
+consulté. Une référence recopiée d’une autre bibliographie se signale :
+« cité par ».</li>
+<li><strong>On vérifie chaque entrée</strong> exportée : auteurs, année,
+revue, pages. Les exports automatiques contiennent des erreurs.</li>
+<li><strong>On n’invente jamais</strong> une référence, un numéro de
+page ou un DOI. Un assistant d’intelligence artificielle peut produire
+des références qui ont l’air vraies et n’existent pas : toute référence
+proposée par un tel outil se vérifie à la source.</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les formats de sortie">
+<h2>Les formats de sortie</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Format</th>
+<th>En-tête</th>
+<th>Remarque</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTML</td>
+<td><code>format: html</code></td>
+<td>Aucune installation ; le plus sûr</td>
+</tr>
+<tr>
+<td>Word</td>
+<td><code>format: docx</code></td>
+<td>Aucune installation ; utile pour un relecteur</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td><code>format: pdf</code></td>
+<td>Demande une distribution LaTeX ; <code>quarto install tinytex</code>
+dans le terminal en installe une légère</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Le même fichier <code>.qmd</code> produit les trois. On travaille en
+HTML, rapide à rendre, et l’on passe au PDF à la fin.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les paramètres">
+<h2>Les paramètres</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un rapport peut dépendre d’une valeur fixée dans l’en-tête.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.11" lang="YAML">
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>params:</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  debut: 1947</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Dans le code, <code>params$debut</code> vaut 1947. On refait le
+rapport pour une autre période sans toucher au fichier, depuis le
+terminal :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.12" lang="Terminal">
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>quarto render rapports/rapport.qmd -P debut:1950</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Un seul document sert ainsi pour plusieurs pays, plusieurs années ou
+plusieurs secteurs.</p>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (1/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le fichier ci-dessous réunit tout ce qui précède. Il a été rendu en
+HTML et en Word pour vérification. Il suppose le dossier de projet
+habituel : le rapport dans <code>rapports/</code>, avec
+<code>references.bib</code> à côté de lui, les données dans
+<code>data/</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (2/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.13" lang="Markdown">
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>title: &quot;Emploi et produit national aux États-Unis, 1947-1962&quot;</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>author: &quot;Prénom Nom&quot;</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>date: today</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>lang: fr</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>format:</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>  html:</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    toc: true</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    number-sections: true</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>execute:</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  echo: false</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>  warning: false</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>bibliography: references.bib</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>crossref:</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>  tbl-title: &quot;Tableau&quot;</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>  tbl-prefix: &quot;tableau&quot;</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>  fig-prefix: &quot;figure&quot;</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (3/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.13 (suite)" lang="Markdown">
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>  eq-prefix: &quot;équation&quot;</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  sec-prefix: &quot;section&quot;</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>params:</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  debut: 1947</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>```{{r}}</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>#| label: preparation</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>#| include: false</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>longley &lt;- read.csv(&quot;../data/longley.csv&quot;)</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>longley &lt;- longley[longley$Year &gt;= params$debut, ]</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>modele &lt;- lm(Employed ~ GNP, data = longley)</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>pente &lt;- coef(modele)[&quot;GNP&quot;]</span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>```</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>## Introduction {#sec-intro}</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (4/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.13 (suite)" lang="Markdown">
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>Ce rapport étudie le lien entre l&#39;emploi et le produit national, à partir des données</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>de @longley1967. Il porte sur `{{r}} nrow(longley)` années.</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>## Données {#sec-donnees}</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>Le @tbl-resume décrit les deux variables, et la @fig-nuage montre leur relation.</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>```{{r}}</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>#| label: tbl-resume</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>#| tbl-cap: &quot;Statistiques descriptives&quot;</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>resume &lt;- sapply(longley[, c(&quot;Employed&quot;, &quot;GNP&quot;)],</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>                 function(x) c(Moyenne = mean(x), &quot;Écart-type&quot; = sd(x), Minimum = min(x), Maximum = max(x)))</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>knitr::kable(t(resume), digits = 1)</span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>```</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>```{{r}}</span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>#| label: fig-nuage</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (5/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.13 (suite)" lang="Markdown">
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>#| fig-cap: &quot;Emploi et produit national. Source : Longley (1967).&quot;</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>#| fig-alt: &quot;Nuage de points croissant, presque aligné.&quot;</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>plot(longley$GNP, longley$Employed, pch = 19,</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>     xlab = &quot;Produit national (milliards de dollars)&quot;, ylab = &quot;Emploi (millions)&quot;)</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>abline(modele)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>```</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>## Modèle {#sec-modele}</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>On estime par les moindres carrés l&#39;@eq-modele.</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>\text{Emploi}_t = \beta_0 + \beta_1 \, \text{PNB}_t + \varepsilon_t</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>$$ {#eq-modele}</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>```{{r}}</span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>#| label: tbl-coef</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (6/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.13 (suite)" lang="Markdown">
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>#| tbl-cap: &quot;Estimation de l&#39;équation de l&#39;emploi&quot;</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>resultats &lt;- as.data.frame(coef(summary(modele)))</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>resultats[[4]] &lt;- format.pval(resultats[[4]], digits = 2, eps = 0.001)</span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>knitr::kable(resultats, digits = 3, col.names = c(&quot;Coefficient&quot;, &quot;Erreur-type&quot;, &quot;t&quot;, &quot;Valeur p&quot;),</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>             align = &quot;rrrr&quot;)</span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>```</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>D&#39;après le @tbl-coef, un milliard de dollars de produit national en plus s&#39;accompagne</span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>de `{{r}} round(pente * 1000)` milliers d&#39;emplois en plus</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>($R^2$ = `{{r}} round(summary(modele)$r.squared, 3)`). Les limites sont discutées à la</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>@sec-limites.</span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a>## Limites {#sec-limites}</span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a>Deux séries qui croissent ensemble : la relation peut être fallacieuse [@longley1967, p. 819].</span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a>## Références</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (7/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.13 (suite)" lang="Markdown">
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>::: {#refs}</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>:::</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>## Annexe : environnement</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>```{{r}}</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>#| echo: true</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>R.version.string</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>```</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Trois points à remarquer.</p>
+</div>
+</section>
+<section class="diapo" data-section="Un rapport complet">
+<h2>Un rapport complet (8/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Le premier bloc, <code>include: false</code>, fait tous les calculs.
+Le texte ne contient ensuite que des appels.</li>
+<li>Le chemin <code>../data/longley.csv</code> part du dossier du
+rapport : <code>..</code> remonte d’un niveau.</li>
+<li>Le bloc <code>::: {#refs}</code> place la bibliographie ; sans lui,
+elle va tout à la fin.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Ce qui rend un travail reproductible">
+<h2>Ce qui rend un travail reproductible (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Exigence</th>
+<th>Moyen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tout part des données d’origine</td>
+<td>Fichier brut jamais modifié à la main ; un script le nettoie</td>
+</tr>
+<tr>
+<td>Aucun chemin propre à une machine</td>
+<td>Projet RStudio, chemins relatifs</td>
+</tr>
+<tr>
+<td>Aucun nombre recopié</td>
+<td>Code en ligne, tableaux produits par le code</td>
+</tr>
+<tr>
+<td>Le hasard est fixé</td>
+<td><code>set.seed()</code></td>
+</tr>
+<tr>
+<td>Les versions sont connues</td>
+<td><code>sessionInfo()</code> en annexe ; <code>renv</code></td>
+</tr>
+<tr>
+<td>L’ordre d’exécution est écrit</td>
+<td>Scripts numérotés, ou un seul rapport</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Ce qui rend un travail reproductible">
+<h2>Ce qui rend un travail reproductible (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.14" lang="R">
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>R.version.string</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.14">
+<pre><code>[1] &quot;R version 4.5.3 (2026-03-11)&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>sessionInfo()</code> donne en plus le système et les versions
+des packages chargés : on le place en annexe du rapport.</p>
+</div>
+<div class="etape">
+<p>Le package <code>renv</code> va plus loin : il enregistre les
+versions exactes des packages du projet, pour les réinstaller à
+l’identique ailleurs.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.15" lang="R">
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">init</span>()        <span class="co"># une fois : crée la bibliothèque du projet</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">snapshot</span>()    <span class="co"># enregistre les versions dans renv.lock</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>renv<span class="sc">::</span><span class="fu">restore</span>()     <span class="co"># sur une autre machine : réinstalle ces versions</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Ce qui rend un travail reproductible">
+<h2>Ce qui rend un travail reproductible (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Le test.</strong> Fermer RStudio, rouvrir le projet, lancer
+le rendu depuis une session vide. Mieux : copier le dossier sur une
+autre machine. Si le rapport sort, identique, le travail est
+reproductible. Sinon, quelque chose dépendait de la session ou de la
+machine.</p>
+</div>
+</section>
+<section class="diapo" data-section="Garder l’historique : Git">
+<h2>Le problème</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>memoire_v2.qmd</code>, <code>memoire_v2_corrige.qmd</code>,
+<code>memoire_final.qmd</code>, <code>memoire_final_VRAI.qmd</code>.
+Lequel est le bon ? Qu’est-ce qui a changé entre les deux derniers ? Et
+comment revenir à l’état de mardi, quand tout fonctionnait ?</p>
+</div>
+<div class="etape">
+<p><strong>Git</strong> répond à ces trois questions. Il garde un seul
+fichier, et l’<strong>historique</strong> de ses états successifs.</p>
+</div>
+</section>
+<section class="diapo" data-section="Garder l’historique : Git">
+<h2>Trois notions</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Dépôt</strong> : le dossier du projet, suivi par Git.</li>
+<li><strong><em>Commit</em></strong> : une photographie du dossier à un
+instant, avec un message qui dit ce qui a changé.</li>
+<li><strong>Historique</strong> : la suite des <em>commits</em>. On peut
+les comparer, et revenir à l’un d’eux.</li>
+</ul>
+</div>
+<div class="etape">
+<p>Le cycle de travail tient en trois gestes : <strong>modifier</strong>
+des fichiers ; <strong>choisir</strong> ceux que l’on enregistre ;
+<strong>enregistrer</strong> avec un message.</p>
+</div>
+</section>
+<section class="diapo" data-section="Garder l’historique : Git">
+<h2>Les commandes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Elles s’écrivent dans le terminal (onglet <strong>Terminal</strong>
+de RStudio), dans le dossier du projet.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.16" lang="Terminal">
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>git init                       # une fois : faire du dossier un dépôt</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>git status                     # quels fichiers ont changé ?</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>git add scripts/01_import.R    # choisir un fichier à enregistrer</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>git add .                      # ou tous les fichiers modifiés</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>git commit -m &quot;Importe et contrôle les données&quot;</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>git log --oneline              # l&#39;historique, une ligne par commit</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>git diff                       # ce qui a changé depuis le dernier commit</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>git restore scripts/01_import.R   # abandonner les modifications d&#39;un fichier</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>À la première utilisation, Git demande un nom et une adresse :</p>
+</div>
+</section>
+<section class="diapo" data-section="Garder l’historique : Git">
+<h2>Les commandes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.17" lang="Terminal">
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>git config --global user.name &quot;Prénom Nom&quot;</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>git config --global user.email &quot;adresse@exemple.dz&quot;</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>RStudio propose aussi un onglet <strong>Git</strong>, qui apparaît
+quand le projet est un dépôt : on y coche les fichiers, on écrit le
+message, on valide. Les commandes ci-dessus font la même chose.</p>
+</div>
+</section>
+<section class="diapo" data-section="Garder l’historique : Git">
+<h2>Un bon message</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>À éviter</th>
+<th>Préférer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>« modifs »</td>
+<td>« Corrige le calcul du taux d’effort »</td>
+</tr>
+<tr>
+<td>« version finale »</td>
+<td>« Ajoute les erreurs-types robustes au tableau 2 »</td>
+</tr>
+<tr>
+<td>« test »</td>
+<td>« Retire les observations de 2020, données provisoires »</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Un <em>commit</em> correspond à <strong>une</strong> modification
+cohérente, et son message dit <strong>quoi</strong> et, si ce n’est pas
+évident, <strong>pourquoi</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Garder l’historique : Git">
+<h2>Ce que l’on ne suit pas</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un fichier <code>.gitignore</code>, à la racine du projet, liste ce
+que Git doit ignorer.</p>
+</div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>.Rhistory
+.RData
+.Rproj.user/
+sorties/
+*_files/
+*.html</code></pre>
+</div>
+</div>
+<div class="etape">
+<ul>
+<li>Les <strong>sorties</strong> : elles se refabriquent à partir du
+code.</li>
+<li>Les <strong>très gros fichiers</strong> de données : on garde le
+script qui les télécharge, et l’on note la source.</li>
+<li>Tout <strong>mot de passe</strong> ou clé d’accès : un dépôt se
+partage, et l’historique n’oublie rien.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Garder l’historique : Git">
+<h2>Partager : GitHub</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un dépôt peut être copié sur un serveur, GitHub par exemple. On y
+gagne une sauvegarde, et le moyen de travailler à plusieurs.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.18" lang="Terminal">
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>git remote add origin https://github.com/compte/projet.git   # une fois : relier au dépôt distant</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>git push -u origin main                                      # envoyer l&#39;historique</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>git pull                                                     # récupérer les modifications des autres</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>La création du compte et la méthode d’authentification sont décrites
+dans la documentation de GitHub ; elles changent de temps en temps, et
+ne sont pas reprises ici.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un rapport qui survit à une correction">
+<h2>Application économique : un rapport qui survit à une correction
+(1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> On a rédigé un rapport sur l’emploi et le
+produit national. Un relecteur demande d’exclure les années de guerre de
+Corée, 1950 à 1953. Que faut-il refaire ?</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.19" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>conclusion <span class="ot">&lt;-</span> <span class="cf">function</span>(donnees) {</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">lm</span>(Employed <span class="sc">~</span> GNP, <span class="at">data =</span> donnees)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sprintf</span>(<span class="st">&quot;Sur %d années, un milliard de dollars de produit national en plus s&#39;accompagne de %d milliers d&#39;emplois en plus (R² = %.3f).&quot;</span>,</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>          <span class="fu">nrow</span>(donnees), <span class="fu">round</span>(<span class="fu">coef</span>(m)[<span class="st">&quot;GNP&quot;</span>] <span class="sc">*</span> <span class="dv">1000</span>), <span class="fu">summary</span>(m)<span class="sc">$</span>r.squared)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a><span class="fu">conclusion</span>(longley)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.19">
+<pre><code>[1] &quot;Sur 16 années, un milliard de dollars de produit national en plus s&#39;accompagne de 35 milliers d&#39;emplois en plus (R² = 0.967).&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un rapport qui survit à une correction">
+<h2>Application économique : un rapport qui survit à une correction
+(2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.20" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">conclusion</span>(longley[<span class="sc">!</span>(longley<span class="sc">$</span>Year <span class="sc">%in%</span> <span class="dv">1950</span><span class="sc">:</span><span class="dv">1953</span>), ])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 33.20">
+<pre><code>[1] &quot;Sur 12 années, un milliard de dollars de produit national en plus s&#39;accompagne de 34 milliers d&#39;emplois en plus (R² = 0.965).&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : un rapport qui survit à une correction">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Avec un rapport écrit à la main</strong>, il faudrait
+refaire l’estimation, puis retrouver dans le texte chaque nombre qui en
+dépend : l’effectif, le coefficient, le
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>,
+les tableaux, la figure.</li>
+<li><strong>Avec un rapport Quarto</strong>, on change <strong>une
+ligne</strong>, celle qui sélectionne les années, et l’on relance le
+rendu. La phrase, les tableaux et la figure suivent.</li>
+<li><strong>Avec Git</strong>, le changement est enregistré : « Exclut
+1950-1953 à la demande du relecteur ». On peut comparer les deux
+versions, et revenir à la première.</li>
+<li><strong>Sur le fond</strong>, la conclusion bouge peu ici : le
+coefficient est presque le même sur les deux échantillons. C’est une
+information en soi, que l’on rapporte : le résultat ne tient pas à ces
+quatre années.</li>
+</ul>
+</div>
+<div class="etape">
+<p>La reproductibilité n’est pas une contrainte ajoutée au travail :
+c’est ce qui rend les corrections peu coûteuses, et donc possibles.</p>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Le rendu échoue dès la première ligne, erreur YAML</td>
+<td>Retrait faux, deux-points sans espace, guillemet non fermé</td>
+<td>Deux espaces par niveau ; <code>clé: valeur</code></td>
+</tr>
+<tr>
+<td><code>object 'x' not found</code> au rendu, alors que le code marche
+dans la console</td>
+<td>L’objet existe dans la session, pas dans le document</td>
+<td>Le créer dans le document ; rendre depuis une session vide</td>
+</tr>
+<tr>
+<td><code>cannot open file</code> au rendu</td>
+<td>Chemin relatif au mauvais dossier</td>
+<td>Partir du dossier du <code>.qmd</code> : <code>../data/…</code></td>
+</tr>
+<tr>
+<td>Deux blocs portent le même <code>label</code></td>
+<td>Étiquette en double</td>
+<td>Étiquettes uniques</td>
+</tr>
+<tr>
+<td>Le renvoi s’affiche <code>?figure</code></td>
+<td>Étiquette inexistante, ou figure sans légende</td>
+<td>Vérifier le nom ; ajouter <code>fig-cap</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>La citation s’affiche <code>?cle</code></td>
+<td>Clé absente du fichier <code>.bib</code></td>
+<td>Vérifier la clé, et la ligne <code>bibliography:</code></td>
+</tr>
+<tr>
+<td>Un nombre du texte contredit un tableau</td>
+<td>Nombre tapé à la main</td>
+<td>Code en ligne</td>
+</tr>
+<tr>
+<td>Valeur p affichée <code>0</code></td>
+<td>Arrondi</td>
+<td><code>format.pval()</code></td>
+</tr>
+<tr>
+<td>Le PDF ne se produit pas</td>
+<td>Pas de distribution LaTeX</td>
+<td>Rendre en HTML ; <code>quarto install tinytex</code></td>
+</tr>
+<tr>
+<td>Le rapport ne se rend plus sur une autre machine</td>
+<td>Chemin absolu, package non installé, fichier oublié</td>
+<td>Chemins relatifs ; liste des packages ; test sur un dossier
+copié</td>
+</tr>
+<tr>
+<td>Historique Git illisible</td>
+<td>Messages vides de sens, <em>commits</em> énormes</td>
+<td>Un <em>commit</em> par modification, message précis</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dépôt énorme</td>
+<td>Sorties et données lourdes suivies</td>
+<td><code>.gitignore</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Dans un rapport, <strong>aucun nombre n’est recopié</strong> : code
+en ligne et tableaux produits par le code.</li>
+<li><code>echo</code>, <code>eval</code>, <code>include</code> règlent
+ce que chaque bloc montre.</li>
+<li><code>knitr::kable()</code> pour tout tableau ; titres en clair, peu
+de décimales.</li>
+<li>Étiquettes <code>fig-</code>, <code>tbl-</code>, <code>eq-</code>,
+<code>sec-</code> et renvois <code>@…</code> : les numéros se
+calculent.</li>
+<li>Un fichier <code>.bib</code>, des clés, <code>[@cle]</code> ; on ne
+cite que ce que l’on a vérifié.</li>
+<li>Reproductible veut dire : se rend depuis une session vide, sur une
+autre machine.</li>
+<li>Git garde l’historique : <code>add</code>, <code>commit</code>,
+<code>log</code>, <code>diff</code> ; un message précis par
+modification.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>L’en-tête (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.21" lang="YAML">
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>---</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>title: &quot;Titre&quot;</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>author: &quot;Prénom Nom&quot;</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>date: today</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>lang: fr</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>format:</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>  html:</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>    toc: true</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>    number-sections: true</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>execute:</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>  echo: false</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>  warning: false</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>bibliography: references.bib</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>crossref:</span>
+<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a>  tbl-title: &quot;Tableau&quot;</span>
+<span id="cb35-16"><a href="#cb35-16" aria-hidden="true" tabindex="-1"></a>  tbl-prefix: &quot;tableau&quot;</span>
+<span id="cb35-17"><a href="#cb35-17" aria-hidden="true" tabindex="-1"></a>  fig-prefix: &quot;figure&quot;</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>L’en-tête (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.21 (suite)" lang="YAML">
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>---</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les options d’un bloc</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#| label:</code></td>
+<td>Nom unique du bloc</td>
+</tr>
+<tr>
+<td><code>#| echo: false</code></td>
+<td>Cacher le code</td>
+</tr>
+<tr>
+<td><code>#| eval: false</code></td>
+<td>Ne pas exécuter</td>
+</tr>
+<tr>
+<td><code>#| include: false</code></td>
+<td>Exécuter sans rien montrer</td>
+</tr>
+<tr>
+<td><code>#| fig-cap:</code>, <code>#| tbl-cap:</code></td>
+<td>Légende ; nécessaire pour numéroter</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Nombres et tableaux</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.22" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(x, <span class="at">big.mark =</span> <span class="st">&quot; &quot;</span>, <span class="at">nsmall =</span> <span class="dv">2</span>); <span class="fu">sprintf</span>(<span class="st">&quot;%.1f %%&quot;</span>, x); <span class="fu">format.pval</span>(p, <span class="at">eps =</span> <span class="fl">0.001</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tableau, <span class="at">digits =</span> <span class="dv">2</span>, <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;…&quot;</span>), <span class="at">align =</span> <span class="st">&quot;lrr&quot;</span>)</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">coef</span>(<span class="fu">summary</span>(m)))            <span class="co"># tableau de résultats</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>r[[<span class="dv">4</span>]] <span class="ot">&lt;-</span> <span class="fu">format.pval</span>(r[[<span class="dv">4</span>]], <span class="at">digits =</span> <span class="dv">2</span>, <span class="at">eps =</span> <span class="fl">0.001</span>)</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(r, <span class="at">digits =</span> <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Renvois et citations</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Étiquette</th>
+<th>Dans le texte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Figure</td>
+<td><code>#| label: fig-x</code></td>
+<td><code>figure</code></td>
+</tr>
+<tr>
+<td>Tableau</td>
+<td><code>#| label: tbl-x</code></td>
+<td><code>tableau</code></td>
+</tr>
+<tr>
+<td>Équation</td>
+<td><code>$$ … $$ {#eq-x}</code></td>
+<td><code>équation</code></td>
+</tr>
+<tr>
+<td>Section</td>
+<td><code>## Titre {#sec-x}</code></td>
+<td><code>section</code></td>
+</tr>
+<tr>
+<td>Référence</td>
+<td>clé dans le fichier <code>.bib</code></td>
+<td><code>@cle</code> ou <code>[@cle, p. 12]</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Reproductible veut dire</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Fichier brut jamais modifié ; un script le nettoie.</li>
+<li>Projet RStudio, chemins relatifs.</li>
+<li><code>set.seed()</code> ; <code>sessionInfo()</code> en annexe.</li>
+<li><strong>Test</strong> : redémarrer R, rendre depuis une session vide
+; mieux, sur une autre machine.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Git</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 33.23" lang="Terminal">
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>git init                 # une fois</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>git status               # ce qui a changé</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>git add fichier          # choisir</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>git commit -m &quot;Message&quot;  # enregistrer</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>git log --oneline        # historique</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>git diff                 # modifications non enregistrées</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les erreurs à ne pas commettre</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Taper un nombre dans le texte.</li>
+<li>Rendre depuis une session qui contient déjà des objets.</li>
+<li>Écrire « la figure 3 » à la main.</li>
+<li>Écraser le fichier de données d’origine.</li>
+<li>Citer une référence non vérifiée.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 33.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Choisir les options d’un bloc.</p>
+</div>
+<div class="etape">
+<p>Quelle option employer pour : (a) un bloc qui charge les données,
+dont on ne veut rien voir ; (b) un graphique dont on cache le code ; (c)
+un exemple de code que l’on montre sans l’exécuter ; (d) un bloc dont on
+veut cacher un avertissement ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 33.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Écrire une phrase dont tous les nombres
+sont calculés.</p>
+</div>
+<div class="etape">
+<p>Produisez la phrase : « Entre 1947 et 1962, l’emploi est passé de … à
+… millions, soit une hausse de … %. », sans taper aucun nombre.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 33.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Écrire une fonction de tableau de
+résultats avec erreurs-types au choix.</p>
+</div>
+<div class="etape">
+<p>Écrivez <code>tableau_coef(modele, vcov)</code> qui rend coefficient,
+erreur-type, t et valeur p mise en forme, avec la matrice de variance
+fournie. Employez-la avec les erreurs-types usuelles puis robustes.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 33</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

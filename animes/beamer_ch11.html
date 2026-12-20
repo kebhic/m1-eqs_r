@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fonctions — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Fonctions</h1><div class="sous">Chapitre 11 · Programmer</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>expliquer pourquoi l’on écrit une fonction, et ce qu’elle apporte à
+un programme ;</li>
+<li>écrire une fonction : nom, arguments, corps, valeur renvoyée ;</li>
+<li>appeler une fonction en passant les arguments par position ou par
+nom, et lui donner des valeurs par défaut ;</li>
+<li>contrôler les arguments reçus et arrêter proprement en cas de valeur
+invalide ;</li>
+<li>renvoyer plusieurs résultats ;</li>
+<li>expliquer ce qu’est une variable locale ;</li>
+<li>écrire une fonction qui accepte un vecteur ;</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>tester une fonction, la documenter et la ranger dans un fichier
+;</li>
+<li>programmer la valeur actuelle nette et le taux de rendement interne
+d’un projet.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Écrire une fonction</li>
+<li>Les arguments</li>
+<li>Renvoyer plusieurs résultats</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="6" type="1">
+<li>Les variables locales</li>
+<li>Une fonction qui accepte un vecteur</li>
+<li>Tester, documenter, ranger</li>
+<li>Application économique : valeur actuelle nette et taux de rendement
+interne</li>
+<li>Une fonction qui s’appelle elle-même</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La formule de la mensualité d’un crédit a déjà été écrite dans trois
+chapitres et deux TP. Chaque fois, il a fallu la recopier et changer les
+valeurs.</p>
+</div>
+<div class="etape">
+<p>Une <strong>fonction</strong> règle ces deux problèmes : on écrit le
+calcul <strong>une fois</strong>, on lui donne un <strong>nom</strong>,
+et on l’<strong>appelle</strong> autant de fois qu’il le faut, avec des
+valeurs différentes.</p>
+</div>
+<div class="etape">
+<p>Vous utilisez des fonctions depuis le chapitre 1 :
+<code>sqrt()</code>, <code>mean()</code>, <code>round()</code>. Ce
+chapitre apprend à écrire les vôtres. C’est l’étape qui sépare celui qui
+exécute des commandes de celui qui programme.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Fonction</strong> : une suite d’instructions à laquelle on a
+donné un nom, qui reçoit des valeurs en entrée et renvoie un
+résultat.</li>
+<li><strong>Argument</strong> : une entrée de la fonction. On distingue
+le nom de l’argument, écrit dans la définition, et la valeur qu’on lui
+donne à l’appel.</li>
+<li><strong>Corps</strong> : les instructions de la fonction, entre
+accolades.</li>
+<li><strong>Valeur renvoyée</strong> : le résultat que la fonction rend
+à celui qui l’appelle.</li>
+<li><strong>Variable locale</strong> : une variable créée dans la
+fonction, qui n’existe que pendant son exécution.</li>
+</ul>
+</div>
+</div>
+<div class="etape">
+<p>En mathématiques,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>x</mi><mo>↦</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">f : x \mapsto x^2 + 1</annotation></semantics></math>
+associe un résultat à une valeur. Une fonction de R fait la même chose,
+avec une différence : ses arguments et son résultat peuvent être
+n’importe quels objets, un vecteur, un tableau de données ou une autre
+fonction.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction">
+<h2>Écrire une fonction (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>mensualite <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, taux_annuel, n) {</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> taux_annuel <span class="sc">/</span> <span class="dv">12</span>                    <span class="co"># taux mensuel</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  capital <span class="sc">*</span> r <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> r)<span class="sc">^</span>(<span class="sc">-</span>n))         <span class="co"># dernière expression : la valeur renvoyée</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Dans l’exemple</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nom</td>
+<td><code>mensualite</code></td>
+<td>Sert à appeler la fonction</td>
+</tr>
+<tr>
+<td>Mot <code>function</code></td>
+<td><code>function( … )</code></td>
+<td>Annonce une définition</td>
+</tr>
+<tr>
+<td>Arguments</td>
+<td><code>capital</code>, <code>taux_annuel</code>, <code>n</code></td>
+<td>Les entrées</td>
+</tr>
+<tr>
+<td>Corps</td>
+<td>Entre <code>{</code> et <code>}</code></td>
+<td>Le calcul</td>
+</tr>
+<tr>
+<td>Valeur renvoyée</td>
+<td>La dernière expression évaluée</td>
+<td>Le résultat</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Exécuter ces lignes <strong>crée</strong> la fonction ; rien n’est
+encore calculé. La fonction apparaît dans le volet Environment. Le
+calcul a lieu à l’<strong>appel</strong> :</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction">
+<h2>Écrire une fonction (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.2" lang="R">
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.2">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.3" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">84</span>)             <span class="co"># la même fonction, une autre durée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.3">
+<pre><code>[1] 29217.11</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Une fonction est un objet comme un autre : écrire son nom sans
+parenthèses affiche sa définition, et <code>args(mensualite)</code>
+rappelle ses arguments.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction">
+<h2>La valeur renvoyée</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction renvoie <strong>la valeur de sa dernière
+expression</strong>. Si cette dernière ligne est une affectation, le
+résultat est renvoyé mais ne s’affiche pas, ce qui déroute :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.4" lang="R">
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>double <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> x <span class="sc">*</span> <span class="dv">2</span>                <span class="co"># une affectation en dernière ligne</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">double</span>(<span class="dv">3</span>)                   <span class="co"># rien ne s&#39;affiche</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> <span class="fu">double</span>(<span class="dv">3</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>resultat                    <span class="co"># la valeur a pourtant été renvoyée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.4">
+<pre><code>[1] 6</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On termine donc une fonction par l’expression à renvoyer, seule sur
+sa ligne. <code>return(x)</code> renvoie <code>x</code> et
+<strong>quitte aussitôt</strong> la fonction ; on le réserve aux sorties
+anticipées.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments">
+<h2>Par position ou par nom</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.5" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)                              <span class="co"># par position</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.5">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.6" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="at">n =</span> <span class="dv">60</span>, <span class="at">capital =</span> <span class="dv">2000000</span>, <span class="at">taux_annuel =</span> <span class="fl">0.06</span>)  <span class="co"># par nom : l&#39;ordre est libre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.6">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Usage du cours : le premier argument par position, les suivants par
+leur nom. Un appel
+<code>mensualite(2000000, taux_annuel = 0.06, n = 60)</code> se comprend
+sans relire la définition.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments">
+<h2>Les valeurs par défaut (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un argument peut recevoir une valeur par défaut, utilisée quand on ne
+le précise pas.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.7" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>mensualite <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, <span class="at">taux_annuel =</span> <span class="fl">0.06</span>, <span class="at">n =</span> <span class="dv">60</span>) {</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> taux_annuel <span class="sc">/</span> <span class="dv">12</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  capital <span class="sc">*</span> r <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> r)<span class="sc">^</span>(<span class="sc">-</span>n))</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>)                 <span class="co"># taux et durée par défaut</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.7">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments">
+<h2>Les valeurs par défaut (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.8" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="at">n =</span> <span class="dv">84</span>)         <span class="co"># on ne change que la durée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.8">
+<pre><code>[1] 29217.11</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On donne une valeur par défaut aux arguments qui ont une valeur
+habituelle ; les arguments essentiels, ici le capital, n’en reçoivent
+pas.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments">
+<h2>Contrôler les arguments (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction doit refuser clairement une entrée qui n’a pas de sens,
+au lieu de rendre un résultat absurde. <code>stop()</code> arrête
+l’exécution avec un message.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.9" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>mensualite <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, <span class="at">taux_annuel =</span> <span class="fl">0.06</span>, <span class="at">n =</span> <span class="dv">60</span>) {</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(capital <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">&quot;le capital doit être positif&quot;</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(taux_annuel <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">&quot;le taux doit être positif&quot;</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> taux_annuel <span class="sc">/</span> <span class="dv">12</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  capital <span class="sc">*</span> r <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> r)<span class="sc">^</span>(<span class="sc">-</span>n))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="sc">-</span><span class="dv">5</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 11.9">
+<pre><code>Error in `mensualite()`:
+! le capital doit être positif</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments">
+<h2>Contrôler les arguments (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>any()</code> réduit la condition à une seule valeur : le
+contrôle reste valable si l’on passe un vecteur de capitaux. Sans le
+second contrôle, un taux nul donnerait <code>NaN</code>, à cause d’une
+division de zéro par zéro, et ce <code>NaN</code> se propagerait dans
+tout le programme.</p>
+</div>
+</section>
+<section class="diapo" data-section="Renvoyer plusieurs résultats">
+<h2>Renvoyer plusieurs résultats (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction ne renvoie qu’<strong>un</strong> objet. Pour rendre
+plusieurs résultats, on les réunit dans une liste nommée, ou dans un
+vecteur nommé s’ils sont de même type.</p>
+</div>
+</section>
+<section class="diapo" data-section="Renvoyer plusieurs résultats">
+<h2>Renvoyer plusieurs résultats (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.10" lang="R">
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>credit <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, taux_annuel, n) {</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">mensualite</span>(capital, taux_annuel, n)      <span class="co"># une fonction peut en appeler une autre</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">mensualite =</span> m,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>       <span class="at">total      =</span> m <span class="sc">*</span> n,</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>       <span class="at">cout       =</span> m <span class="sc">*</span> n <span class="sc">-</span> capital)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> <span class="fu">credit</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(resultat)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.10">
+<pre><code>List of 3
+ $ mensualite: num 38666
+ $ total     : num 2319936
+ $ cout      : num 319936</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Renvoyer plusieurs résultats">
+<h2>Renvoyer plusieurs résultats (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.11" lang="R">
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>resultat<span class="sc">$</span>cout</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.11">
+<pre><code>[1] 319936.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>C’est exactement ainsi que procèdent les fonctions statistiques de R
+: le résultat d’une régression est une liste que l’on ouvre avec
+<code>$</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les variables locales">
+<h2>Les variables locales (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les variables créées dans une fonction n’existent que <strong>pendant
+son exécution</strong>. Elles disparaissent ensuite et ne touchent pas à
+l’environnement de travail.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.12" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.12">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les variables locales">
+<h2>Les variables locales (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.13" lang="R">
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>r                           <span class="co"># la variable r de la fonction n&#39;existe pas ici</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 11.13">
+<pre><code>Error:
+! object &#39;r&#39; not found</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>De même, modifier un argument dans la fonction ne modifie pas l’objet
+d’origine :</p>
+</div>
+</section>
+<section class="diapo" data-section="Les variables locales">
+<h2>Les variables locales (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.14" lang="R">
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>augmenter <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> x <span class="sc">+</span> <span class="dv">1</span>                <span class="co"># modifie la copie locale</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  x</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="fu">augmenter</span>(a)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.14">
+<pre><code>[1] 6</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.15" lang="R">
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>a                           <span class="co"># a n&#39;a pas changé</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.15">
+<pre><code>[1] 5</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les variables locales">
+<h2>Les variables locales (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>C’est une protection : une fonction ne peut pas abîmer par mégarde
+les objets du programme qui l’appelle. Pour conserver son résultat, on
+l’affecte : <code>a &lt;- augmenter(a)</code>.</p>
+</div>
+<div class="etape">
+<div class="encadre important" data-title="Règle de travail">
+<p>Une fonction ne doit dépendre que de ses arguments. R l’autorise à
+lire une variable définie en dehors d’elle, mais son résultat dépend
+alors d’un objet que l’appel ne montre pas.</p>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui accepte un vecteur">
+<h2>Une fonction qui accepte un vecteur (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Si le corps n’utilise que des opérations vectorisées, la fonction
+accepte un vecteur sans modification.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.16" lang="R">
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="fu">c</span>(<span class="dv">1000000</span>, <span class="dv">2000000</span>), <span class="fl">0.06</span>, <span class="dv">60</span>)      <span class="co"># deux capitaux</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.16">
+<pre><code>[1] 19332.8 38665.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.17" lang="R">
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="fu">c</span>(<span class="dv">60</span>, <span class="dv">84</span>, <span class="dv">120</span>))      <span class="co"># trois durées</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.17">
+<pre><code>[1] 38665.60 29217.11 22204.10</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Une fonction écrite avec <code>if</code> ne fonctionne, elle, que
+pour une valeur. Le barème du chapitre 9 le montre.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui accepte un vecteur">
+<h2>Une fonction qui accepte un vecteur (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.18" lang="R">
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>impot_if <span class="ot">&lt;-</span> <span class="cf">function</span>(R) {</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (R <span class="sc">&gt;</span> <span class="dv">120000</span>) {</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>    <span class="dv">18000</span> <span class="sc">+</span> (R <span class="sc">-</span> <span class="dv">120000</span>) <span class="sc">*</span> <span class="fl">0.30</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> <span class="cf">if</span> (R <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>    (R <span class="sc">-</span> <span class="dv">30000</span>) <span class="sc">*</span> <span class="fl">0.20</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>    <span class="dv">0</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a><span class="fu">impot_if</span>(<span class="dv">150000</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.18">
+<pre><code>[1] 27000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui accepte un vecteur">
+<h2>Une fonction qui accepte un vecteur (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.19" lang="R">
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">impot_if</span>(<span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">150000</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 11.19">
+<pre><code>Error in `if (R &gt; 120000) ...`:
+! the condition has length &gt; 1</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.20" lang="R">
+<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>impot <span class="ot">&lt;-</span> <span class="cf">function</span>(R) {</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.20</span> <span class="sc">*</span> <span class="fu">pmin</span>(<span class="fu">pmax</span>(R <span class="sc">-</span> <span class="dv">30000</span>, <span class="dv">0</span>), <span class="dv">90000</span>) <span class="sc">+</span> <span class="fl">0.30</span> <span class="sc">*</span> <span class="fu">pmax</span>(R <span class="sc">-</span> <span class="dv">120000</span>, <span class="dv">0</span>)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="fu">impot</span>(<span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">150000</span>, <span class="dv">400000</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.20">
+<pre><code>[1]      0  27000 102000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui accepte un vecteur">
+<h2>Une fonction qui accepte un vecteur (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Quand on écrit une fonction, on décide d’emblée si elle doit accepter
+un vecteur. Si oui, on remplace <code>if</code> par
+<code>ifelse()</code>, <code>pmax()</code> ou <code>pmin()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Tester, documenter, ranger">
+<h2>Tester</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction se teste sur des cas dont on connaît le résultat : une
+valeur calculée à la main, un cas limite, une propriété qui doit
+toujours être vraie. <code>stopifnot()</code> vérifie des conditions et
+s’arrête si l’une est fausse ; il ne dit rien si tout va bien.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.21" lang="R">
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(<span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>), <span class="fl">38665.60</span>, <span class="at">tolerance =</span> <span class="fl">1e-6</span>)),  <span class="co"># valeur connue</span></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mensualite</span>(<span class="dv">1000</span>, <span class="fl">0.06</span>, <span class="dv">1</span>) <span class="sc">&gt;</span> <span class="dv">1000</span>,                 <span class="co"># une seule mensualité : capital et intérêts</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">84</span>) <span class="sc">&lt;</span> <span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)   <span class="co"># plus long, donc moins lourd</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Ces trois lignes restent dans le fichier. Si l’on modifie la fonction
+plus tard, elles signalent immédiatement une régression.</p>
+</div>
+</section>
+<section class="diapo" data-section="Tester, documenter, ranger">
+<h2>Documenter</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Chaque fonction est précédée d’un commentaire qui dit ce qu’elle
+fait, ce qu’elle attend et ce qu’elle renvoie.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.22" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Mensualité constante d&#39;un crédit</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Arguments : capital      montant emprunté, positif</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a><span class="co">#             taux_annuel  taux nominal annuel, par exemple 0.06</span></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="co">#             n            nombre de mensualités</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Renvoie   : la mensualité, dans l&#39;unité du capital</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>mensualite <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, <span class="at">taux_annuel =</span> <span class="fl">0.06</span>, <span class="at">n =</span> <span class="dv">60</span>) { … }</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>On nomme une fonction d’après ce qu’elle calcule ou ce qu’elle fait,
+sans reprendre le nom d’une fonction de R.</p>
+</div>
+</section>
+<section class="diapo" data-section="Tester, documenter, ranger">
+<h2>Ranger</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les fonctions d’un projet se rangent dans un fichier à part, par
+exemple <code>R/fonctions.R</code>. Chaque script commence alors par les
+charger :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.23" lang="R">
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;R/fonctions.R&quot;</span>)     <span class="co"># exécute le fichier : les fonctions sont créées</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Le script d’analyse devient court et lisible, et la même fonction
+sert à plusieurs scripts sans être recopiée.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Application économique : valeur actuelle nette et taux de rendement
+interne</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Un projet demande un investissement de 1
+000 000 DA et rapporte ensuite 300 000, 350 000, 400 000 et 300 000 DA
+sur quatre ans (valeurs d’exemple). Faut-il l’entreprendre si le coût du
+capital est de 10 % ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Les formules</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pour des flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>0</mn></msub><mo>,</mo><msub><mi>F</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>F</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">F_0, F_1, \ldots, F_n</annotation></semantics></math>
+et un taux d’actualisation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+la <strong>valeur actuelle nette</strong> est :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></munderover><mfrac><msub><mi>F</mi><mi>t</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+VAN(i) = \sum_{t=0}^{n} \frac{F_t}{(1 + i)^t}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le projet crée de la valeur si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">VAN(i) &gt; 0</annotation></semantics></math>.
+Le <strong>taux de rendement interne</strong> est le taux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>i</mi><mo>*</mo></msup><annotation encoding="application/x-tex">i^*</annotation></semantics></math>
+qui annule la VAN :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>i</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">VAN(i^*) = 0</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>La VAN, à la main</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Année
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math></th>
+<th>Flux</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><msup><mn>10</mn><mi>t</mi></msup></mrow><annotation encoding="application/x-tex">1{,}10^t</annotation></semantics></math></th>
+<th>Flux actualisé</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>−1 000 000</td>
+<td>1</td>
+<td>−1 000 000</td>
+</tr>
+<tr>
+<td>1</td>
+<td>300 000</td>
+<td>1,1</td>
+<td>272 727</td>
+</tr>
+<tr>
+<td>2</td>
+<td>350 000</td>
+<td>1,21</td>
+<td>289 256</td>
+</tr>
+<tr>
+<td>3</td>
+<td>400 000</td>
+<td>1,331</td>
+<td>300 526</td>
+</tr>
+<tr>
+<td>4</td>
+<td>300 000</td>
+<td>1,4641</td>
+<td>204 904</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>La somme vaut 67 413 DA.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>La VAN, en fonction (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.24" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Valeur actuelle nette</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Arguments : flux  vecteur des flux, le premier à la date 0</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a><span class="co">#             taux  taux d&#39;actualisation par période</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Renvoie   : la VAN, dans l&#39;unité des flux</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  periodes <span class="ot">&lt;-</span> <span class="dv">0</span><span class="sc">:</span>(<span class="fu">length</span>(flux) <span class="sc">-</span> <span class="dv">1</span>)          <span class="co"># 0, 1, 2, …</span></span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>periodes)</span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>flux <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000000</span>, <span class="dv">300000</span>, <span class="dv">350000</span>, <span class="dv">400000</span>, <span class="dv">300000</span>)</span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(flux, <span class="fl">0.10</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.24">
+<pre><code>[1] 67413.43</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>La VAN, en fonction (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La fonction traduit la formule : <code>periodes</code> est le vecteur
+des exposants, la division se fait terme à terme, <code>sum()</code>
+additionne. Elle vaut pour un nombre quelconque de flux.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.25" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">van</span>(flux, <span class="dv">0</span>) <span class="sc">==</span> <span class="fu">sum</span>(flux),                <span class="co"># sans actualisation : simple somme des flux</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">van</span>(flux, <span class="fl">0.15</span>) <span class="sc">&lt;</span> <span class="fu">van</span>(flux, <span class="fl">0.10</span>)         <span class="co"># la VAN diminue quand le taux augmente</span></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(flux, <span class="fl">0.15</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.25">
+<pre><code>[1] -39947.68</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Le TRI : il n’existe pas de formule (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’équation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">VAN(i) = 0</annotation></semantics></math>
+est un polynôme de degré 4 en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1+i)</annotation></semantics></math>
+: on ne la résout pas à la main. On sait seulement que la VAN est
+positive à 10 % et négative à 15 % : le taux cherché est entre les deux.
+C’est une itération jusqu’à convergence, comme au chapitre 10.</p>
+</div>
+<div class="etape">
+<p><strong>La dichotomie.</strong> On garde un intervalle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[a, b]</annotation></semantics></math>
+où la VAN change de signe. On calcule la VAN au milieu ; selon son
+signe, on conserve la moitié gauche ou la moitié droite. L’intervalle
+est divisé par deux à chaque tour.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Le TRI : il n’existe pas de formule (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.26" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">0</span>                      <span class="co"># VAN positive en a</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="dv">1</span>                      <span class="co"># VAN négative en b</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>tours <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> (b <span class="sc">-</span> a <span class="sc">&gt;</span> <span class="fl">1e-6</span> <span class="sc">&amp;&amp;</span> tours <span class="sc">&lt;</span> <span class="dv">100</span>) {</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  milieu <span class="ot">&lt;-</span> (a <span class="sc">+</span> b) <span class="sc">/</span> <span class="dv">2</span></span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">van</span>(flux, milieu) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a>    a <span class="ot">&lt;-</span> milieu             <span class="co"># le taux cherché est à droite du milieu</span></span>
+<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb47-9"><a href="#cb47-9" aria-hidden="true" tabindex="-1"></a>    b <span class="ot">&lt;-</span> milieu             <span class="co"># il est à gauche</span></span>
+<span id="cb47-10"><a href="#cb47-10" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb47-11"><a href="#cb47-11" aria-hidden="true" tabindex="-1"></a>  tours <span class="ot">&lt;-</span> tours <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb47-12"><a href="#cb47-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb47-13"><a href="#cb47-13" aria-hidden="true" tabindex="-1"></a>(a <span class="sc">+</span> b) <span class="sc">/</span> <span class="dv">2</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.26">
+<pre><code>[1] 0.1303821</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Le TRI : il n’existe pas de formule (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.27" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>tours</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.27">
+<pre><code>[1] 20</code></pre>
+</div>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Tour</th>
+<th>Milieu</th>
+<th>VAN au milieu</th>
+<th>Intervalle conservé</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0,5</td>
+<td>−466 667</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>;</mo><mspace width="0.222em"></mspace><mn>0</mn><mo>,</mo><mn>5</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0 ;\ 0{,}5]</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>2</td>
+<td>0,25</td>
+<td>−208 320</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>;</mo><mspace width="0.222em"></mspace><mn>0</mn><mo>,</mo><mn>25</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0 ;\ 0{,}25]</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>3</td>
+<td>0,125</td>
+<td>11 431</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>125</mn><mo>;</mo><mspace width="0.222em"></mspace><mn>0</mn><mo>,</mo><mn>25</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0{,}125 ;\ 0{,}25]</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>4</td>
+<td>0,1875</td>
+<td>−109 436</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>125</mn><mo>;</mo><mspace width="0.222em"></mspace><mn>0</mn><mo>,</mo><mn>1875</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[0{,}125 ;\ 0{,}1875]</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><strong>La fonction de R.</strong> <code>uniroot()</code> cherche le
+zéro d’une fonction dans un intervalle. Son premier argument est
+<strong>une fonction</strong> d’une seule variable : on lui donne la VAN
+vue comme fonction du taux seul.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Le TRI : il n’existe pas de formule (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.28" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>solution <span class="ot">&lt;-</span> <span class="fu">uniroot</span>(<span class="cf">function</span>(tx) <span class="fu">van</span>(flux, tx), <span class="at">interval =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>))</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>solution<span class="sc">$</span>root</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.28">
+<pre><code>[1] 0.1303838</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>function(tx) van(flux, tx)</code> est une fonction sans nom,
+créée sur place : elle prend un taux et renvoie la VAN du projet à ce
+taux. <code>uniroot()</code> renvoie une liste ; le taux est dans
+l’élément <code>root</code>. Passer une fonction en argument d’une autre
+est l’objet du chapitre 12.</p>
+</div>
+<div class="etape">
+<p>On réunit le tout dans une fonction :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Le TRI : il n’existe pas de formule (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.29" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>tri <span class="ot">&lt;-</span> <span class="cf">function</span>(flux) {</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">uniroot</span>(<span class="cf">function</span>(tx) <span class="fu">van</span>(flux, tx), <span class="at">interval =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>))<span class="sc">$</span>root</span>
+<span id="cb53-3"><a href="#cb53-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb53-4"><a href="#cb53-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">tri</span>(flux) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.29">
+<pre><code>[1] 13.04</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les deux méthodes donnent 13,04 %.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : valeur actuelle nette et taux de rendement interne">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Lecture financière.</strong> À 10 %, la VAN est de 67 413 DA
+: le projet rapporte plus que le coût du capital, on l’entreprend. Le
+taux de rendement interne, 13,04 %, est le coût du capital maximal que
+le projet peut supporter. À 15 %, la VAN devient négative : le même
+projet détruit de la valeur.</li>
+<li><strong>Lecture économique.</strong> La décision dépend du taux
+d’actualisation, c’est-à-dire du prix du temps. Les flux lointains
+pèsent peu : les 300 000 DA de la quatrième année ne valent que 204 904
+DA aujourd’hui.</li>
+<li><strong>Lecture informatique.</strong> Trois fonctions courtes,
+<code>van()</code>, <code>tri()</code> et la fonction sans nom, valent
+mieux qu’un long script : chacune fait une chose, se teste seule et se
+réutilise. La dichotomie programmée à la main montre ce que fait
+<code>uniroot()</code> ; dans un travail, on appelle
+<code>uniroot()</code>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>Une fonction qui s’appelle elle-même (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Certaines définitions se répètent elles-mêmes. La factorielle en est
+l’exemple le plus simple :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>!</mi><mo>=</mo><mi>n</mi><mo>×</mo><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>!</mi></mrow><annotation encoding="application/x-tex">n! = n \times (n-1)!</annotation></semantics></math>,
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>!</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0! = 1</annotation></semantics></math>.
+Pour connaître
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>!</mi></mrow><annotation encoding="application/x-tex">4!</annotation></semantics></math>,
+il faut
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>!</mi></mrow><annotation encoding="application/x-tex">3!</annotation></semantics></math>
+; pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>!</mi></mrow><annotation encoding="application/x-tex">3!</annotation></semantics></math>,
+il faut
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>!</mi></mrow><annotation encoding="application/x-tex">2!</annotation></semantics></math>
+; et ainsi de suite, jusqu’à une valeur connue.</p>
+</div>
+<div class="etape">
+<div class="encadre note" data-title="Définition — Fonction récursive">
+<p>Une fonction <strong>récursive</strong> est une fonction qui
+s’appelle elle-même. Elle a toujours deux parties : un <strong>cas de
+base</strong>, dont la réponse est connue sans nouvel appel, et un
+<strong>appel récursif</strong>, qui ramène le problème à un problème
+plus petit.</p>
+</div>
+</div>
+<div class="etape">
+<p><strong>À la main.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mi>!</mi><mo>=</mo><mn>4</mn><mo>×</mo><mn>3</mn><mi>!</mi><mo>=</mo><mn>4</mn><mo>×</mo><mn>3</mn><mo>×</mo><mn>2</mn><mi>!</mi><mo>=</mo><mn>4</mn><mo>×</mo><mn>3</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>1</mn><mi>!</mi><mo>=</mo><mn>4</mn><mo>×</mo><mn>3</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>1</mn><mo>×</mo><mn>0</mn><mi>!</mi><mo>=</mo><mn>24</mn></mrow><annotation encoding="application/x-tex">4! = 4 \times 3! = 4 \times 3 \times 2! = 4 \times 3 \times 2 \times 1! = 4 \times 3 \times 2 \times 1 \times 0! = 24</annotation></semantics></math>.
+La descente s’arrête à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>!</mi></mrow><annotation encoding="application/x-tex">0!</annotation></semantics></math>
+: c’est le cas de base.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>Une fonction qui s’appelle elle-même (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.30" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>factorielle <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="dv">1</span>)          <span class="co"># cas de base</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a>  n <span class="sc">*</span> <span class="fu">factorielle</span>(n <span class="sc">-</span> <span class="dv">1</span>)         <span class="co"># appel récursif, sur un problème plus petit</span></span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a><span class="fu">factorielle</span>(<span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.30">
+<pre><code>[1] 24</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.31" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">factorial</span>(<span class="dv">4</span>)                     <span class="co"># la fonction de R, pour contrôler</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.31">
+<pre><code>[1] 24</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>Une fonction qui s’appelle elle-même (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Sans cas de base, la fonction s’appellerait sans fin. R l’arrête de
+lui-même, par une erreur, quand les appels s’empilent trop. On capture
+ici le message avec <code>tryCatch()</code>, présenté au chapitre 14 ;
+son texte exact dépend de la machine.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.32" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>sans_fin <span class="ot">&lt;-</span> <span class="cf">function</span>(n) n <span class="sc">*</span> <span class="fu">sans_fin</span>(n <span class="sc">-</span> <span class="dv">1</span>)        <span class="co"># aucun cas de base</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">sans_fin</span>(<span class="dv">4</span>), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.32">
+<pre><code>[1] &quot;evaluation nested too deeply: infinite recursion / options(expressions=)?&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>La valeur actuelle nette, écrite par récurrence (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La VAN d’une suite de flux obéit à la même logique. La VAN
+d’aujourd’hui est le flux d’aujourd’hui, plus la VAN des flux suivants,
+ramenée d’un an :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">VAN</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>F</mi><mn>0</mn></msub><mo>,</mo><msub><mi>F</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>F</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>F</mi><mn>0</mn></msub><mo>+</mo><mfrac><mrow><mtext mathvariant="normal">VAN</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>F</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>F</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mn>1</mn><mo>+</mo><mi>i</mi></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\text{VAN}(F_0, F_1, \dots, F_n) = F_0 + \frac{\text{VAN}(F_1, \dots, F_n)}{1 + i}.
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, pour les flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1000</mn></mrow><annotation encoding="application/x-tex">-1000</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>600</mn><annotation encoding="application/x-tex">600</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>600</mn><annotation encoding="application/x-tex">600</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">i = 10\,\%</annotation></semantics></math>
+: la VAN du dernier flux seul vaut
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>600</mn><annotation encoding="application/x-tex">600</annotation></semantics></math>
+; celle des deux derniers,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>600</mn><mo>+</mo><mn>600</mn><mi>/</mi><mn>1</mn><mo>,</mo><mn>1</mn><mo>=</mo><mn>1145</mn><mo>,</mo><mn>45</mn></mrow><annotation encoding="application/x-tex">600 + 600/1{,}1 = 1145{,}45</annotation></semantics></math>
+; celle des trois,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1000</mn><mo>+</mo><mn>1145</mn><mo>,</mo><mn>45</mn><mi>/</mi><mn>1</mn><mo>,</mo><mn>1</mn><mo>=</mo><mn>41</mn><mo>,</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">-1000 + 1145{,}45/1{,}1 = 41{,}32</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>La valeur actuelle nette, écrite par récurrence (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.33" lang="R">
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>van_rec <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">length</span>(flux) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="dv">0</span>)                    <span class="co"># plus de flux : rien à ajouter</span></span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>  flux[<span class="dv">1</span>] <span class="sc">+</span> <span class="fu">van_rec</span>(flux[<span class="sc">-</span><span class="dv">1</span>], taux) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>flux <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000</span>, <span class="dv">600</span>, <span class="dv">600</span>)</span>
+<span id="cb61-6"><a href="#cb61-6" aria-hidden="true" tabindex="-1"></a><span class="fu">van_rec</span>(flux, <span class="fl">0.10</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.33">
+<pre><code>[1] 41.32231</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.34" lang="R">
+<div class="sourceCode" id="cb63"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(flux <span class="sc">/</span> <span class="fl">1.10</span><span class="sc">^</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">2</span>))                                <span class="co"># la formule directe</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.34">
+<pre><code>[1] 41.32231</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>La valeur actuelle nette, écrite par récurrence (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les deux écritures donnent le même nombre. La seconde, vectorisée,
+est plus courte et plus rapide : en R, on la préfère.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>Ce que coûte la récursivité (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La suite de Fibonacci,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>n</mi></msub><mo>=</mo><msub><mi>u</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>u</mi><mrow><mi>n</mi><mo>−</mo><mn>2</mn></mrow></msub></mrow><annotation encoding="application/x-tex">u_n = u_{n-1} + u_{n-2}</annotation></semantics></math>,
+se programme en deux lignes. Mais chaque appel en lance deux autres, qui
+en lancent chacun deux. La fonction <code>appels()</code> compte le
+nombre total d’appels nécessaires.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.35" lang="R">
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a>fib <span class="ot">&lt;-</span> <span class="cf">function</span>(n) <span class="cf">if</span> (n <span class="sc">&lt;=</span> <span class="dv">2</span>) <span class="dv">1</span> <span class="cf">else</span> <span class="fu">fib</span>(n <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">fib</span>(n <span class="sc">-</span> <span class="dv">2</span>)</span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>appels <span class="ot">&lt;-</span> <span class="cf">function</span>(n) <span class="cf">if</span> (n <span class="sc">&lt;=</span> <span class="dv">2</span>) <span class="dv">1</span> <span class="cf">else</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">appels</span>(n <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">appels</span>(n <span class="sc">-</span> <span class="dv">2</span>)</span>
+<span id="cb65-3"><a href="#cb65-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">25</span>), fib)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.35">
+<pre><code>[1]     5    55  6765 75025</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>Ce que coûte la récursivité (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.36" lang="R">
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">25</span>), appels)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.36">
+<pre><code>[1]      9    109  13529 150049</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le nombre d’appels grandit aussi vite que la suite elle-même. Une
+boucle obtient le même terme en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+tours.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction qui s’appelle elle-même">
+<h2>Ce que coûte la récursivité (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.37" lang="R">
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>fib_boucle <span class="ot">&lt;-</span> <span class="cf">function</span>(n) {</span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a>  u <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>)</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (n <span class="sc">&gt;</span> <span class="dv">2</span>) <span class="cf">for</span> (k <span class="cf">in</span> <span class="dv">3</span><span class="sc">:</span>n) u[k] <span class="ot">&lt;-</span> u[k <span class="sc">-</span> <span class="dv">1</span>] <span class="sc">+</span> u[k <span class="sc">-</span> <span class="dv">2</span>]</span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a>  u[n]</span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb69-6"><a href="#cb69-6" aria-hidden="true" tabindex="-1"></a><span class="fu">fib_boucle</span>(<span class="dv">25</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.37">
+<pre><code>[1] 75025</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="encadre tip" data-title="Quand employer la récursivité ?">
+<p>Quand le problème est lui-même défini par récurrence et que chaque
+appel n’en lance qu’un seul autre. Dans les autres cas, une boucle ou un
+calcul vectorisé est plus sûr.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>argument "n" is missing, with no default</code></td>
+<td>Argument obligatoire oublié à l’appel</td>
+<td>Le fournir, ou lui donner une valeur par défaut</td>
+</tr>
+<tr>
+<td><code>unused argument</code></td>
+<td>Argument en trop, ou nom mal orthographié</td>
+<td><code>args(f)</code> pour vérifier les noms</td>
+</tr>
+<tr>
+<td><code>could not find function "f"</code></td>
+<td>La définition n’a pas été exécutée</td>
+<td>Exécuter la définition, ou <code>source()</code> du fichier</td>
+</tr>
+<tr>
+<td><code>object 'r' not found</code> après l’appel</td>
+<td>Variable locale utilisée hors de la fonction</td>
+<td>Renvoyer la valeur et l’affecter</td>
+</tr>
+<tr>
+<td>La fonction n’affiche rien</td>
+<td>La dernière ligne est une affectation</td>
+<td>Terminer par l’expression à renvoyer</td>
+</tr>
+<tr>
+<td>L’objet passé en argument n’a pas changé</td>
+<td>La fonction travaille sur une copie</td>
+<td><code>x &lt;- f(x)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the condition has length &gt; 1</code></td>
+<td>Fonction écrite avec <code>if</code>, appelée sur un vecteur</td>
+<td><code>ifelse()</code>, <code>pmax()</code>, <code>pmin()</code></td>
+</tr>
+<tr>
+<td>Résultat différent d’un jour à l’autre</td>
+<td>La fonction lit une variable extérieure</td>
+<td>Passer cette valeur en argument</td>
+</tr>
+<tr>
+<td>La modification de la fonction n’a aucun effet</td>
+<td>L’ancienne définition est toujours en mémoire</td>
+<td>Réexécuter la définition</td>
+</tr>
+<tr>
+<td><code>f() values at end points not of opposite sign</code></td>
+<td><code>uniroot()</code> : pas de changement de signe dans
+l’intervalle</td>
+<td>Élargir ou déplacer l’intervalle</td>
+</tr>
+<tr>
+<td>Résultat <code>NaN</code> ou <code>Inf</code> sans message</td>
+<td>Argument invalide non contrôlé</td>
+<td><code>stop()</code> au début de la fonction</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>Une fonction écrit un calcul <strong>une fois</strong> et lui
+donne un nom :
+<code>nom &lt;- function(arguments) { corps }</code>.</p></li>
+<li><p>Elle renvoie la valeur de sa <strong>dernière
+expression</strong>.</p></li>
+<li><p>Les arguments se passent par position ou par nom ; ils peuvent
+avoir une <strong>valeur par défaut</strong>.</p></li>
+<li><p><code>stop()</code> refuse une entrée invalide ;
+<code>stopifnot()</code> vérifie des tests.</p></li>
+<li><p>Plusieurs résultats se renvoient dans une <strong>liste</strong>
+nommée.</p></li>
+<li><p>Les variables d’une fonction sont <strong>locales</strong> ; une
+fonction ne dépend que de ses arguments.</p></li>
+<li><p>Pour accepter un vecteur, le corps n’utilise que des opérations
+vectorisées.</p></li>
+<li><p>Une fonction se <strong>teste</strong>, se
+<strong>documente</strong> et se <strong>range</strong> dans
+<code>R/fonctions.R</code>.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>L’écriture</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.38" lang="R">
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ce que fait la fonction</span></span>
+<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Arguments : …</span></span>
+<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Renvoie   : …</span></span>
+<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a>nom <span class="ot">&lt;-</span> <span class="cf">function</span>(argument1, <span class="at">argument2 =</span> valeur_par_defaut) {</span>
+<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(argument1 <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">&quot;message clair&quot;</span>)    <span class="co"># contrôle des entrées</span></span>
+<span id="cb71-6"><a href="#cb71-6" aria-hidden="true" tabindex="-1"></a>  calcul_intermediaire <span class="ot">&lt;-</span> …                         <span class="co"># variable locale</span></span>
+<span id="cb71-7"><a href="#cb71-7" aria-hidden="true" tabindex="-1"></a>  resultat                                          <span class="co"># dernière expression : valeur renvoyée</span></span>
+<span id="cb71-8"><a href="#cb71-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les arguments</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Appel</th>
+<th>Lecture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>f(2000000, 0.06, 60)</code></td>
+<td>Par position</td>
+</tr>
+<tr>
+<td><code>f(n = 60, capital = 2000000)</code></td>
+<td>Par nom, ordre libre</td>
+</tr>
+<tr>
+<td><code>f(2000000, n = 84)</code></td>
+<td>Le premier par position, les autres par nom</td>
+</tr>
+<tr>
+<td><code>f(2000000)</code></td>
+<td>Les autres prennent leur valeur par défaut</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Ce qui entre, ce qui sort</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Une fonction renvoie <strong>la valeur de sa dernière
+expression</strong>.</li>
+<li>Plusieurs résultats : <code>list(a = …, b = …)</code>, ouverts
+ensuite avec <code>$</code>.</li>
+<li>Ses variables sont <strong>locales</strong> : elles disparaissent
+après l’appel.</li>
+<li>Elle travaille sur des <strong>copies</strong> : pour garder le
+résultat, <code>x &lt;- f(x)</code>.</li>
+<li>Elle ne dépend que de ses arguments.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Accepter un vecteur</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écrit avec</th>
+<th>Accepte un vecteur ?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Opérations arithmétiques, <code>pmax()</code>, <code>pmin()</code>,
+<code>ifelse()</code></td>
+<td>Oui</td>
+</tr>
+<tr>
+<td><code>if … else</code></td>
+<td>Non</td>
+</tr>
+<tr>
+<td><code>sum()</code>, <code>mean()</code> sur l’argument</td>
+<td>Renvoie une seule valeur</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Tester</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.39" lang="R">
+<div class="sourceCode" id="cb72"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(<span class="fu">f</span>(cas_connu), valeur_attendue)),   <span class="co"># une valeur calculée à la main</span></span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">f</span>(cas_limite) <span class="sc">==</span> valeur_evidente,                   <span class="co"># un cas limite</span></span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">f</span>(a) <span class="sc">&lt;</span> <span class="fu">f</span>(b)                                         <span class="co"># une propriété</span></span>
+<span id="cb72-5"><a href="#cb72-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les fonctions du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.40" lang="R">
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>  periodes <span class="ot">&lt;-</span> <span class="dv">0</span><span class="sc">:</span>(<span class="fu">length</span>(flux) <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>periodes)</span>
+<span id="cb73-4"><a href="#cb73-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb73-5"><a href="#cb73-5" aria-hidden="true" tabindex="-1"></a>tri <span class="ot">&lt;-</span> <span class="cf">function</span>(flux) {</span>
+<span id="cb73-6"><a href="#cb73-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">uniroot</span>(<span class="cf">function</span>(tx) <span class="fu">van</span>(flux, tx), <span class="at">interval =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>))<span class="sc">$</span>root</span>
+<span id="cb73-7"><a href="#cb73-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les messages à reconnaître</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>argument "n" is missing, with no default</code></td>
+<td>Argument obligatoire oublié</td>
+</tr>
+<tr>
+<td><code>unused argument</code></td>
+<td>Argument en trop ou mal nommé</td>
+</tr>
+<tr>
+<td><code>could not find function</code></td>
+<td>Définition non exécutée</td>
+</tr>
+<tr>
+<td><code>f() values at end points not of opposite sign</code></td>
+<td><code>uniroot()</code> : pas de zéro dans l’intervalle</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les réflexes</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Dès qu’un calcul est recopié, en faire une fonction.</li>
+<li>Une fonction fait une seule chose.</li>
+<li>Terminer par l’expression à renvoyer.</li>
+<li>Contrôler les entrées avec <code>stop()</code>.</li>
+<li>Écrire les tests en même temps que la fonction.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 11.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Reconnaître les éléments d’une
+fonction.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.41" lang="R">
+<div class="sourceCode" id="cb74"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a>aire <span class="ot">&lt;-</span> <span class="cf">function</span>(base, hauteur) {</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>  base <span class="sc">*</span> hauteur <span class="sc">/</span> <span class="dv">2</span></span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Donnez le nom, les arguments, le corps et la valeur renvoyée. Que
+renvoie <code>aire(hauteur = 4, 10)</code> ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 11.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Vérifier qu’une fonction ne modifie pas
+ses arguments.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.50" lang="R">
+<div class="sourceCode" id="cb75"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> x <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a>  x</span>
+<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb75-5"><a href="#cb75-5" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb75-6"><a href="#cb75-6" aria-hidden="true" tabindex="-1"></a><span class="fu">g</span>(a)</span>
+<span id="cb75-7"><a href="#cb75-7" aria-hidden="true" tabindex="-1"></a>a</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Qu’affichent les deux dernières lignes ? Comment faire pour que
+<code>a</code> vaille 6 ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 11.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Écrire une fonction qui accepte un
+vecteur.</p>
+</div>
+<div class="etape">
+<p>Écrivez <code>salaire(h, taux_h = 500, seuil = 40, maj = 1.5)</code>
+: les heures jusqu’au seuil sont payées au taux horaire, les suivantes
+sont majorées. La fonction doit accepter un vecteur d’heures. Testez sur
+46 heures, puis sur <code>c(35, 40, 46, 52)</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 11</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

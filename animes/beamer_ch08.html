@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data frames et premier fichier de données — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Data frames et premier fichier de données</h1><div class="sous">Chapitre 8 · Structures de données</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>expliquer ce qu’est un tableau de données (<em>data frame</em>) et
+le relier au tableau individus × variables de la statistique ;</li>
+<li>créer un tableau de données et en examiner la structure ;</li>
+<li>extraire une variable, des lignes, des colonnes ;</li>
+<li>filtrer des observations selon une condition et trier un tableau
+;</li>
+<li>ajouter, renommer et supprimer une variable ;</li>
+<li>lire un fichier CSV, contrôler ce qui a été lu, et écrire un fichier
+de résultats ;</li>
+<li>conduire une première analyse sur des données réelles.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Créer un tableau de données</li>
+<li>Examiner un tableau</li>
+<li>Extraire</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="6" type="1">
+<li>Filtrer des observations</li>
+<li>Trier</li>
+<li>Ajouter, renommer, supprimer une variable</li>
+<li>Lire un fichier de données</li>
+<li>Application économique : croissance nominale et croissance
+réelle</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les données d’une étude se présentent presque toujours ainsi : une
+<strong>ligne par individu</strong> (un pays, une entreprise, une année)
+et une <strong>colonne par variable</strong>. Les variables ne sont pas
+toutes du même type : un nom, un montant, une réponse oui/non.</p>
+</div>
+<div class="etape">
+<p>Une matrice ne convient pas, puisqu’elle n’admet qu’un type. Une
+liste admet tout, mais n’a pas de lignes. Le <strong>tableau de
+données</strong> réunit les deux : c’est une liste de vecteurs de même
+longueur, présentée comme un tableau.</p>
+</div>
+<div class="etape">
+<p>Ce chapitre est aussi celui du <strong>premier fichier réel</strong>
+: les données macroéconomiques de Longley, seize années de l’économie
+des États-Unis.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Tableau de données</strong> (<em>data frame</em>) : un
+tableau dont chaque colonne est un vecteur ; toutes les colonnes ont la
+même longueur, mais chacune a son propre type.</li>
+<li><strong>Observation</strong> : une ligne du tableau ; un individu
+statistique.</li>
+<li><strong>Variable</strong> : une colonne du tableau.</li>
+<li><strong>Fichier CSV</strong> : un fichier texte où chaque ligne est
+une observation et où les valeurs sont séparées par un caractère fixe,
+en général la virgule.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Statistique</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Individu</td>
+<td>Ligne</td>
+</tr>
+<tr>
+<td>Variable</td>
+<td>Colonne, c’est-à-dire un vecteur</td>
+</tr>
+<tr>
+<td>Taille de l’échantillon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math></td>
+<td><code>nrow()</code></td>
+</tr>
+<tr>
+<td>Nombre de variables
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
+<td><code>ncol()</code></td>
+</tr>
+<tr>
+<td>Tableau individus × variables</td>
+<td><em>data frame</em></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Créer un tableau de données">
+<h2>Créer un tableau de données</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On donne les colonnes, sous la forme <code>nom = vecteur</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>pays <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">nom        =</span> <span class="fu">c</span>(<span class="st">&quot;A&quot;</span>, <span class="st">&quot;B&quot;</span>, <span class="st">&quot;C&quot;</span>, <span class="st">&quot;D&quot;</span>),</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>                   <span class="at">pib        =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">120</span>, <span class="dv">450</span>, <span class="dv">210</span>),    <span class="co"># milliards</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                   <span class="at">population =</span> <span class="fu">c</span>(<span class="dv">40</span>, <span class="dv">12</span>, <span class="dv">90</span>, <span class="dv">35</span>),        <span class="co"># millions</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                   <span class="at">cotier     =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>pays</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.1">
+<pre><code>  nom pib population cotier
+1   A 300         40   TRUE
+2   B 120         12  FALSE
+3   C 450         90   TRUE
+4   D 210         35   TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Toutes les colonnes doivent avoir la même longueur ; sinon, R refuse
+avec <code>arguments imply differing number of rows</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Examiner un tableau">
+<h2>Examiner un tableau (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Avant tout calcul, on regarde ce que l’on a. Ces instructions sont un
+réflexe.</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>str(d)</code></td>
+<td>Dimensions, nom, type et premières valeurs de chaque variable</td>
+</tr>
+<tr>
+<td><code>dim(d)</code>, <code>nrow(d)</code>, <code>ncol(d)</code></td>
+<td>Dimensions</td>
+</tr>
+<tr>
+<td><code>names(d)</code></td>
+<td>Noms des variables</td>
+</tr>
+<tr>
+<td><code>head(d, n)</code>, <code>tail(d, n)</code></td>
+<td>Les <code>n</code> premières, les <code>n</code> dernières
+lignes</td>
+</tr>
+<tr>
+<td><code>summary(d)</code></td>
+<td>Résumé de chaque variable</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Examiner un tableau">
+<h2>Examiner un tableau (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(pays)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.2">
+<pre><code>&#39;data.frame&#39;:   4 obs. of  4 variables:
+ $ nom       : chr  &quot;A&quot; &quot;B&quot; &quot;C&quot; &quot;D&quot;
+ $ pib       : num  300 120 450 210
+ $ population: num  40 12 90 35
+ $ cotier    : logi  TRUE FALSE TRUE TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(pays)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.3">
+<pre><code>[1] 4 4</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Examiner un tableau">
+<h2>Examiner un tableau (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(pays)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.4">
+<pre><code>[1] &quot;nom&quot;        &quot;pib&quot;        &quot;population&quot; &quot;cotier&quot;    </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>str()</code> est la plus utile : elle donne en quelques lignes
+le nombre d’observations, le nombre de variables et, surtout, le
+<strong>type</strong> de chacune.</p>
+</div>
+</section>
+<section class="diapo" data-section="Extraire">
+<h2>Une variable (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>pays<span class="sc">$</span>pib                      <span class="co"># le vecteur de la variable pib</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.5">
+<pre><code>[1] 300 120 450 210</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(pays<span class="sc">$</span>pib)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.6">
+<pre><code>[1] 270</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Extraire">
+<h2>Une variable (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>pays[[<span class="st">&quot;pib&quot;</span>]]                 <span class="co"># écriture équivalente</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.7">
+<pre><code>[1] 300 120 450 210</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>pays$pib</code> est un vecteur ordinaire : tout ce qui a été vu
+aux chapitres 5 et 6 s’applique. C’est l’écriture la plus fréquente de
+ce cours.</p>
+</div>
+</section>
+<section class="diapo" data-section="Extraire">
+<h2>Des lignes et des colonnes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Comme pour une matrice : <code>d[lignes, colonnes]</code>, un indice
+vide signifiant « tout ».</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="dv">2</span>, ]                     <span class="co"># la deuxième observation</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.8">
+<pre><code>  nom pib population cotier
+2   B 120         12  FALSE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Extraire">
+<h2>Des lignes et des colonnes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>pays[, <span class="fu">c</span>(<span class="st">&quot;nom&quot;</span>, <span class="st">&quot;pib&quot;</span>)]       <span class="co"># deux variables</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.9">
+<pre><code>  nom pib
+1   A 300
+2   B 120
+3   C 450
+4   D 210</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="dv">2</span>, <span class="st">&quot;pib&quot;</span>]                <span class="co"># une case</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.10">
+<pre><code>[1] 120</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Extraire">
+<h2>Des lignes et des colonnes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>d$x</code>, <code>d[["x"]]</code>, <code>d[, "x"]</code></td>
+<td>Le <strong>vecteur</strong> de la variable</td>
+</tr>
+<tr>
+<td><code>d["x"]</code>, <code>d[, c("x", "y")]</code></td>
+<td>Un <strong>tableau</strong> réduit à ces variables</td>
+</tr>
+<tr>
+<td><code>d[i, ]</code></td>
+<td>Un tableau réduit à ces lignes</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Filtrer des observations">
+<h2>Filtrer des observations (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On place une condition à la place des lignes. <strong>La virgule est
+indispensable.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>pays[pays<span class="sc">$</span>pib <span class="sc">&gt;</span> <span class="dv">200</span>, ]                              <span class="co"># pays dont le PIB dépasse 200</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.11">
+<pre><code>  nom pib population cotier
+1   A 300         40   TRUE
+3   C 450         90   TRUE
+4   D 210         35   TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Filtrer des observations">
+<h2>Filtrer des observations (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>pays[pays<span class="sc">$</span>pib <span class="sc">&gt;</span> <span class="dv">200</span> <span class="sc">&amp;</span> pays<span class="sc">$</span>cotier, <span class="fu">c</span>(<span class="st">&quot;nom&quot;</span>, <span class="st">&quot;pib&quot;</span>)] <span class="co"># deux conditions, deux variables</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.12">
+<pre><code>  nom pib
+1   A 300
+3   C 450
+4   D 210</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La lecture se fait de l’intérieur vers l’extérieur :
+<code>pays$pib &gt; 200</code> est un vecteur logique, une réponse par
+ligne ; placé en position de lignes, il garde celles où la réponse est
+<code>TRUE</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Filtrer des observations">
+<h2>Filtrer des observations (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning" data-title="La virgule oubliée">
+<p><code>pays[pays$pib &gt; 200]</code>, sans virgule, ne provoque pas
+d’erreur : R interprète le filtre comme une sélection de
+<strong>colonnes</strong>. Le résultat est un tableau qui a l’air normal
+et qui est faux.</p>
+</div>
+</div>
+<div class="etape">
+<p>Le nom du tableau se répète à chaque condition, ce qui alourdit
+l’écriture. <code>subset(pays, pib &gt; 200)</code> est un raccourci de
+R de base ; le chapitre 20 présentera des outils plus commodes. On
+apprend d’abord la forme à crochets, parce qu’elle montre ce qui se
+passe.</p>
+</div>
+</section>
+<section class="diapo" data-section="Trier">
+<h2>Trier (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>order()</code> donne les positions des lignes dans l’ordre
+voulu ; on les place en position de lignes.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="fu">order</span>(pays<span class="sc">$</span>pib), ]                       <span class="co"># par PIB croissant</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.13">
+<pre><code>  nom pib population cotier
+2   B 120         12  FALSE
+4   D 210         35   TRUE
+1   A 300         40   TRUE
+3   C 450         90   TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Trier">
+<h2>Trier (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="fu">order</span>(pays<span class="sc">$</span>pib, <span class="at">decreasing =</span> <span class="cn">TRUE</span>), ]    <span class="co"># par PIB décroissant</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.14">
+<pre><code>  nom pib population cotier
+3   C 450         90   TRUE
+1   A 300         40   TRUE
+4   D 210         35   TRUE
+2   B 120         12  FALSE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Trier un tableau déplace des <strong>lignes entières</strong> : le
+nom, le PIB et la population d’un pays restent ensemble. C’est ce que
+<code>sort()</code>, appliqué à une seule variable, ne permet pas.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Ajouter, renommer, supprimer une variable">
+<h2>Ajouter, renommer, supprimer une variable (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>pays<span class="sc">$</span>pib_hab <span class="ot">&lt;-</span> pays<span class="sc">$</span>pib <span class="sc">/</span> pays<span class="sc">$</span>population    <span class="co"># nouvelle variable, calculée terme à terme</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>pays</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.15">
+<pre><code>  nom pib population cotier pib_hab
+1   A 300         40   TRUE     7.5
+2   B 120         12  FALSE    10.0
+3   C 450         90   TRUE     5.0
+4   D 210         35   TRUE     6.0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Ajouter, renommer, supprimer une variable">
+<h2>Ajouter, renommer, supprimer une variable (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(pays)[<span class="fu">names</span>(pays) <span class="sc">==</span> <span class="st">&quot;population&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;pop&quot;</span>   <span class="co"># renommer, en désignant par le nom</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>pays<span class="sc">$</span>cotier <span class="ot">&lt;-</span> <span class="cn">NULL</span>                                 <span class="co"># supprimer</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(pays)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.16">
+<pre><code>[1] &quot;nom&quot;     &quot;pib&quot;     &quot;pop&quot;     &quot;pib_hab&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La création d’une variable par calcul sur d’autres est l’opération la
+plus courante de l’analyse de données. Les milliards divisés par des
+millions donnent ici des milliers d’unités monétaires par habitant :</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Le fichier</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le fichier <code>data/longley.csv</code> contient sept variables
+macroéconomiques des États-Unis, de 1947 à 1962. Ces données sont celles
+de Longley <span class="citation"
+data-cites="longley1967">[@longley1967]</span>, livrées avec R ; leur
+description figure sur la page Jeux de données.</p>
+</div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>&quot;GNP.deflator&quot;,&quot;GNP&quot;,&quot;Unemployed&quot;,&quot;Armed.Forces&quot;,&quot;Population&quot;,&quot;Year&quot;,&quot;Employed&quot;
+83,234.289,235.6,159,107.608,1947,60.323
+88.5,259.426,232.5,145.6,108.632,1948,61.122</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La première ligne donne les noms des variables. Les valeurs sont
+séparées par des virgules, et le séparateur décimal est le point.</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>La lecture</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.17" lang="R">
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>longley <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/longley.csv&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Le chemin est <strong>relatif au dossier du projet</strong> : il faut
+avoir ouvert le projet par son fichier <code>.Rproj</code>.
+<code>read.csv()</code> renvoie un tableau de données, que l’on range
+sous un nom.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Argument de <code>read.csv()</code></th>
+<th>Rôle</th>
+<th>Valeur par défaut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file</code></td>
+<td>Chemin du fichier</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>header</code></td>
+<td>La première ligne contient-elle les noms ?</td>
+<td><code>TRUE</code></td>
+</tr>
+<tr>
+<td><code>sep</code></td>
+<td>Séparateur de colonnes</td>
+<td><code>","</code></td>
+</tr>
+<tr>
+<td><code>dec</code></td>
+<td>Séparateur décimal</td>
+<td><code>"."</code></td>
+</tr>
+<tr>
+<td><code>na.strings</code></td>
+<td>Textes à lire comme valeurs manquantes</td>
+<td><code>"NA"</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Le cas des fichiers au format français</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un tableur réglé en français exporte avec le
+<strong>point-virgule</strong> comme séparateur et la
+<strong>virgule</strong> comme décimale. Lu avec
+<code>read.csv()</code>, un tel fichier donne une seule colonne de
+texte. On utilise alors <code>read.csv2()</code>, dont les valeurs par
+défaut sont <code>sep = ";"</code> et <code>dec = ","</code>.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Le fichier contient</th>
+<th>Fonction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2023,12.5</code></td>
+<td><code>read.csv()</code></td>
+</tr>
+<tr>
+<td><code>2023;12,5</code></td>
+<td><code>read.csv2()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Avant de lire un fichier, on l’ouvre dans un éditeur de texte pour
+voir son séparateur.</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Le contrôle après lecture (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une lecture qui ne signale aucune erreur n’est pas pour autant une
+lecture correcte. On vérifie quatre choses.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(longley)                  <span class="co"># 1. les dimensions : 16 observations, 7 variables</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.18">
+<pre><code>[1] 16  7</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Le contrôle après lecture (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(longley)                  <span class="co"># 2. le type de chaque variable</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.19">
+<pre><code>&#39;data.frame&#39;:   16 obs. of  7 variables:
+ $ GNP.deflator: num  83 88.5 88.2 89.5 96.2 ...
+ $ GNP         : num  234 259 258 285 329 ...
+ $ Unemployed  : num  236 232 368 335 210 ...
+ $ Armed.Forces: num  159 146 162 165 310 ...
+ $ Population  : num  108 109 110 111 112 ...
+ $ Year        : int  1947 1948 1949 1950 1951 1952 1953 1954 1955 1956 ...
+ $ Employed    : num  60.3 61.1 60.2 61.2 63.2 ...</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Le contrôle après lecture (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(longley, <span class="dv">3</span>)              <span class="co"># 3. les premières lignes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.20">
+<pre><code>  GNP.deflator     GNP Unemployed Armed.Forces Population Year Employed
+1         83.0 234.289      235.6        159.0    107.608 1947   60.323
+2         88.5 259.426      232.5        145.6    108.632 1948   61.122
+3         88.2 258.054      368.2        161.6    109.773 1949   60.171</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Le contrôle après lecture (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(longley))       <span class="co"># 4. le nombre de valeurs manquantes par variable</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.21">
+<pre><code>GNP.deflator          GNP   Unemployed Armed.Forces   Population         Year 
+           0            0            0            0            0            0 
+    Employed 
+           0 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les sept variables sont numériques et aucune valeur ne manque. Si une
+variable de montants apparaissait en <code>chr</code>, ce serait le
+signe d’un problème de format, à traiter comme au chapitre 3.</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Le contrôle après lecture (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>is.na(longley)</code> renvoie un tableau de valeurs logiques ;
+<code>colSums()</code> compte les <code>TRUE</code> de chaque colonne.
+Dans RStudio, <code>View(longley)</code> ouvre de plus le tableau dans
+une grille, pour le parcourir.</p>
+</div>
+</section>
+<section class="diapo" data-section="Lire un fichier de données">
+<h2>Écrire un fichier</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(longley, <span class="st">&quot;sorties/longley_complete.csv&quot;</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><code>row.names = FALSE</code> évite d’écrire une colonne
+supplémentaire contenant les numéros de ligne. Les fichiers produits
+vont dans <code>sorties/</code> ; le dossier <code>data/</code> ne
+reçoit que les données d’origine, que l’on ne modifie jamais.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Application économique : croissance nominale et croissance
+réelle</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Le fichier donne le produit national brut
+en valeur (<code>GNP</code>) et son déflateur, un indice de prix de base
+100 en 1954 (<code>GNP.deflator</code>). On veut distinguer la
+croissance <strong>nominale</strong> de la croissance
+<strong>réelle</strong>, et repérer les années de recul.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Les formules</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le produit en volume, aux prix de 1954, s’obtient en divisant la
+valeur par l’indice de prix :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Y</mi><mi>t</mi><mtext mathvariant="normal">réel</mtext></msubsup><mo>=</mo><mfrac><msub><mi>Y</mi><mi>t</mi></msub><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>×</mo><mn>100</mn><mspace width="2.0em"></mspace><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>Y</mi><mi>t</mi></msub><mo>−</mo><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mo>×</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">
+Y_t^{\text{réel}} = \frac{Y_t}{P_t} \times 100
+\qquad
+g_t = \frac{Y_t - Y_{t-1}}{Y_{t-1}} \times 100
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>À la main, pour 1947 et 1948</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Produit réel :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>234</mn><mo>,</mo><mn>289</mn><mi>/</mi><mn>83</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>282</mn><mo>,</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">234{,}289 / 83 \times 100 = 282{,}3</annotation></semantics></math>
+en 1947 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>259</mn><mo>,</mo><mn>426</mn><mi>/</mi><mn>88</mn><mo>,</mo><mn>5</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>293</mn><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">259{,}426 / 88{,}5 \times 100 = 293{,}1</annotation></semantics></math>
+en 1948.</li>
+<li>Croissance nominale en 1948 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>259</mn><mo>,</mo><mn>426</mn><mo>−</mo><mn>234</mn><mo>,</mo><mn>289</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>234</mn><mo>,</mo><mn>289</mn><mo>=</mo><mn>10</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">(259{,}426 - 234{,}289)/234{,}289 = 10{,}7\,\%</annotation></semantics></math>.</li>
+<li>Croissance réelle en 1948 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>293</mn><mo>,</mo><mn>1</mn><mo>−</mo><mn>282</mn><mo>,</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>282</mn><mo>,</mo><mn>3</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>8</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">(293{,}1 - 282{,}3)/282{,}3 = 3{,}8\,\%</annotation></semantics></math>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Dans R (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un taux de croissance n’existe pas pour la première année. Pour
+garder une colonne de seize valeurs, on place un <code>NA</code> en
+tête.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Dans R (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.23" lang="R">
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>longley<span class="sc">$</span>gnp_reel <span class="ot">&lt;-</span> longley<span class="sc">$</span>GNP <span class="sc">/</span> longley<span class="sc">$</span>GNP.deflator <span class="sc">*</span> <span class="dv">100</span>   <span class="co"># aux prix de 1954</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>longley<span class="sc">$</span>croiss_nom  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">diff</span>(longley<span class="sc">$</span>GNP) <span class="sc">/</span> <span class="fu">head</span>(longley<span class="sc">$</span>GNP, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>longley<span class="sc">$</span>croiss_reel <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">diff</span>(longley<span class="sc">$</span>gnp_reel) <span class="sc">/</span> <span class="fu">head</span>(longley<span class="sc">$</span>gnp_reel, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a>longley<span class="sc">$</span>inflation   <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">diff</span>(longley<span class="sc">$</span>GNP.deflator) <span class="sc">/</span> <span class="fu">head</span>(longley<span class="sc">$</span>GNP.deflator, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">head</span>(longley[, <span class="fu">c</span>(<span class="st">&quot;Year&quot;</span>, <span class="st">&quot;GNP&quot;</span>, <span class="st">&quot;gnp_reel&quot;</span>, <span class="st">&quot;croiss_nom&quot;</span>, <span class="st">&quot;croiss_reel&quot;</span>)], <span class="dv">4</span>), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.23">
+<pre><code>  Year   GNP gnp_reel croiss_nom croiss_reel
+1 1947 234.3    282.3         NA          NA
+2 1948 259.4    293.1       10.7         3.8
+3 1949 258.1    292.6       -0.5        -0.2
+4 1950 284.6    318.0       10.3         8.7</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les valeurs de 1947 et de 1948 sont celles du calcul à la main.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Dans R (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Contrôle.</strong> En 1954, année de base, le déflateur vaut
+100 : le produit réel doit être égal au produit en valeur.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.24" lang="R">
+<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>longley[longley<span class="sc">$</span>Year <span class="sc">==</span> <span class="dv">1954</span>, <span class="fu">c</span>(<span class="st">&quot;Year&quot;</span>, <span class="st">&quot;GNP&quot;</span>, <span class="st">&quot;GNP.deflator&quot;</span>, <span class="st">&quot;gnp_reel&quot;</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.24">
+<pre><code>  Year     GNP GNP.deflator gnp_reel
+8 1954 363.112          100  363.112</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Les années de recul</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.25" lang="R">
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>recul <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(longley<span class="sc">$</span>croiss_reel) <span class="sc">&amp;</span> longley<span class="sc">$</span>croiss_reel <span class="sc">&lt;</span> <span class="dv">0</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>longley[recul, <span class="fu">c</span>(<span class="st">&quot;Year&quot;</span>, <span class="st">&quot;croiss_nom&quot;</span>, <span class="st">&quot;croiss_reel&quot;</span>, <span class="st">&quot;inflation&quot;</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.25">
+<pre><code>   Year croiss_nom croiss_reel  inflation
+3  1949 -0.5288599  -0.1905227 -0.3389831
+8  1954 -0.6220836  -1.6158627  1.0101010
+12 1958  0.4013379  -1.7734203  2.2140221</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le filtre écarte explicitement la valeur manquante de 1947, comme au
+chapitre 6.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Classement et résumé (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.26" lang="R">
+<div class="sourceCode" id="cb50"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>ordre <span class="ot">&lt;-</span> <span class="fu">order</span>(longley<span class="sc">$</span>croiss_reel, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(longley[ordre, <span class="fu">c</span>(<span class="st">&quot;Year&quot;</span>, <span class="st">&quot;croiss_reel&quot;</span>)], <span class="dv">3</span>)     <span class="co"># les trois meilleures années</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.26">
+<pre><code>  Year croiss_reel
+4 1950    8.684678
+9 1955    8.163853
+5 1951    7.541847</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.27" lang="R">
+<div class="sourceCode" id="cb52"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(longley<span class="sc">$</span>croiss_nom,  <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.27">
+<pre><code>[1] 6.01</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Classement et résumé (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.28" lang="R">
+<div class="sourceCode" id="cb54"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(longley<span class="sc">$</span>croiss_reel, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.28">
+<pre><code>[1] 3.58</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.29" lang="R">
+<div class="sourceCode" id="cb56"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(longley<span class="sc">$</span>inflation,   <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.29">
+<pre><code>[1] 2.33</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : croissance nominale et croissance réelle">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Lecture statistique.</strong> L’échantillon compte seize
+années, donc quinze taux de croissance. Sur ces quinze années, la
+croissance réelle est positive douze fois.</li>
+<li><strong>Lecture économique.</strong> En moyenne, le produit en
+valeur augmente de 6,0 % par an, mais le produit réel de 3,6 % seulement
+: l’écart, 2,3 points, est la hausse des prix. Trois années de recul
+réel apparaissent : 1949, 1954 et 1958. Le cas de 1958 est le plus
+instructif : le produit en valeur <strong>augmente</strong> de 0,4 %,
+alors que le produit réel <strong>recule</strong> de 1,8 %. La hausse
+des prix masque la baisse de l’activité. Une série en valeur ne permet
+pas, seule, de juger de la croissance.</li>
+<li><strong>Limites.</strong> L’aide de R ne précise pas les unités de
+toutes les variables ; on s’en tient donc ici à des taux et à des
+indices, qui n’en dépendent pas. Par ailleurs, ces variables évoluent
+presque toutes ensemble dans le temps : ce jeu de données est l’exemple
+classique de multicolinéarité, et sera repris au chapitre 27.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cannot open file '…': No such file or directory</code></td>
+<td>Chemin faux, ou projet non ouvert</td>
+<td>Ouvrir le <code>.Rproj</code> ; vérifier avec
+<code>list.files("data")</code></td>
+</tr>
+<tr>
+<td>Une seule colonne après lecture</td>
+<td>Séparateur <code>;</code> lu avec <code>read.csv()</code></td>
+<td><code>read.csv2()</code>, ou <code>sep = ";"</code> et
+<code>dec = ","</code></td>
+</tr>
+<tr>
+<td>Une variable numérique est de type <code>chr</code></td>
+<td>Virgule décimale, espace, ou texte dans la colonne</td>
+<td>Bon séparateur décimal ; sinon nettoyage, chapitre 19</td>
+</tr>
+<tr>
+<td><code>d[d$x &gt; 5]</code> renvoie des colonnes</td>
+<td>Virgule oubliée</td>
+<td><code>d[d$x &gt; 5, ]</code></td>
+</tr>
+<tr>
+<td><code>undefined columns selected</code></td>
+<td>Nom de colonne inexistant entre crochets</td>
+<td>Vérifier avec <code>names(d)</code></td>
+</tr>
+<tr>
+<td><code>d$Nom</code> renvoie <code>NULL</code></td>
+<td>Majuscule ou faute dans le nom</td>
+<td><code>names(d)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>arguments imply differing number of rows</code></td>
+<td>Colonnes de longueurs différentes</td>
+<td>Vérifier les longueurs</td>
+</tr>
+<tr>
+<td><code>replacement has 15 rows, data has 16</code></td>
+<td>Variable calculée plus courte que le tableau, par exemple un taux de
+croissance</td>
+<td>Ajouter <code>NA</code> en tête</td>
+</tr>
+<tr>
+<td>Des lignes entières de <code>NA</code> après un filtre</td>
+<td>Valeurs manquantes dans la variable du filtre</td>
+<td><code>!is.na(d$x) &amp; …</code></td>
+</tr>
+<tr>
+<td>Une colonne de numéros en trop dans le fichier écrit</td>
+<td>Numéros de ligne exportés</td>
+<td><code>row.names = FALSE</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>Un <strong>tableau de données</strong> a une ligne par
+observation et une colonne par variable ; chaque colonne est un
+vecteur.</p></li>
+<li><p>On l’examine d’abord : <code>str()</code>, <code>dim()</code>,
+<code>head()</code>, <code>summary()</code>.</p></li>
+<li><p><code>d$x</code> donne le vecteur d’une variable ;
+<code>d[lignes, colonnes]</code> extrait une partie du tableau.</p></li>
+<li><p><strong>Filtrer</strong> : <code>d[condition, ]</code>, avec la
+virgule. <strong>Trier</strong> : <code>d[order(d$x), ]</code>.</p></li>
+<li><p><strong>Créer une variable</strong> :
+<code>d$nouvelle &lt;- calcul</code>.</p></li>
+<li><p><code>read.csv()</code> pour le format anglo-saxon,
+<code>read.csv2()</code> pour le format français.</p></li>
+<li><p>Après toute lecture : dimensions, types, premières lignes,
+valeurs manquantes.</p></li>
+<li><p>Les données d’origine ne sont jamais modifiées ; les résultats
+vont dans <code>sorties/</code>.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Créer et examiner</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.30" lang="R">
+<div class="sourceCode" id="cb58"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">nom =</span> <span class="fu">c</span>(<span class="st">&quot;A&quot;</span>, <span class="st">&quot;B&quot;</span>), <span class="at">pib =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">120</span>))</span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(d)        <span class="co"># dimensions, types, premières valeurs</span></span>
+<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(d); <span class="fu">nrow</span>(d); <span class="fu">ncol</span>(d); <span class="fu">names</span>(d)</span>
+<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(d, <span class="dv">3</span>); <span class="fu">tail</span>(d, <span class="dv">3</span>); <span class="fu">summary</span>(d)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Extraire</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>d$pib</code></td>
+<td>Le vecteur de la variable</td>
+</tr>
+<tr>
+<td><code>d[2, ]</code></td>
+<td>La deuxième observation</td>
+</tr>
+<tr>
+<td><code>d[, c("nom", "pib")]</code></td>
+<td>Un tableau réduit à ces variables</td>
+</tr>
+<tr>
+<td><code>d[2, "pib"]</code></td>
+<td>Une case</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les quatre opérations</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Opération</th>
+<th>Écriture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filtrer</td>
+<td><code>d[d$pib &gt; 200, ]</code></td>
+</tr>
+<tr>
+<td>Filtrer avec deux conditions</td>
+<td><code>d[d$pib &gt; 200 &amp; d$cotier, ]</code></td>
+</tr>
+<tr>
+<td>Trier</td>
+<td><code>d[order(d$pib, decreasing = TRUE), ]</code></td>
+</tr>
+<tr>
+<td>Créer une variable</td>
+<td><code>d$pib_hab &lt;- d$pib / d$pop</code></td>
+</tr>
+<tr>
+<td>Renommer</td>
+<td><code>names(d)[names(d) == "pop"] &lt;- "population"</code></td>
+</tr>
+<tr>
+<td>Supprimer</td>
+<td><code>d$pop &lt;- NULL</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Lire et écrire</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Fichier</th>
+<th>Fonction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2023,12.5</code></td>
+<td><code>read.csv("data/f.csv")</code></td>
+</tr>
+<tr>
+<td><code>2023;12,5</code></td>
+<td><code>read.csv2("data/f.csv")</code></td>
+</tr>
+<tr>
+<td>Autre</td>
+<td><code>read.csv("data/f.csv", sep = ";", dec = ".")</code></td>
+</tr>
+<tr>
+<td>Écrire</td>
+<td><code>write.csv(d, "sorties/f.csv", row.names = FALSE)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Le contrôle après lecture</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.31" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(d)                <span class="co"># 1. dimensions</span></span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(d)                <span class="co"># 2. types</span></span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(d)               <span class="co"># 3. premières lignes</span></span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(d))     <span class="co"># 4. valeurs manquantes</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les formules du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.32" lang="R">
+<div class="sourceCode" id="cb60"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>reel   <span class="ot">&lt;-</span> d<span class="sc">$</span>valeur <span class="sc">/</span> d<span class="sc">$</span>indice_prix <span class="sc">*</span> <span class="dv">100</span>                      <span class="co"># volume, aux prix de l&#39;année de base</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>croiss <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">diff</span>(d<span class="sc">$</span>reel) <span class="sc">/</span> <span class="fu">head</span>(d<span class="sc">$</span>reel, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span>)        <span class="co"># taux de croissance, aligné sur les années</span></span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>d[<span class="sc">!</span><span class="fu">is.na</span>(d<span class="sc">$</span>croiss) <span class="sc">&amp;</span> d<span class="sc">$</span>croiss <span class="sc">&lt;</span> <span class="dv">0</span>, ]                            <span class="co"># années de recul</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les réflexes</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Ouvrir le fichier dans un éditeur de texte avant de le lire.</li>
+<li>Contrôler après chaque lecture.</li>
+<li>Une variable calculée a la longueur du tableau : <code>NA</code> en
+tête pour un taux de croissance.</li>
+<li>Ne jamais modifier <code>data/</code> ; écrire dans
+<code>sorties/</code>.</li>
+<li>Noter l’unité de chaque variable créée.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 8.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Lire la structure d’un tableau.</p>
+</div>
+<div class="etape">
+<p>Sans exécuter, donnez pour <code>pays</code> : le nombre
+d’observations
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
+le nombre de variables
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>,
+et le type de chaque variable tel que <code>str()</code> l’affiche.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 8.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Trier un tableau.</p>
+</div>
+<div class="etape">
+<p>Affichez les pays par PIB par habitant décroissant, avec leur nom et
+cet indicateur seulement.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 8.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Comparer une moyenne de ratios et un ratio
+de totaux.</p>
+</div>
+<div class="etape">
+<p>Cinq établissements (valeurs d’exemple) :</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>wilaya</th>
+<th>secteur</th>
+<th>ca</th>
+<th>effectif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alger</td>
+<td>services</td>
+<td>820</td>
+<td>410</td>
+</tr>
+<tr>
+<td>Oran</td>
+<td>industrie</td>
+<td>540</td>
+<td>300</td>
+</tr>
+<tr>
+<td>Béjaïa</td>
+<td>industrie</td>
+<td>310</td>
+<td>150</td>
+</tr>
+<tr>
+<td>Sétif</td>
+<td>agriculture</td>
+<td>190</td>
+<td>120</td>
+</tr>
+<tr>
+<td>Annaba</td>
+<td>industrie</td>
+<td>460</td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Créez le tableau, calculez le chiffre d’affaires par salarié, classez
+les établissements, puis comparez la moyenne de ce ratio au ratio des
+totaux.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 8</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

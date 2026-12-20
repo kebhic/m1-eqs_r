@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérification finale et dépannage — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:auto; max-width:100%; max-height:520px; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+
+.columns { display:flex; gap:26px; align-items:flex-start; } .column { min-width:0; }
+.mini ul, .reperes ul { list-style:none; padding-left:0; margin:0; } .mini { font-size:.8em; line-height:1.34; } .reperes { font-size:.9em; }
+.mini li, .reperes li { margin-bottom:7px; }
+.rond { display:inline-block; min-width:1.5em; height:1.5em; line-height:1.5em; border-radius:50%; background:#E8590C; color:#fff;
+        font-weight:700; font-size:.72em; text-align:center; vertical-align:.12em; margin-right:.25em; }
+.touche { display:inline-block; border:1px solid var(--discret); border-bottom-width:2.5px; border-radius:5px; padding:0 .42em;
+          font-size:.78em; line-height:1.5; vertical-align:.08em; }
+.titretableau { text-align:center; font-size:.78em; color:var(--discret); margin-bottom:4px; }
+.encadre.voir { border-color:var(--titre, #1D5FD0); } .encadre.voir::before { color:var(--titre, #1D5FD0); }
+.encadre.pdf { border-color:#B4235A; background:var(--fondregle); } .encadre.pdf::before { color:#B4235A; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">L’ENVIRONNEMENT R AVEC RSTUDIO</div><h1>Vérification finale et dépannage</h1><div class="sous">Chapitre 13 · Markdown et Quarto</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Liste de vérification">
+<h2>Liste de vérification (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Cochez chaque ligne. Si une case reste vide, revenez à l’étape
+indiquée.</p>
+</div>
+<div class="etape">
+<div class="titretableau">
+<p>Liste de vérification finale.</p>
+</div>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 84%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>Vérification</th>
+<th>Étape</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RStudio démarre et la console affiche
+<code>R version 4.6.x</code>.</td>
+<td>18</td>
+</tr>
+<tr>
+<td>Pas de <code>.RData</code> ; encodage UTF-8.</td>
+<td>23, 28</td>
+</tr>
+<tr>
+<td>Le projet <code>premier_projet</code> s’ouvre ; <code>getwd()</code>
+donne son dossier.</td>
+<td>32</td>
+</tr>
+<tr>
+<td><code>premier_script.R</code> lit <code>data/credit.csv</code> et
+trace le graphique.</td>
+<td>34–36</td>
+</tr>
+<tr>
+<td>Les packages du cours sont installés.</td>
+<td>39</td>
+</tr>
+<tr>
+<td><code>quarto check</code> trouve TinyTeX, avec un numéro de
+version.</td>
+<td>41, 42</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Liste de vérification">
+<h2>Liste de vérification (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="titretableau">
+<p>Liste de vérification finale. (suite)</p>
+</div>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 84%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>Vérification</th>
+<th>Étape</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>logit_credit.qmd</code> compile en PDF, avec tableau et
+graphique.</td>
+<td>46–49</td>
+</tr>
+<tr>
+<td>La présentation compile, en version claire et sombre.</td>
+<td>52–54</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Problèmes fréquents et solutions">
+<h2>Problèmes fréquents et solutions (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="titretableau">
+<p>Problèmes fréquents et solutions.</p>
+</div>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 35%" />
+<col style="width: 30%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou problème</th>
+<th>Cause probable</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>impossible d'ouvrir le fichier 'data/credit.csv'</code></td>
+<td>Projet non ouvert, ou fichier mal rangé</td>
+<td>Ouvrir le projet (étape 32) ; ranger le fichier dans
+<code>data/</code> (étape 33)</td>
+</tr>
+<tr>
+<td><code>aucun package nommé '…'</code> (<em>there is no package
+called</em>)</td>
+<td>Package non installé</td>
+<td><code>install.packages("…")</code> (étape 39)</td>
+</tr>
+<tr>
+<td><code>objet 'credit' introuvable</code> (<em>object not
+found</em>)</td>
+<td>Objet utilisé avant d’être créé</td>
+<td>Vérifier l’ordre des chunks et l’orthographe</td>
+</tr>
+<tr>
+<td><code>YAMLError</code>, <code>bad indentation</code></td>
+<td>Espace manquant ou mauvais décalage dans l’en-tête</td>
+<td>Les trois règles du YAML (chapitre 9)</td>
+</tr>
+<tr>
+<td><code>Duplicate chunk label</code></td>
+<td>Deux chunks portent le même nom</td>
+<td>Renommer l’un des deux</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Problèmes fréquents et solutions">
+<h2>Problèmes fréquents et solutions (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="titretableau">
+<p>Problèmes fréquents et solutions. (suite)</p>
+</div>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 35%" />
+<col style="width: 30%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou problème</th>
+<th>Cause probable</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>impossible de changer de répertoire de travail</code>
+(<em>cannot change working directory</em>)</td>
+<td>Le document cherche un dossier qui n’existe pas, par exemple
+<code>root.dir</code></td>
+<td>Vérifier le nom et l’emplacement du dossier</td>
+</tr>
+<tr>
+<td><code>No TeX installation was detected</code></td>
+<td>TinyTeX absent</td>
+<td><code>quarto install tinytex</code> dans le Terminal (étape 42)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Problèmes fréquents et solutions">
+<h2>Problèmes fréquents et solutions (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>knitr:
+  opts_chunk:
+    crop: null</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="encadre note"
+data-title="Remarque — Le message sur pdfcrop">
+<p>Pour un PDF, knitr essaie de rogner les marges blanches des figures
+avec l’outil <code>pdfcrop</code>, qui a besoin du langage Perl. Sous
+Windows, Perl est souvent absent. Il suffit de désactiver ce rognage, en
+ajoutant au bord gauche de l’en-tête :</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Vers un document long">
+<h2>Vers un document long (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Vous savez maintenant l’essentiel. Pour un document long, comme le
+rapport de votre projet cette année ou votre mémoire en Master 2, il
+reste quelques outils.</p>
+</div>
+<div class="etape">
+<p><strong>La bibliographie automatique.</strong> Un fichier de
+références <code>references.bib</code> (Google Scholar le fournit :
+<em>Citer</em>, puis <em>BibTeX</em>), une ligne
+<code>bibliography: references.bib</code> dans l’en-tête, et des
+citations dans le texte :</p>
+</div>
+<div class="etape">
+<p><strong>Un document en plusieurs chapitres.</strong> Quarto propose
+un projet de type <strong>Book</strong> : chaque chapitre est un fichier
+<code>.qmd</code>, et un fichier <code>_quarto.yml</code> donne leur
+ordre. Dans RStudio : <strong>File →New</strong> <strong>Project →New
+Directory →Quarto Book</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Vers un document long">
+<h2>Vers un document long (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>project:
+  type: book
+book:
+  title: &quot;Titre du document&quot;
+  author: &quot;Nom Prénom&quot;
+  chapters:
+    - index.qmd
+    - introduction.qmd
+    - revue_litterature.qmd
+    - methodologie.qmd
+    - resultats.qmd
+    - conclusion.qmd
+    - references.qmd
+bibliography: references.bib</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Vers un document long">
+<h2>Vers un document long (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Les réglages habituels.</strong> <code>echo: false</code>,
+<code>warning: false</code> et <code>message: false</code> sous
+<code>execute:</code> ; sous <code>pdf:</code>,
+<code>papersize: a4</code>, <code>fontsize: 12pt</code>,
+<code>linestretch: 1.5</code>, <code>toc: true</code>,
+<code>number-sections:</code> <code>true</code>, et
+<code>lof: true</code>, <code>lot: true</code> pour les listes des
+figures et des tableaux.</p>
+</div>
+<div class="etape">
+<div class="encadre tip"
+data-title="À retenir — Six conseils pour un document long">
+<ol type="1">
+<li><strong>Un document, un projet</strong>, avec des sous-dossiers
+<code>data/</code> et <code>figures/</code>.</li>
+<li><strong>Des chemins relatifs</strong> :
+<code>read.csv("data/inflation_algerie.csv")</code>, jamais
+<code>C:/Users/…</code>. Le document doit compiler sur l’ordinateur de
+votre enseignant.</li>
+<li><strong>Des noms de chunks clairs</strong> :
+<code>tbl-stat-desc</code>, <code>fig-evolution-pib</code>.</li>
+<li><strong>Aucun nombre tapé à la main</strong> : les nombres du texte
+viennent du code R en ligne.</li>
+<li><strong>Compilez souvent</strong>, et gardez des copies datées du
+dossier.</li>
+<li><strong>Le code en annexe</strong> : <code>echo: false</code> dans
+le corps du document ; le code, s’il est demandé, en annexe.</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Questions fréquentes">
+<h2>Questions fréquentes</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Faut-il désinstaller une ancienne version de R ?</strong>
+Non. Plusieurs versions cohabitent ; choisissez celle de RStudio à
+l’étape 23. Après un changement de version (4.5 vers 4.6, par exemple),
+réinstallez les packages : ils sont rangés par version.</p>
+</div>
+<div class="etape">
+<p><strong>RStudio ou Positron ?</strong> Positron, le nouvel IDE de
+Posit, est prometteur, mais nos cours, nos captures et nos TP utilisent
+RStudio. Restez sur RStudio pour cette année.</p>
+</div>
+<div class="etape">
+<p><strong>Puis-je écrire mon rapport en mode Visual ?</strong> Oui, une
+fois les règles comprises. Le mode Visual écrit le même fichier
+<code>.qmd</code>. Revenez au mode Source pour chercher une erreur.</p>
+</div>
+<div class="etape">
+<p><strong>Faut-il savoir LaTeX ?</strong> Non. Les formules suffisent
+(chapitre 8). Le reste de LaTeX travaille en coulisse.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">RStudio · chapitre 13</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      var tour = 0;
+      while (bas() > limite && imgs.length && tour < 9) {
+        imgs.forEach(function (im) { var w = parseFloat(im.style.width) || 100; im.style.width = (w * 0.93) + '%'; });
+        tour++;
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

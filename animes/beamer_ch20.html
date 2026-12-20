@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manipulation : R de base puis tidyverse — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Manipulation : R de base puis tidyverse</h1><div class="sous">Chapitre 20 · Données et statistique</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>filtrer des lignes, choisir des colonnes, trier, créer des variables
+;</li>
+<li>résumer une variable par groupe, selon un ou deux critères ;</li>
+<li>joindre deux tables par une clé, et contrôler le résultat de la
+jointure ;</li>
+<li>passer d’un tableau long à un tableau croisé ;</li>
+<li>écrire ces opérations en R de base, puis avec <code>dplyr</code> et
+<code>tidyr</code> ;</li>
+<li>construire une <strong>table d’analyse</strong> et vérifier qu’elle
+conserve les totaux.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Les six opérations, en R de base</li>
+<li>Du format long au tableau croisé</li>
+<li>Les mêmes opérations avec <code>dplyr</code></li>
+<li>Application économique : la table d’analyse des ventes</li>
+<li>Ordonner les modalités d’un facteur : <code>forcats</code></li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le fichier des commandes est propre. La direction pose trois
+questions :</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Quel est le chiffre d’affaires par wilaya ?</li>
+<li>Quelle part du chiffre d’affaires vient de chaque
+<strong>catégorie</strong> de produits ?</li>
+<li>Comment les ventes évoluent-elles de mois en mois dans chaque wilaya
+?</li>
+</ol>
+</div>
+<div class="etape">
+<p>La première se lit dans une table. La deuxième en demande
+<strong>deux</strong> : la catégorie n’est pas dans les commandes, mais
+dans le référentiel des produits. La troisième demande un tableau à deux
+entrées.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Table d’analyse</strong> : le tableau, issu des fichiers
+bruts, sur lequel portent les calculs.</li>
+<li><strong>Clé</strong> : la ou les variables qui identifient une
+ligne, et qui relient deux tables.</li>
+<li><strong>Jointure</strong> : la réunion de deux tables selon une clé
+commune.</li>
+<li><strong>Agrégation</strong> : le résumé d’une variable par
+groupe.</li>
+<li><strong>Format long</strong> : une ligne par observation.
+<strong>Format large</strong> : un tableau croisé.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/commandes_propres.csv&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>commandes<span class="sc">$</span>date <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(commandes<span class="sc">$</span>date)        <span class="co"># un CSV ne conserve pas le type Date</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>produits <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/produits.csv&quot;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(commandes)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.1">
+<pre><code>[1] 60  9</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>total_ca <span class="ot">&lt;-</span> <span class="fu">sum</span>(commandes<span class="sc">$</span>montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="co"># le total servira de contrôle</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>total_ca</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.2">
+<pre><code>[1] 524900</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le chiffre d’affaires total est de 524 900 DA. On le note :
+<strong>toute transformation doit le conserver</strong>, ou expliquer
+pourquoi elle ne le conserve pas.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Filtrer des lignes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>grosses <span class="ot">&lt;-</span> commandes[<span class="fu">which</span>(commandes<span class="sc">$</span>montant <span class="sc">&gt;</span> <span class="dv">30000</span>), ]</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>grosses[, <span class="fu">c</span>(<span class="st">&quot;id_commande&quot;</span>, <span class="st">&quot;wilaya&quot;</span>, <span class="st">&quot;montant&quot;</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.3">
+<pre><code>   id_commande      wilaya montant
+7         1007        Oran   37500
+12        1012       Alger   37500
+23        1023      Béjaïa   37500
+24        1024 Constantine   37500
+33        1033       Alger   37500
+34        1034 Constantine   37500</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Filtrer des lignes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">subset</span>(commandes, wilaya <span class="sc">==</span> <span class="st">&quot;Oran&quot;</span> <span class="sc">&amp;</span> montant <span class="sc">&gt;</span> <span class="dv">10000</span>,</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>       <span class="at">select =</span> <span class="fu">c</span>(id_commande, wilaya, montant))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.4">
+<pre><code>  id_commande wilaya montant
+7        1007   Oran   37500</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>subset()</code> écrit la même chose plus lisiblement : les noms
+de colonnes s’emploient sans <code>commandes$</code>, et les lignes où
+la condition vaut <code>NA</code> sont écartées.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Filtrer des lignes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning"
+data-title="Le piège des valeurs manquantes">
+<div class="entree" data-nom="Input 20.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(commandes[commandes<span class="sc">$</span>wilaya <span class="sc">==</span> <span class="st">&quot;Oran&quot;</span> <span class="sc">&amp;</span> commandes<span class="sc">$</span>montant <span class="sc">&gt;</span> <span class="dv">10000</span>, ])</span></code></pre></div>
+</div>
+<div class="sortie" data-nom="Output 20.5">
+<pre><code>[1] 2</code></pre>
+</div>
+<div class="entree" data-nom="Input 20.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(<span class="fu">subset</span>(commandes, wilaya <span class="sc">==</span> <span class="st">&quot;Oran&quot;</span> <span class="sc">&amp;</span> montant <span class="sc">&gt;</span> <span class="dv">10000</span>))</span></code></pre></div>
+</div>
+<div class="sortie" data-nom="Output 20.6">
+<pre><code>[1] 1</code></pre>
+</div>
+<p>Deux lignes d’un côté, une de l’autre. Une commande d’Oran a un
+montant inconnu : la condition y vaut <code>NA</code>, et les crochets
+renvoient alors une <strong>ligne entière de <code>NA</code></strong>.
+On emploie <code>which()</code> ou <code>subset()</code>.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Choisir des colonnes</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(commandes[, <span class="fu">c</span>(<span class="st">&quot;date&quot;</span>, <span class="st">&quot;wilaya&quot;</span>, <span class="st">&quot;montant&quot;</span>)], <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.7">
+<pre><code>        date      wilaya montant
+1 2026-02-04      Béjaïa    2250
+2 2026-06-07 Constantine    9600
+3 2026-06-04 Constantine     950</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(commandes[, <span class="sc">!</span>(<span class="fu">names</span>(commandes) <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;corrige&quot;</span>, <span class="st">&quot;mois&quot;</span>))])    <span class="co"># toutes sauf deux</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.8">
+<pre><code>[1] &quot;id_commande&quot;   &quot;date&quot;          &quot;wilaya&quot;        &quot;code_produit&quot; 
+[5] &quot;quantite&quot;      &quot;montant&quot;       &quot;mode_paiement&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Trier</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>order()</code> donne les positions des lignes dans l’ordre
+voulu.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>tri <span class="ot">&lt;-</span> commandes[<span class="fu">order</span>(commandes<span class="sc">$</span>wilaya, <span class="sc">-</span>commandes<span class="sc">$</span>montant), ]      <span class="co"># wilaya, puis montant décroissant</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(tri[, <span class="fu">c</span>(<span class="st">&quot;wilaya&quot;</span>, <span class="st">&quot;montant&quot;</span>)], <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.9">
+<pre><code>   wilaya montant
+12  Alger   37500
+33  Alger   37500
+6   Alger   25000
+50  Alger   25000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Créer des variables</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>commandes<span class="sc">$</span>prix_moyen <span class="ot">&lt;-</span> commandes<span class="sc">$</span>montant <span class="sc">/</span> commandes<span class="sc">$</span>quantite</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>commandes<span class="sc">$</span>grosse <span class="ot">&lt;-</span> commandes<span class="sc">$</span>montant <span class="sc">&gt;</span> <span class="dv">30000</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(commandes[, <span class="fu">c</span>(<span class="st">&quot;quantite&quot;</span>, <span class="st">&quot;montant&quot;</span>, <span class="st">&quot;prix_moyen&quot;</span>, <span class="st">&quot;grosse&quot;</span>)], <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.10">
+<pre><code>  quantite montant prix_moyen grosse
+1        9    2250        250  FALSE
+2        3    9600       3200  FALSE
+3        1     950        950  FALSE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Résumer par groupe (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(montant <span class="sc">~</span> wilaya, <span class="at">data =</span> commandes, <span class="at">FUN =</span> sum)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.11">
+<pre><code>       wilaya montant
+1       Alger  158805
+2      Béjaïa  132214
+3 Constantine  142969
+4        Oran   90912</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>C’est la réponse à la première question. <code>aggregate()</code>
+avec une formule écarte les lignes où le montant est manquant ; on
+vérifie que rien d’autre n’a été perdu.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Résumer par groupe (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>par_wilaya <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(montant <span class="sc">~</span> wilaya, <span class="at">data =</span> commandes, <span class="at">FUN =</span> sum)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(par_wilaya<span class="sc">$</span>montant) <span class="sc">==</span> total_ca</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.12">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Pour plusieurs statistiques à la fois, on donne une fonction qui
+renvoie un vecteur nommé.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Résumer par groupe (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>resume <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">commandes =</span> <span class="fu">length</span>(x), <span class="at">ca =</span> <span class="fu">sum</span>(x), <span class="at">panier_moyen =</span> <span class="fu">mean</span>(x))</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(montant <span class="sc">~</span> wilaya, <span class="at">data =</span> commandes, <span class="at">FUN =</span> resume)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.13">
+<pre><code>       wilaya montant.commandes montant.ca montant.panier_moyen
+1       Alger            15.000 158805.000            10587.000
+2      Béjaïa            13.000 132214.000            10170.308
+3 Constantine            17.000 142969.000             8409.941
+4        Oran            14.000  90912.000             6493.714</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Joindre deux tables (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La catégorie d’un produit est dans <code>produits</code>. Les deux
+tables partagent la colonne <code>code_produit</code> : c’est la
+<strong>clé</strong>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>table_complete <span class="ot">&lt;-</span> <span class="fu">merge</span>(commandes, produits, <span class="at">by =</span> <span class="st">&quot;code_produit&quot;</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(table_complete)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.14">
+<pre><code>[1] 59 14</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>59 lignes, et non 60.</strong> Une commande a disparu, sans
+message. Par défaut, <code>merge()</code> ne garde que les lignes dont
+la clé existe dans <strong>les deux</strong> tables.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Joindre deux tables (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setdiff</span>(commandes<span class="sc">$</span>code_produit, produits<span class="sc">$</span>code_produit)    <span class="co"># codes commandés absents du référentiel</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.15">
+<pre><code>[1] &quot;P09&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setdiff</span>(produits<span class="sc">$</span>code_produit, commandes<span class="sc">$</span>code_produit)    <span class="co"># produits jamais commandés</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.16">
+<pre><code>[1] &quot;P06&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le code <code>P09</code> figure dans une commande et pas dans le
+référentiel ; le produit <code>P06</code> n’a jamais été commandé. Il
+existe quatre jointures, selon ce que l’on garde.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Joindre deux tables (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Jointure</th>
+<th>Lignes gardées</th>
+<th><code>merge()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Interne</td>
+<td>Clé présente dans les deux tables</td>
+<td>par défaut</td>
+</tr>
+<tr>
+<td>À gauche</td>
+<td>Toutes celles de la première table</td>
+<td><code>all.x = TRUE</code></td>
+</tr>
+<tr>
+<td>À droite</td>
+<td>Toutes celles de la seconde</td>
+<td><code>all.y = TRUE</code></td>
+</tr>
+<tr>
+<td>Complète</td>
+<td>Toutes</td>
+<td><code>all = TRUE</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Pour analyser des commandes, on veut <strong>toutes les
+commandes</strong> : c’est une jointure à gauche.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>table_complete <span class="ot">&lt;-</span> <span class="fu">merge</span>(commandes, produits, <span class="at">by =</span> <span class="st">&quot;code_produit&quot;</span>, <span class="at">all.x =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(table_complete)                                      <span class="co"># 60 : aucune commande perdue</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.17">
+<pre><code>[1] 60</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Joindre deux tables (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">is.na</span>(table_complete<span class="sc">$</span>categorie))                      <span class="co"># 1 : la commande du produit inconnu</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.18">
+<pre><code>[1] 1</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(table_complete<span class="sc">$</span>montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">==</span> total_ca     <span class="co"># le total est conservé</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.19">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Joindre deux tables (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre important"
+data-title="Trois contrôles après une jointure">
+<ol type="1">
+<li><strong>Le nombre de lignes</strong> : celui que l’on attendait
+?</li>
+<li><strong>Les valeurs manquantes</strong> apparues dans les colonnes
+ajoutées : des clés sans correspondance.</li>
+<li><strong>Un total</strong> : inchangé ?</li>
+</ol>
+</div>
+</div>
+<div class="etape">
+<p>Le risque inverse existe : si la clé est <strong>répétée</strong>
+dans la table de droite, chaque ligne de gauche est dupliquée.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>referentiel_defectueux <span class="ot">&lt;-</span> <span class="fu">rbind</span>(produits, produits[<span class="dv">1</span>, ])  <span class="co"># le produit P01 figure deux fois</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(<span class="fu">merge</span>(commandes, referentiel_defectueux, <span class="at">by =</span> <span class="st">&quot;code_produit&quot;</span>, <span class="at">all.x =</span> <span class="cn">TRUE</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.20">
+<pre><code>[1] 71</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>Joindre deux tables (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">anyDuplicated</span>(produits<span class="sc">$</span>code_produit)                      <span class="co"># 0 : la clé du bon référentiel est unique</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.21">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les commandes du produit <code>P01</code> seraient comptées deux
+fois, et le chiffre d’affaires gonflé. Avant une jointure, on vérifie
+que la clé est unique dans la table de référence.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>La deuxième question : les parts par catégorie (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>par_categorie <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(montant <span class="sc">~</span> categorie, <span class="at">data =</span> table_complete, <span class="at">FUN =</span> sum)</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>par_categorie<span class="sc">$</span>part <span class="ot">&lt;-</span> <span class="fu">round</span>(par_categorie<span class="sc">$</span>montant <span class="sc">/</span> <span class="fu">sum</span>(par_categorie<span class="sc">$</span>montant) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>par_categorie</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.22">
+<pre><code>     categorie  montant part
+1 Alimentation 126397.5 24.2
+2    Artisanat 373000.0 71.5
+3      Hygiène  22000.0  4.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>total_ca <span class="sc">-</span> <span class="fu">sum</span>(par_categorie<span class="sc">$</span>montant)                     <span class="co"># ce que le tableau ne contient pas</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.23">
+<pre><code>[1] 3502.5</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les six opérations, en R de base">
+<h2>La deuxième question : les parts par catégorie (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le tableau ne totalise pas le chiffre d’affaires : il manque 3 502,50
+DA, le montant de la commande dont le produit est inconnu.
+<code>aggregate()</code> écarte les lignes dont le groupe est
+manquant.</p>
+</div>
+</section>
+<section class="diapo" data-section="Du format long au tableau croisé">
+<h2>Du format long au tableau croisé (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La troisième question croise deux critères. <code>aggregate()</code>
+répond en format <strong>long</strong> : une ligne par couple
+wilaya-mois.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>long <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(montant <span class="sc">~</span> wilaya <span class="sc">+</span> mois, <span class="at">data =</span> commandes, <span class="at">FUN =</span> sum)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(long, <span class="dv">5</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.24">
+<pre><code>       wilaya    mois montant
+1      Béjaïa 2026-01 62500.0
+2       Alger 2026-02 39000.0
+3      Béjaïa 2026-02  2250.0
+4 Constantine 2026-02 18706.5
+5        Oran 2026-02 40600.5</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Du format long au tableau croisé">
+<h2>Du format long au tableau croisé (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.25" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(long)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.25">
+<pre><code>[1] 21</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Pour lire une évolution, on préfère un tableau <strong>large</strong>
+: les wilayas en lignes, les mois en colonnes. <code>tapply()</code>
+avec deux critères le construit.</p>
+</div>
+</section>
+<section class="diapo" data-section="Du format long au tableau croisé">
+<h2>Du format long au tableau croisé (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.26" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>large <span class="ot">&lt;-</span> <span class="fu">tapply</span>(commandes<span class="sc">$</span>montant, <span class="fu">list</span>(commandes<span class="sc">$</span>wilaya, commandes<span class="sc">$</span>mois), sum, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(large)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.26">
+<pre><code>            2026-01 2026-02 2026-03 2026-04 2026-05 2026-06
+Alger            NA   39000   16502   26000   67703    9600
+Béjaïa        62500    2250   19806   12705   30750    4203
+Constantine      NA   18706   48257    4750   23206   10550
+Oran             NA   40600    3502    8804   28505    9500</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les <code>NA</code> signalent ici l’<strong>absence de
+commande</strong> : trois wilayas n’ont rien vendu en janvier. Ce ne
+sont pas des valeurs inconnues, mais des zéros.</p>
+</div>
+</section>
+<section class="diapo" data-section="Du format long au tableau croisé">
+<h2>Du format long au tableau croisé (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.27" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>large[<span class="fu">is.na</span>(large)] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(large, <span class="at">total =</span> <span class="fu">rowSums</span>(large)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.27">
+<pre><code>            2026-01 2026-02 2026-03 2026-04 2026-05 2026-06  total
+Alger             0   39000   16502   26000   67703    9600 158805
+Béjaïa        62500    2250   19806   12705   30750    4203 132214
+Constantine       0   18706   48257    4750   23206   10550 105469
+Oran              0   40600    3502    8804   28505    9500  90912</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.28" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>total_ca <span class="sc">-</span> <span class="fu">sum</span>(large)                                     <span class="co"># contrôle du total</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.28">
+<pre><code>[1] 37500</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Du format long au tableau croisé">
+<h2>Du format long au tableau croisé (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le contrôle échoue : il manque 37 500 DA, et la ligne de Constantine
+ne totalise pas le chiffre d’affaires trouvé plus haut pour cette
+wilaya.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.29" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>commandes[<span class="fu">is.na</span>(commandes<span class="sc">$</span>mois), <span class="fu">c</span>(<span class="st">&quot;id_commande&quot;</span>, <span class="st">&quot;date&quot;</span>, <span class="st">&quot;wilaya&quot;</span>, <span class="st">&quot;montant&quot;</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.29">
+<pre><code>   id_commande date      wilaya montant
+34        1034 &lt;NA&gt; Constantine   37500</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>C’est la commande dont la date était impossible (chapitre 19). Sans
+mois, elle n’entre dans aucune colonne, et aucun message ne l’a signalé.
+Le tableau mensuel porte donc sur les commandes <strong>datées</strong>
+: on l’écrit dans son titre, ou l’on ajoute une colonne « date inconnue
+».</p>
+</div>
+</section>
+<section class="diapo" data-section="Du format long au tableau croisé">
+<h2>Du format long au tableau croisé (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Format long</th>
+<th>Format large</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forme</td>
+<td>Une ligne par observation</td>
+<td>Un tableau croisé</td>
+</tr>
+<tr>
+<td>Sert à</td>
+<td>Calculer, modéliser, tracer</td>
+<td>Lire, présenter</td>
+</tr>
+<tr>
+<td>Produit par</td>
+<td><code>aggregate()</code></td>
+<td><code>tapply()</code> à deux critères, <code>xtabs()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>On calcule en long, on présente en large.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Les mêmes opérations avec <code>dplyr</code> (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le <em>tidyverse</em> est un ensemble de packages qui partagent une
+même écriture. <code>dplyr</code> contient les opérations de ce
+chapitre, chacune sous la forme d’un <strong>verbe</strong>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.30" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Les mêmes opérations avec <code>dplyr</code> (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Opération</th>
+<th>R de base</th>
+<th><code>dplyr</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filtrer</td>
+<td><code>d[which(cond), ]</code>, <code>subset()</code></td>
+<td><code>filter(d, cond)</code></td>
+</tr>
+<tr>
+<td>Choisir des colonnes</td>
+<td><code>d[, c("a", "b")]</code></td>
+<td><code>select(d, a, b)</code></td>
+</tr>
+<tr>
+<td>Trier</td>
+<td><code>d[order(d$a), ]</code></td>
+<td><code>arrange(d, a)</code>, <code>arrange(d, desc(a))</code></td>
+</tr>
+<tr>
+<td>Créer une variable</td>
+<td><code>d$c &lt;- d$a / d$b</code></td>
+<td><code>mutate(d, c = a / b)</code></td>
+</tr>
+<tr>
+<td>Résumer par groupe</td>
+<td><code>aggregate()</code>, <code>tapply()</code></td>
+<td><code>group_by(d, g)</code> puis <code>summarise()</code></td>
+</tr>
+<tr>
+<td>Joindre</td>
+<td><code>merge(x, y, by, all.x = TRUE)</code></td>
+<td><code>left_join(x, y, by)</code></td>
+</tr>
+<tr>
+<td>Compter</td>
+<td><code>table(d$g)</code></td>
+<td><code>count(d, g)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>L’opérateur <code>|&gt;</code></h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Chaque verbe prend un tableau et renvoie un tableau. On les enchaîne
+avec l’opérateur <code>|&gt;</code>, qui se lit « puis » :
+<code>x |&gt; f(y)</code> est une autre écriture de
+<code>f(x, y)</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.31" lang="R">
+<div class="sourceCode" id="cb60"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="sc">|&gt;</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(wilaya <span class="sc">==</span> <span class="st">&quot;Oran&quot;</span>, montant <span class="sc">&gt;</span> <span class="dv">10000</span>) <span class="sc">|&gt;</span></span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(id_commande, wilaya, montant)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.31">
+<pre><code>  id_commande wilaya montant
+1        1007   Oran   37500</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On lit de haut en bas : les commandes, <strong>puis</strong> on
+filtre, <strong>puis</strong> on choisit des colonnes.
+<code>filter()</code> écarte les lignes où la condition vaut
+<code>NA</code>, comme <code>subset()</code>. Beaucoup de scripts
+emploient <code>%&gt;%</code>, opérateur plus ancien du même usage.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Résumer par groupe (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.32" lang="R">
+<div class="sourceCode" id="cb62"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="sc">|&gt;</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(wilaya) <span class="sc">|&gt;</span></span>
+<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">commandes =</span> <span class="fu">n</span>(),</span>
+<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">ca =</span> <span class="fu">sum</span>(montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">panier_moyen =</span> <span class="fu">mean</span>(montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(ca))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.32">
+<pre><code># A tibble: 4 x 4
+  wilaya      commandes     ca panier_moyen
+  &lt;chr&gt;           &lt;int&gt;  &lt;dbl&gt;        &lt;dbl&gt;
+1 Alger              15 158805       10587 
+2 Constantine        17 142969        8410.
+3 Béjaïa             13 132214       10170.
+4 Oran               15  90912        6494.</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Résumer par groupe (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>n()</code> compte les lignes du groupe. Deux différences avec
+<code>aggregate()</code> : il faut écrire <code>na.rm = TRUE</code>
+soi-même, et les lignes au montant manquant <strong>restent
+comptées</strong> dans <code>n()</code>. Ni l’un ni l’autre n’a tort :
+il faut savoir ce que chacun fait.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Joindre (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.33" lang="R">
+<div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>table_dplyr <span class="ot">&lt;-</span> commandes <span class="sc">|&gt;</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(produits, <span class="at">by =</span> <span class="st">&quot;code_produit&quot;</span>)</span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(table_dplyr)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.33">
+<pre><code>[1] 60</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Joindre (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.34" lang="R">
+<div class="sourceCode" id="cb66"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>table_dplyr <span class="sc">|&gt;</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(categorie) <span class="sc">|&gt;</span></span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">ca =</span> <span class="fu">sum</span>(montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">part =</span> <span class="fu">round</span>(ca <span class="sc">/</span> <span class="fu">sum</span>(ca) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.34">
+<pre><code># A tibble: 4 x 3
+  categorie         ca  part
+  &lt;chr&gt;          &lt;dbl&gt; &lt;dbl&gt;
+1 Alimentation 126398.  24.1
+2 Artisanat    373000   71.1
+3 Hygiène       22000    4.2
+4 &lt;NA&gt;           3502.   0.7</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Joindre (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>left_join()</code> garde toutes les commandes. Et
+<code>group_by()</code> <strong>conserve</strong> le groupe dont la
+catégorie est manquante : la commande au produit inconnu apparaît sur
+une ligne <code>NA</code>, et les parts sont calculées sur le total.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Long et large avec <code>tidyr</code> (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.35" lang="R">
+<div class="sourceCode" id="cb68"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a>large_tidyr <span class="ot">&lt;-</span> commandes <span class="sc">|&gt;</span></span>
+<span id="cb68-4"><a href="#cb68-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(wilaya, mois) <span class="sc">|&gt;</span></span>
+<span id="cb68-5"><a href="#cb68-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">ca =</span> <span class="fu">sum</span>(montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb68-6"><a href="#cb68-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(mois)) <span class="sc">|&gt;</span></span>
+<span id="cb68-7"><a href="#cb68-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> mois, <span class="at">values_from =</span> ca, <span class="at">values_fill =</span> <span class="dv">0</span>, <span class="at">names_sort =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb68-8"><a href="#cb68-8" aria-hidden="true" tabindex="-1"></a>large_tidyr</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.35">
+<pre><code># A tibble: 4 x 7
+  wilaya      `2026-01` `2026-02` `2026-03` `2026-04` `2026-05` `2026-06`
+  &lt;chr&gt;           &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;
+1 Alger               0    39000     16502      26000    67703       9600
+2 Béjaïa          62500     2250     19806      12705    30750       4203
+3 Constantine         0    18706.    48257       4750    23206.     10550
+4 Oran                0    40600.     3502.      8804    28505       9500</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Long et large avec <code>tidyr</code> (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>pivot_wider()</code> passe du long au large ;
+<code>names_sort = TRUE</code> range les colonnes par ordre de nom, et
+<code>values_fill = 0</code> remplit les cellules sans observation.
+<code>pivot_longer()</code> fait l’inverse.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.36" lang="R">
+<div class="sourceCode" id="cb70"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>large_tidyr <span class="sc">|&gt;</span></span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="at">cols =</span> <span class="sc">-</span>wilaya, <span class="at">names_to =</span> <span class="st">&quot;mois&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;ca&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.36">
+<pre><code># A tibble: 4 x 3
+  wilaya mois       ca
+  &lt;chr&gt;  &lt;chr&gt;   &lt;dbl&gt;
+1 Alger  2026-01     0
+2 Alger  2026-02 39000
+3 Alger  2026-03 16502
+4 Alger  2026-04 26000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Vérifier que les deux écritures concordent</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.37" lang="R">
+<div class="sourceCode" id="cb72"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>base  <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(montant <span class="sc">~</span> wilaya, <span class="at">data =</span> commandes, <span class="at">FUN =</span> sum)</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>dplyr <span class="ot">&lt;-</span> commandes <span class="sc">|&gt;</span> <span class="fu">group_by</span>(wilaya) <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">montant =</span> <span class="fu">sum</span>(montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(base<span class="sc">$</span>montant, dplyr<span class="sc">$</span>montant)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.37">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes opérations avec dplyr">
+<h2>Laquelle choisir ?</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>R de base</th>
+<th><code>dplyr</code> et <code>tidyr</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Disponibilité</td>
+<td>Toujours</td>
+<td>Packages à installer</td>
+</tr>
+<tr>
+<td>Lisibilité d’une longue suite d’opérations</td>
+<td>Moyenne</td>
+<td>Bonne</td>
+</tr>
+<tr>
+<td>Stabilité dans le temps</td>
+<td>Très grande</td>
+<td>Bonne ; quelques changements entre versions</td>
+</tr>
+<tr>
+<td>Dans ce cours</td>
+<td><strong>Exigée</strong> : contrôle, examens</td>
+<td><strong>Recommandée</strong> pour le projet</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Il faut savoir <strong>lire</strong> les deux. Et quelle que soit
+l’écriture, les contrôles sont les mêmes : nombre de lignes, valeurs
+manquantes, totaux.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la table d’analyse des ventes">
+<h2>Application économique : la table d’analyse des ventes (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Produire, à partir des deux fichiers, le
+tableau qui répond aux trois questions de la direction, avec les
+contrôles qui garantissent sa justesse.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.38" lang="R">
+<div class="sourceCode" id="cb74"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Jointure à gauche : toutes les commandes, enrichies du référentiel</span></span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>ventes <span class="ot">&lt;-</span> <span class="fu">merge</span>(commandes, produits, <span class="at">by =</span> <span class="st">&quot;code_produit&quot;</span>, <span class="at">all.x =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>ventes<span class="sc">$</span>categorie[<span class="fu">is.na</span>(ventes<span class="sc">$</span>categorie)] <span class="ot">&lt;-</span> <span class="st">&quot;Non référencé&quot;</span>      <span class="co"># le cas est nommé, non caché</span></span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Contrôles</span></span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">lignes =</span> <span class="fu">nrow</span>(ventes), <span class="at">attendu =</span> <span class="fu">nrow</span>(commandes))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.38">
+<pre><code> lignes attendu 
+     60      60 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la table d’analyse des ventes">
+<h2>Application économique : la table d’analyse des ventes (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.39" lang="R">
+<div class="sourceCode" id="cb76"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(ventes<span class="sc">$</span>montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">==</span> total_ca</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.39">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la table d’analyse des ventes">
+<h2>Application économique : la table d’analyse des ventes (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.40" lang="R">
+<div class="sourceCode" id="cb78"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Chiffre d&#39;affaires, nombre de commandes et panier moyen par wilaya</span></span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>par_wilaya <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(montant <span class="sc">~</span> wilaya, <span class="at">data =</span> ventes,</span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>                        <span class="at">FUN =</span> <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">ca =</span> <span class="fu">sum</span>(x), <span class="at">n =</span> <span class="fu">length</span>(x), <span class="at">panier =</span> <span class="fu">mean</span>(x)))</span>
+<span id="cb78-4"><a href="#cb78-4" aria-hidden="true" tabindex="-1"></a>par_wilaya <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">wilaya =</span> par_wilaya<span class="sc">$</span>wilaya, <span class="fu">as.data.frame</span>(par_wilaya<span class="sc">$</span>montant))</span>
+<span id="cb78-5"><a href="#cb78-5" aria-hidden="true" tabindex="-1"></a>par_wilaya<span class="sc">$</span>part <span class="ot">&lt;-</span> <span class="fu">round</span>(par_wilaya<span class="sc">$</span>ca <span class="sc">/</span> <span class="fu">sum</span>(par_wilaya<span class="sc">$</span>ca) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span>
+<span id="cb78-6"><a href="#cb78-6" aria-hidden="true" tabindex="-1"></a>par_wilaya[<span class="fu">order</span>(<span class="sc">-</span>par_wilaya<span class="sc">$</span>ca), ]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.40">
+<pre><code>       wilaya     ca  n    panier part
+1       Alger 158805 15 10587.000 30.3
+3 Constantine 142969 17  8409.941 27.2
+2      Béjaïa 132214 13 10170.308 25.2
+4        Oran  90912 14  6493.714 17.3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la table d’analyse des ventes">
+<h2>Application économique : la table d’analyse des ventes (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.41" lang="R">
+<div class="sourceCode" id="cb80"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Chiffre d&#39;affaires par wilaya et par catégorie</span></span>
+<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a>croise <span class="ot">&lt;-</span> <span class="fu">tapply</span>(ventes<span class="sc">$</span>montant, <span class="fu">list</span>(ventes<span class="sc">$</span>wilaya, ventes<span class="sc">$</span>categorie), sum, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a>croise[<span class="fu">is.na</span>(croise)] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb80-4"><a href="#cb80-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(croise)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.41">
+<pre><code>            Alimentation Artisanat Hygiène Non référencé
+Alger              17455    134600    6750             0
+Béjaïa             36714     87500    8000             0
+Constantine        41819     97400    3750             0
+Oran               30410     53500    3500          3502</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la table d’analyse des ventes">
+<h2>Application économique : la table d’analyse des ventes (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.42" lang="R">
+<div class="sourceCode" id="cb82"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a>parts <span class="ot">&lt;-</span> <span class="fu">round</span>(<span class="fu">colSums</span>(croise) <span class="sc">/</span> <span class="fu">sum</span>(croise) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span>
+<span id="cb82-2"><a href="#cb82-2" aria-hidden="true" tabindex="-1"></a>parts</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.42">
+<pre><code> Alimentation     Artisanat       Hygiène Non référencé 
+         24.1          71.1           4.2           0.7 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.43" lang="R">
+<div class="sourceCode" id="cb84"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(croise) <span class="sc">==</span> total_ca                                   <span class="co"># le tableau croisé conserve le total</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.43">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la table d’analyse des ventes">
+<h2>Interprétation (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Par wilaya.</strong> Alger réalise le chiffre d’affaires le
+plus élevé, 158 805 DA, soit 30 % du total, devant Constantine et Béjaïa
+; Oran est en retrait, avec 90 912 DA pour presque autant de commandes
+qu’Alger. L’écart ne vient donc pas du nombre de commandes, mais du
+<strong>panier moyen</strong> : environ 6 500 DA à Oran, contre plus de
+10 000 à Alger et à Béjaïa.</li>
+<li><strong>Par catégorie.</strong> L’artisanat représente 71 % du
+chiffre d’affaires. Le tableau croisé explique l’écart précédent : Alger
+vend pour 134 600 DA d’artisanat, Oran pour 53 500. Quelques ventes de
+tapis, à 12 500 DA l’unité, pèsent plus que des dizaines de commandes
+alimentaires.</li>
+<li><strong>La limite.</strong> Soixante commandes sur six mois : chaque
+cellule du tableau croisé repose sur quelques ventes. Une conclusion sur
+« le marché oranais » serait imprudente. Le nombre d’observations fait
+partie du résultat.</li>
+<li><strong>Lecture informatique.</strong> Le total de 524 900 DA a été
+retrouvé à chaque étape. La commande au produit non référencé n’a été ni
+perdue ni cachée : elle a une ligne à son nom, et pèse 0,7 % du
+total.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la table d’analyse des ventes">
+<h2>Interprétation (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Ces données sont fictives : c’est la démarche qui compte, et non les
+chiffres.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Ordonner les modalités d’un facteur : forcats">
+<h2>Ordonner les modalités d’un facteur : <code>forcats</code>
+(1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Dans un tableau ou sur un graphique, les modalités d’un facteur
+apparaissent dans l’ordre de ses niveaux : par défaut, l’ordre
+alphabétique. Ce n’est presque jamais l’ordre utile. En R de base, on
+reconstruit le facteur en donnant les niveaux voulus.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.44" lang="R">
+<div class="sourceCode" id="cb86"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a>commandes <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/commandes_propres.csv&quot;</span>)</span>
+<span id="cb86-2"><a href="#cb86-2" aria-hidden="true" tabindex="-1"></a>effectifs <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">table</span>(commandes<span class="sc">$</span>wilaya), <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb86-3"><a href="#cb86-3" aria-hidden="true" tabindex="-1"></a>effectifs</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.44">
+<pre><code>
+Constantine       Alger        Oran      Béjaïa 
+         17          15          15          13 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Ordonner les modalités d’un facteur : forcats">
+<h2>Ordonner les modalités d’un facteur : <code>forcats</code>
+(2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.45" lang="R">
+<div class="sourceCode" id="cb88"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a>wilaya_f <span class="ot">&lt;-</span> <span class="fu">factor</span>(commandes<span class="sc">$</span>wilaya, <span class="at">levels =</span> <span class="fu">names</span>(effectifs))</span>
+<span id="cb88-2"><a href="#cb88-2" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(wilaya_f)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.45">
+<pre><code>[1] &quot;Constantine&quot; &quot;Alger&quot;       &quot;Oran&quot;        &quot;Béjaïa&quot;     </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le package <code>forcats</code>, du tidyverse, donne un nom à chacune
+de ces opérations.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.46" lang="R">
+<div class="sourceCode" id="cb90"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(forcats)</span>
+<span id="cb90-2"><a href="#cb90-2" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(<span class="fu">fct_infreq</span>(commandes<span class="sc">$</span>wilaya))                          <span class="co"># par effectif décroissant</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.46">
+<pre><code>[1] &quot;Constantine&quot; &quot;Alger&quot;       &quot;Oran&quot;        &quot;Béjaïa&quot;     </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Ordonner les modalités d’un facteur : forcats">
+<h2>Ordonner les modalités d’un facteur : <code>forcats</code>
+(3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.47" lang="R">
+<div class="sourceCode" id="cb92"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(<span class="fu">fct_reorder</span>(commandes<span class="sc">$</span>wilaya, commandes<span class="sc">$</span>montant, median))  <span class="co"># par montant médian</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.47">
+<pre><code>[1] &quot;Alger&quot;       &quot;Oran&quot;        &quot;Constantine&quot; &quot;Béjaïa&quot;     </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.48" lang="R">
+<div class="sourceCode" id="cb94"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a><span class="co"># les trois modalités les plus fréquentes, puis le reste</span></span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="fu">fct_lump_n</span>(commandes<span class="sc">$</span>wilaya, <span class="at">n =</span> <span class="dv">3</span>, <span class="at">other_level =</span> <span class="st">&quot;Autres&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 20.48">
+<pre><code>
+      Alger Constantine        Oran      Autres 
+         15          17          15          13 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Ordonner les modalités d’un facteur : forcats">
+<h2>Ordonner les modalités d’un facteur : <code>forcats</code>
+(4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Besoin</th>
+<th>R de base</th>
+<th><code>forcats</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordre des effectifs</td>
+<td><code>factor(x, levels = names(sort(table(x), decreasing = TRUE)))</code></td>
+<td><code>fct_infreq(x)</code></td>
+</tr>
+<tr>
+<td>Ordre d’une autre variable</td>
+<td><code>reorder(x, y, median)</code></td>
+<td><code>fct_reorder(x, y, median)</code></td>
+</tr>
+<tr>
+<td>Regrouper les modalités rares</td>
+<td>à écrire avec <code>ifelse()</code></td>
+<td><code>fct_lump_n(x, n)</code></td>
+</tr>
+<tr>
+<td>Renommer des modalités</td>
+<td><code>levels(x)[i] &lt;- "nouveau"</code></td>
+<td><code>fct_recode(x, nouveau = "ancien")</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Des lignes entières de <code>NA</code> après un filtre</td>
+<td>Condition qui vaut <code>NA</code></td>
+<td><code>which()</code>, <code>subset()</code>,
+<code>filter()</code></td>
+</tr>
+<tr>
+<td>Moins de lignes après une jointure</td>
+<td>Jointure interne, clés sans correspondance</td>
+<td><code>all.x = TRUE</code> ; <code>setdiff()</code> sur les clés</td>
+</tr>
+<tr>
+<td>Plus de lignes après une jointure</td>
+<td>Clé répétée dans la table de référence</td>
+<td><code>anyDuplicated()</code> sur la clé</td>
+</tr>
+<tr>
+<td>Colonnes <code>montant.x</code>, <code>montant.y</code></td>
+<td>Même nom de colonne dans les deux tables, hors clé</td>
+<td>Renommer, ou ne joindre que les colonnes utiles</td>
+</tr>
+<tr>
+<td>Jointure vide ou énorme</td>
+<td>Clé oubliée : <code>merge()</code> prend toutes les colonnes
+communes</td>
+<td>Toujours écrire <code>by =</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un total qui change sans raison</td>
+<td>Lignes à groupe manquant écartées par <code>aggregate()</code></td>
+<td>Comparer au total de départ ; nommer le groupe manquant</td>
+</tr>
+<tr>
+<td><code>NA</code> dans un résumé <code>dplyr</code></td>
+<td><code>na.rm = TRUE</code> oublié</td>
+<td>L’écrire dans <code>sum()</code>, <code>mean()</code></td>
+</tr>
+<tr>
+<td><code>could not find function "filter"</code>, ou résultat
+étrange</td>
+<td><code>dplyr</code> non chargé : <code>stats::filter()</code> est une
+autre fonction</td>
+<td><code>library(dplyr)</code></td>
+</tr>
+<tr>
+<td><code>object 'wilaya' not found</code></td>
+<td>Nom de colonne employé hors d’un verbe ou de
+<code>subset()</code></td>
+<td><code>d$wilaya</code> en R de base</td>
+</tr>
+<tr>
+<td>Un tri qui semble faux</td>
+<td>Colonne de texte : <code>"100"</code> avant <code>"20"</code></td>
+<td>Convertir en nombre avant de trier</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NA</code> pris pour des inconnues dans un tableau croisé</td>
+<td>Cellule sans observation</td>
+<td>Remplacer par 0 si c’est une absence</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>Six opérations : <strong>filtrer, choisir, trier, créer, résumer
+par groupe, joindre</strong>.</p></li>
+<li><p>En R de base : <code>subset()</code>, <code>order()</code>,
+<code>aggregate()</code>, <code>tapply()</code>,
+<code>merge()</code>.</p></li>
+<li><p>Avec <code>dplyr</code> : <code>filter()</code>,
+<code>select()</code>, <code>arrange()</code>, <code>mutate()</code>,
+<code>group_by()</code> et <code>summarise()</code>,
+<code>left_join()</code>, enchaînés par <code>|&gt;</code>.</p></li>
+<li><p>Une jointure se contrôle : <strong>nombre de lignes, valeurs
+manquantes, total</strong>.</p></li>
+<li><p>Pour ne perdre aucune ligne de la table principale : jointure
+<strong>à gauche</strong>.</p></li>
+<li><p>La clé doit être <strong>unique</strong> dans la table de
+référence.</p></li>
+<li><p>On calcule en format <strong>long</strong>, on présente en format
+<strong>large</strong>.</p></li>
+<li><p>Un total noté au départ est le meilleur garde-fou de toute la
+chaîne.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les six opérations</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Opération</th>
+<th>R de base</th>
+<th><code>dplyr</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filtrer</td>
+<td><code>subset(d, cond)</code>, <code>d[which(cond), ]</code></td>
+<td><code>filter(d, cond)</code></td>
+</tr>
+<tr>
+<td>Choisir des colonnes</td>
+<td><code>d[, c("a", "b")]</code></td>
+<td><code>select(d, a, b)</code></td>
+</tr>
+<tr>
+<td>Trier</td>
+<td><code>d[order(d$a, -d$b), ]</code></td>
+<td><code>arrange(d, a, desc(b))</code></td>
+</tr>
+<tr>
+<td>Créer une variable</td>
+<td><code>d$c &lt;- d$a / d$b</code></td>
+<td><code>mutate(d, c = a / b)</code></td>
+</tr>
+<tr>
+<td>Résumer par groupe</td>
+<td><code>aggregate(y ~ g, d, sum)</code>,
+<code>tapply(d$y, d$g, sum)</code></td>
+<td><code>group_by(d, g)</code> puis
+<code>summarise(s = sum(y, na.rm = TRUE))</code></td>
+</tr>
+<tr>
+<td>Joindre</td>
+<td><code>merge(x, y, by = "cle", all.x = TRUE)</code></td>
+<td><code>left_join(x, y, by = "cle")</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Jointures</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Jointure</th>
+<th>Garde</th>
+<th><code>merge()</code></th>
+<th><code>dplyr</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Interne</td>
+<td>Clés communes</td>
+<td>par défaut</td>
+<td><code>inner_join()</code></td>
+</tr>
+<tr>
+<td>À gauche</td>
+<td>Toute la première table</td>
+<td><code>all.x = TRUE</code></td>
+<td><code>left_join()</code></td>
+</tr>
+<tr>
+<td>À droite</td>
+<td>Toute la seconde</td>
+<td><code>all.y = TRUE</code></td>
+<td><code>right_join()</code></td>
+</tr>
+<tr>
+<td>Complète</td>
+<td>Tout</td>
+<td><code>all = TRUE</code></td>
+<td><code>full_join()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Long et large</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.49" lang="R">
+<div class="sourceCode" id="cb96"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(y <span class="sc">~</span> g1 <span class="sc">+</span> g2, <span class="at">data =</span> d, <span class="at">FUN =</span> sum)             <span class="co"># long : une ligne par couple</span></span>
+<span id="cb96-2"><a href="#cb96-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(d<span class="sc">$</span>y, <span class="fu">list</span>(d<span class="sc">$</span>g1, d<span class="sc">$</span>g2), sum, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)        <span class="co"># large : tableau croisé</span></span>
+<span id="cb96-3"><a href="#cb96-3" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(d<span class="sc">$</span>g1, d<span class="sc">$</span>g2, <span class="at">useNA =</span> <span class="st">&quot;ifany&quot;</span>); <span class="fu">addmargins</span>(...)     <span class="co"># effectifs croisés, totaux</span></span>
+<span id="cb96-4"><a href="#cb96-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb96-5"><a href="#cb96-5" aria-hidden="true" tabindex="-1"></a>tidyr<span class="sc">::</span><span class="fu">pivot_wider</span>(d, <span class="at">names_from =</span> g2, <span class="at">values_from =</span> y, <span class="at">values_fill =</span> <span class="dv">0</span>)</span>
+<span id="cb96-6"><a href="#cb96-6" aria-hidden="true" tabindex="-1"></a>tidyr<span class="sc">::</span><span class="fu">pivot_longer</span>(d, <span class="at">cols =</span> <span class="sc">-</span>g1, <span class="at">names_to =</span> <span class="st">&quot;g2&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;y&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les pièges</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Une condition qui vaut <code>NA</code> donne une <strong>ligne de
+<code>NA</code></strong> avec les crochets : <code>which()</code>,
+<code>subset()</code>.</li>
+<li><code>aggregate()</code> avec formule <strong>écarte</strong> les
+lignes où la variable ou le groupe manque.</li>
+<li><code>summarise()</code> exige <code>na.rm = TRUE</code> ;
+<code>n()</code> compte toutes les lignes du groupe.</li>
+<li>Une ligne sans date ou sans catégorie <strong>disparaît</strong>
+d’un tableau croisé.</li>
+<li>Une clé répétée dans le référentiel <strong>multiplie</strong> les
+lignes et gonfle les totaux.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Le garde-fou</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 20.50" lang="R">
+<div class="sourceCode" id="cb97"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="fu">sum</span>(d<span class="sc">$</span>montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)     <span class="co"># noté au départ</span></span>
+<span id="cb97-2"><a href="#cb97-2" aria-hidden="true" tabindex="-1"></a><span class="co"># ... transformations ...</span></span>
+<span id="cb97-3"><a href="#cb97-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(resultat<span class="sc">$</span>montant, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">==</span> total</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 20.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Filtrer selon deux conditions.</p>
+</div>
+<div class="etape">
+<p>Combien de commandes d’Alger ont été payées par carte
+(<code>CB</code>) ? Affichez leur identifiant et leur montant.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 20.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Comparer jointure interne et jointure à
+gauche.</p>
+</div>
+<div class="etape">
+<p>Joignez les commandes aux produits des deux façons. Combien de lignes
+? Quelle commande disparaît de la jointure interne, et pourquoi ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 20.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Un classement des produits, avec leur
+libellé, sans en oublier.</p>
+</div>
+<div class="etape">
+<p>Donnez pour <strong>chaque produit du référentiel</strong> son
+libellé, le nombre de commandes et le chiffre d’affaires, par ordre
+décroissant. Les produits jamais commandés doivent apparaître avec
+zéro.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 20</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

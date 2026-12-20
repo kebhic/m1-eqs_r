@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objets, variables et types — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Objets, variables et types</h1><div class="sous">Chapitre 3 · Premiers pas</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, l’étudiant sait :</p>
+</div>
+<div class="etape">
+<ul>
+<li>expliquer ce qu’est un objet et ce que fait une affectation ;</li>
+<li>choisir un nom de variable valide et lisible ;</li>
+<li>reconnaître les quatre types de base : nombre, entier, texte, valeur
+logique ;</li>
+<li>interroger le type d’un objet avec <code>typeof()</code>,
+<code>class()</code> et <code>str()</code> ;</li>
+<li>expliquer ce que représentent <code>NA</code>, <code>NULL</code>,
+<code>NaN</code> et <code>Inf</code> ;</li>
+<li>convertir un objet d’un type à un autre, et prévoir les conversions
+que R fait seul ;</li>
+<li>diagnostiquer un nombre lu comme du texte.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>La question de départ</li>
+<li>Définitions</li>
+<li>Créer un objet : l’affectation</li>
+<li>Nommer un objet</li>
+<li>Les quatre types de base</li>
+<li>Interroger un objet</li>
+<li>Les valeurs spéciales</li>
+<li>Convertir un type</li>
+<li>Application économique : la fiche d’une entreprise</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question de départ">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un prix a été saisi dans un fichier. On veut lui ajouter 600 DA.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;12500&quot;</span> <span class="sc">+</span> <span class="dv">600</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 3.1">
+<pre><code>Error in `&quot;12500&quot; + 600`:
+! non-numeric argument to binary operator</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>R refuse. Pour un lecteur humain, <code>"12500"</code> et
+<code>12500</code> désignent le même prix. Pour R, le premier est un
+<strong>texte</strong> de cinq caractères, le second est un
+<strong>nombre</strong>. On n’additionne pas un texte et un nombre, pas
+plus qu’on n’additionne « douze mille » et 600 sur une calculatrice.</p>
+</div>
+<div class="etape">
+<p>Toute valeur manipulée par R a un <strong>type</strong>, et le type
+décide des opérations permises. Ce chapitre apprend à le
+reconnaître.</p>
+</div>
+</section>
+<section class="diapo" data-section="Définitions">
+<h2>Définitions</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note" data-title="Définitions">
+<ul>
+<li><strong>Objet</strong> : tout ce que R garde en mémoire : un nombre,
+un texte, un tableau, une fonction, un modèle estimé.</li>
+<li><strong>Nom</strong> : l’étiquette par laquelle on désigne un
+objet.</li>
+<li><strong>Affectation</strong> : l’instruction qui attache un nom à un
+objet. Elle s’écrit <code>&lt;-</code>.</li>
+<li><strong>Type</strong> : la nature de la valeur contenue dans un
+objet. Il détermine comment elle est gardée en mémoire et ce que l’on
+peut en faire.</li>
+<li><strong>Coercition</strong> : la conversion d’un type vers un autre,
+demandée par l’utilisateur ou faite par R.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Créer un objet : l’affectation">
+<h2>Créer un objet : l’affectation (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>prix <span class="ot">&lt;-</span> <span class="dv">12500</span>          <span class="co"># crée l&#39;objet, et attache le nom prix à la valeur 12500</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>prix                   <span class="co"># affiche la valeur</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.2">
+<pre><code>[1] 12500</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>prix <span class="sc">+</span> <span class="dv">600</span>             <span class="co"># utilise la valeur ; prix n&#39;est pas modifié</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.3">
+<pre><code>[1] 13100</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Créer un objet : l’affectation">
+<h2>Créer un objet : l’affectation (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>prix</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.4">
+<pre><code>[1] 12500</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>prix <span class="ot">&lt;-</span> prix <span class="sc">+</span> <span class="dv">600</span>     <span class="co"># nouvelle affectation : la valeur est remplacée</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>prix</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.5">
+<pre><code>[1] 13100</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Trois observations.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer un objet : l’affectation">
+<h2>Créer un objet : l’affectation (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Une affectation n’affiche rien.</strong> Elle range. Pour
+voir, on écrit le nom.</li>
+<li><strong>Utiliser un objet ne le modifie pas.</strong>
+<code>prix + 600</code> calcule 13 100 et l’affiche, mais
+<code>prix</code> vaut toujours 12 500 tant qu’on ne range pas le
+résultat.</li>
+<li><strong>Affecter un nom existant remplace l’ancienne
+valeur</strong>, sans avertissement.</li>
+</ul>
+</div>
+<div class="etape">
+<p>R accepte deux autres écritures de l’affectation : <code>x = 5</code>
+et <code>5 -&gt; x</code>. Ce cours n’utilise que <code>&lt;-</code>,
+comme la quasi-totalité du code R publié. Le signe <code>=</code> est
+réservé aux arguments des fonctions, comme dans
+<code>round(x, digits = 2)</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer un objet : l’affectation">
+<h2>Copier n’est pas lier</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> a                 <span class="co"># b reçoit la valeur de a, c&#39;est-à-dire 10</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">20</span>                <span class="co"># a change</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>b                      <span class="co"># b n&#39;a pas changé</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.6">
+<pre><code>[1] 10</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>b &lt;- a</code> range dans <code>b</code> la
+<strong>valeur</strong> que <code>a</code> avait à cet instant. R ne
+retient aucun lien entre les deux noms. C’est la différence avec un
+tableur, où une cellule qui contient <code>=A1</code> suit les
+changements de <code>A1</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Nommer un objet">
+<h2>Ce que R impose</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Valide</th>
+<th>Invalide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lettres, chiffres, point et tiret bas uniquement</td>
+<td><code>taux_2024</code>, <code>taux.reel</code></td>
+<td><code>taux-2024</code>, <code>taux réel</code></td>
+</tr>
+<tr>
+<td>Commence par une lettre</td>
+<td><code>pib2024</code></td>
+<td><code>2024pib</code></td>
+</tr>
+<tr>
+<td>Majuscules et minuscules sont distinguées</td>
+<td><code>PIB</code> et <code>pib</code> sont deux objets</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Pas un mot réservé du langage</td>
+<td><code>si</code>, <code>vrai</code></td>
+<td><code>if</code>, <code>TRUE</code>, <code>NA</code>,
+<code>for</code>, <code>function</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><code>taux-2024</code> n’est pas un nom : R y lit la soustraction
+<code>taux</code> moins 2024.</p>
+</div>
+</section>
+<section class="diapo" data-section="Nommer un objet">
+<h2>Ce que ce cours demande</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Des noms <strong>en minuscules, avec des tirets bas</strong> :
+<code>taux_inflation</code>, <code>pib_par_habitant</code>.</li>
+<li>Des noms <strong>qui disent le contenu</strong> :
+<code>revenu_mensuel</code> plutôt que <code>r</code> ou
+<code>x1</code>.</li>
+<li><strong>Sans accent</strong> : <code>effectif</code> plutôt que
+<code>employés</code>. Les accents fonctionnent sur un ordinateur et
+posent problème sur un autre.</li>
+<li><strong>Jamais le nom d’une fonction courante.</strong> R laisse
+écrire <code>mean &lt;- 5</code> ou <code>c &lt;- 3</code>, et le
+lecteur ne sait plus de quoi l’on parle.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Les quatre types de base (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Type</th>
+<th>Nom dans R</th>
+<th>Exemple</th>
+<th>Usage en économie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nombre réel</td>
+<td><code>double</code></td>
+<td><code>12500</code>, <code>0.05</code>, <code>2.5e6</code></td>
+<td>Prix, taux, PIB, coefficients</td>
+</tr>
+<tr>
+<td>Nombre entier</td>
+<td><code>integer</code></td>
+<td><code>32L</code>, <code>1:10</code></td>
+<td>Effectifs, années, rangs</td>
+</tr>
+<tr>
+<td>Texte</td>
+<td><code>character</code></td>
+<td><code>"Alger"</code>, <code>"2024-03"</code></td>
+<td>Noms, codes, libellés</td>
+</tr>
+<tr>
+<td>Valeur logique</td>
+<td><code>logical</code></td>
+<td><code>TRUE</code>, <code>FALSE</code></td>
+<td>Réponses oui/non, conditions</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">12500</span>)          <span class="co"># un nombre écrit sans précaution est un double</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.7">
+<pre><code>[1] &quot;double&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Les quatre types de base (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">32</span><span class="dt">L</span>)            <span class="co"># le suffixe L demande un entier</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.8">
+<pre><code>[1] &quot;integer&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="st">&quot;Alger&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.9">
+<pre><code>[1] &quot;character&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Les quatre types de base (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.10">
+<pre><code>[1] &quot;logical&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Nombres : <code>double</code> et <code>integer</code> (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En R, <strong>un nombre est un <code>double</code> par
+défaut</strong>, même s’il est écrit sans virgule. Le type
+<code>integer</code> s’obtient par le suffixe <code>L</code> ou par
+l’opérateur <code>:</code>, qui construit une suite d’entiers.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">5</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.11">
+<pre><code>[1] &quot;double&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">5</span><span class="dt">L</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.12">
+<pre><code>[1] &quot;integer&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Nombres : <code>double</code> et <code>integer</code> (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.13">
+<pre><code>[1] &quot;integer&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is.numeric</span>(<span class="dv">5</span>)          <span class="co"># double et integer sont tous deux « numériques »</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.14">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Nombres : <code>double</code> et <code>integer</code> (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is.numeric</span>(<span class="dv">5</span><span class="dt">L</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.15">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="dv">5</span> <span class="sc">==</span> <span class="dv">5</span><span class="dt">L</span>                <span class="co"># ils sont égaux en valeur</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.16">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Dans la pratique, la distinction importe peu pour le calcul : R
+convertit l’entier en réel dès que c’est nécessaire. Elle compte pour
+comprendre un message ou une sortie de <code>str()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Texte : <code>character</code> (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un texte s’écrit <strong>entre guillemets</strong>. Les guillemets
+font la différence entre un texte et un nom d’objet.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>ville <span class="ot">&lt;-</span> <span class="st">&quot;Alger&quot;</span>       <span class="co"># avec guillemets : le texte Alger</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nchar</span>(ville)           <span class="co"># nombre de caractères</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.17">
+<pre><code>[1] 5</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">toupper</span>(ville)         <span class="co"># en majuscules</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.18">
+<pre><code>[1] &quot;ALGER&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Texte : <code>character</code> (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">paste</span>(<span class="st">&quot;Wilaya d&#39;&quot;</span>, ville, <span class="at">sep =</span> <span class="st">&quot;&quot;</span>)   <span class="co"># coller des textes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.19">
+<pre><code>[1] &quot;Wilaya d&#39;Alger&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">paste</span>(<span class="st">&quot;Chiffre d&#39;affaires :&quot;</span>, <span class="dv">4800000</span>, <span class="st">&quot;DA&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.20">
+<pre><code>[1] &quot;Chiffre d&#39;affaires : 4800000 DA&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>paste()</code> colle ses arguments en les séparant par une
+espace ; l’argument <code>sep</code> change le séparateur. Les nombres y
+sont convertis en texte.</p>
+</div>
+<div class="etape">
+<p>Sans guillemets, R cherche un objet de ce nom :</p>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Texte : <code>character</code> (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>ville <span class="ot">&lt;-</span> Alger</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 3.21">
+<pre><code>Error:
+! object &#39;Alger&#39; not found</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Un chiffre entre guillemets est un texte. Les comparaisons le
+montrent :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="dv">10</span> <span class="sc">&lt;</span> <span class="dv">9</span>                 <span class="co"># comparaison de nombres</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.22">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Texte : <code>character</code> (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;10&quot;</span> <span class="sc">&lt;</span> <span class="st">&quot;9&quot;</span>             <span class="co"># comparaison de textes : ordre alphabétique, &quot;1&quot; vient avant &quot;9&quot;</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.23">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Valeurs logiques : <code>logical</code> (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Il n’en existe que deux : <code>TRUE</code> et <code>FALSE</code>, en
+majuscules, sans guillemets. Elles sont le plus souvent le résultat
+d’une comparaison.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>taux <span class="ot">&lt;-</span> <span class="fl">0.048</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>taux <span class="sc">&gt;</span> <span class="fl">0.03</span>            <span class="co"># la question « taux est-il supérieur à 3 % ? »</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.24">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Valeurs logiques : <code>logical</code> (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.25" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>exportatrice <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(exportatrice)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.25">
+<pre><code>[1] &quot;logical&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Dans un calcul, <code>TRUE</code> vaut 1 et <code>FALSE</code> vaut
+0. Cette propriété est très utilisée en statistique : la somme de
+valeurs logiques <strong>compte</strong> les cas vrais, leur moyenne
+donne une <strong>proportion</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Valeurs logiques : <code>logical</code> (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.26" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>reponses <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>)   <span class="co"># c() réunit des valeurs ; voir le chapitre 5</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(reponses)          <span class="co"># nombre de TRUE</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.26">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.27" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(reponses)         <span class="co"># proportion de TRUE</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.27">
+<pre><code>[1] 0.75</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les quatre types de base">
+<h2>Valeurs logiques : <code>logical</code> (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning" data-title="T et F">
+<p>R accepte <code>T</code> et <code>F</code> comme abréviations. Ne les
+utilisez pas : ce sont de simples objets, que n’importe qui peut
+redéfinir, alors que <code>TRUE</code> et <code>FALSE</code> sont des
+mots réservés.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Interroger un objet">
+<h2>Interroger un objet (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Ce qu’elle renvoie</th>
+<th>Exemple sur <code>32L</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>typeof(x)</code></td>
+<td>Le type de stockage</td>
+<td><code>"integer"</code></td>
+</tr>
+<tr>
+<td><code>class(x)</code></td>
+<td>La classe, c’est-à-dire la façon dont R traite l’objet</td>
+<td><code>"integer"</code></td>
+</tr>
+<tr>
+<td><code>str(x)</code></td>
+<td>Un résumé compact : type et contenu</td>
+<td><code>int 32</code></td>
+</tr>
+<tr>
+<td><code>is.numeric(x)</code>, <code>is.character(x)</code>,
+<code>is.logical(x)</code></td>
+<td><code>TRUE</code> ou <code>FALSE</code></td>
+<td><code>TRUE</code>, <code>FALSE</code>, <code>FALSE</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.28" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(<span class="dv">12500</span>)           <span class="co"># pour un double, la classe s&#39;appelle &quot;numeric&quot;</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.28">
+<pre><code>[1] &quot;numeric&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Interroger un objet">
+<h2>Interroger un objet (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.29" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(<span class="dv">12500</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.29">
+<pre><code> num 12500</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.30" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(<span class="st">&quot;Alger&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.30">
+<pre><code> chr &quot;Alger&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Interroger un objet">
+<h2>Interroger un objet (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.31" lang="R">
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(<span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.31">
+<pre><code> logi TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Pour les objets simples de ce chapitre, <code>typeof()</code> et
+<code>class()</code> disent presque la même chose. Leur différence
+deviendra importante avec les tableaux de données et les modèles
+(chapitres 8 et 13). Le réflexe à prendre dès maintenant :</p>
+</div>
+</section>
+<section class="diapo" data-section="Les valeurs spéciales">
+<h2>Les valeurs spéciales (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Valeur</th>
+<th>Signification</th>
+<th>Exemple d’apparition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NA</code></td>
+<td>Valeur <strong>manquante</strong> : elle existe mais on ne la
+connaît pas</td>
+<td>Un revenu non déclaré dans une enquête</td>
+</tr>
+<tr>
+<td><code>NULL</code></td>
+<td><strong>Absence</strong> d’objet : il n’y a rien</td>
+<td>Un résultat vide</td>
+</tr>
+<tr>
+<td><code>NaN</code></td>
+<td>Résultat <strong>indéfini</strong> d’un calcul</td>
+<td><code>0 / 0</code></td>
+</tr>
+<tr>
+<td><code>Inf</code>, <code>-Inf</code></td>
+<td>Infini</td>
+<td><code>5 / 0</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><code>NA</code> est la plus importante pour un statisticien. Sa règle
+de calcul est logique : une opération sur une valeur inconnue donne un
+résultat inconnu.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les valeurs spéciales">
+<h2>Les valeurs spéciales (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.32" lang="R">
+<div class="sourceCode" id="cb63"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>dette <span class="ot">&lt;-</span> <span class="cn">NA</span>            <span class="co"># la dette de l&#39;entreprise n&#39;est pas connue</span></span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>dette <span class="sc">+</span> <span class="dv">1000</span>           <span class="co"># inconnu + 1000 = inconnu</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.32">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.33" lang="R">
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a>dette <span class="sc">&gt;</span> <span class="dv">5000</span>           <span class="co"># on ne peut pas répondre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.33">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les valeurs spéciales">
+<h2>Les valeurs spéciales (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.34" lang="R">
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is.na</span>(dette)           <span class="co"># la seule question à laquelle on peut répondre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.34">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On ne teste jamais une valeur manquante avec <code>== NA</code> : le
+résultat est lui-même <code>NA</code>. On utilise
+<code>is.na()</code>.</p>
+</div>
+<div class="etape">
+<p><code>NA</code> et <code>NULL</code> ne sont pas la même chose :
+<code>NA</code> occupe une place, <code>NULL</code> n’en occupe pas.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.35" lang="R">
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(<span class="cn">NA</span>)             <span class="co"># une valeur, inconnue</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.35">
+<pre><code>[1] 1</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les valeurs spéciales">
+<h2>Les valeurs spéciales (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.36" lang="R">
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(<span class="cn">NULL</span>)           <span class="co"># aucune valeur</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.36">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Convertir un type">
+<h2>Conversion demandée (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les fonctions <code>as.numeric()</code>, <code>as.integer()</code>,
+<code>as.character()</code> et <code>as.logical()</code> convertissent
+une valeur.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.37" lang="R">
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.numeric</span>(<span class="st">&quot;12500&quot;</span>) <span class="sc">+</span> <span class="dv">600</span>     <span class="co"># le texte devient un nombre : l&#39;addition est possible</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.37">
+<pre><code>[1] 13100</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.38" lang="R">
+<div class="sourceCode" id="cb75"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.character</span>(<span class="dv">12500</span>)           <span class="co"># le nombre devient un texte</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.38">
+<pre><code>[1] &quot;12500&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Convertir un type">
+<h2>Conversion demandée (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.39" lang="R">
+<div class="sourceCode" id="cb77"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.integer</span>(<span class="fl">3.9</span>)               <span class="co"># la partie décimale est supprimée, sans arrondi</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.39">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.40" lang="R">
+<div class="sourceCode" id="cb79"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.numeric</span>(<span class="cn">TRUE</span>)              <span class="co"># TRUE vaut 1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.40">
+<pre><code>[1] 1</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Quand la conversion est impossible, R renvoie <code>NA</code> et
+<strong>avertit</strong> :</p>
+</div>
+</section>
+<section class="diapo" data-section="Convertir un type">
+<h2>Conversion demandée (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.41" lang="R">
+<div class="sourceCode" id="cb81"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.numeric</span>(<span class="st">&quot;12 500&quot;</span>)          <span class="co"># l&#39;espace empêche la lecture</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.41">
+<pre><code>Warning: NAs introduced by coercion</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.41">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Convertir un type">
+<h2>Conversion demandée (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.42" lang="R">
+<div class="sourceCode" id="cb84"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.numeric</span>(<span class="st">&quot;12,5&quot;</span>)            <span class="co"># la virgule aussi</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.42">
+<pre><code>Warning: NAs introduced by coercion</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.42">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Un avertissement (<em>warning</em>) n’est pas une erreur : le
+programme continue. C’est précisément ce qui le rend dangereux. Le
+message <code>NAs introduced by coercion</code> signifie toujours la
+même chose : <strong>des valeurs ont été perdues</strong>. Il faut le
+lire et en chercher la cause.</p>
+</div>
+</section>
+<section class="diapo" data-section="Convertir un type">
+<h2>Conversion faite par R (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Quand on réunit des valeurs de types différents, R les ramène toutes
+au type le plus général, selon l’ordre suivant :</p>
+</div>
+<div class="etape">
+<p><code>logical</code> → <code>integer</code> → <code>double</code> →
+<code>character</code></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.43" lang="R">
+<div class="sourceCode" id="cb87"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb87-1"><a href="#cb87-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="dv">1</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>)             <span class="co"># les logiques deviennent des nombres</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.43">
+<pre><code>[1] 1 1 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Convertir un type">
+<h2>Conversion faite par R (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.44" lang="R">
+<div class="sourceCode" id="cb89"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb89-1"><a href="#cb89-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="dv">1</span>, <span class="st">&quot;a&quot;</span>, <span class="cn">TRUE</span>)               <span class="co"># tout devient du texte</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.44">
+<pre><code>[1] &quot;1&quot;    &quot;a&quot;    &quot;TRUE&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.45" lang="R">
+<div class="sourceCode" id="cb91"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb91-1"><a href="#cb91-1" aria-hidden="true" tabindex="-1"></a><span class="cn">TRUE</span> <span class="sc">+</span> <span class="cn">TRUE</span>                   <span class="co"># 1 + 1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.45">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>R ne signale pas ces conversions. La seconde ligne explique un
+accident très courant : <strong>une seule valeur textuelle dans une
+colonne de nombres transforme toute la colonne en texte</strong>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Application économique : la fiche d’une entreprise (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> On décrit une entreprise par cinq
+informations (valeurs d’exemple) et l’on veut calculer son chiffre
+d’affaires par salarié.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.46" lang="R">
+<div class="sourceCode" id="cb93"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" aria-hidden="true" tabindex="-1"></a>nom          <span class="ot">&lt;-</span> <span class="st">&quot;Société Alpha&quot;</span>     <span class="co"># character</span></span>
+<span id="cb93-2"><a href="#cb93-2" aria-hidden="true" tabindex="-1"></a>ca           <span class="ot">&lt;-</span> <span class="dv">4800000</span>             <span class="co"># double  : chiffre d&#39;affaires annuel, en DA</span></span>
+<span id="cb93-3"><a href="#cb93-3" aria-hidden="true" tabindex="-1"></a>effectif     <span class="ot">&lt;-</span> <span class="dv">32</span><span class="dt">L</span>                 <span class="co"># integer : nombre de salariés</span></span>
+<span id="cb93-4"><a href="#cb93-4" aria-hidden="true" tabindex="-1"></a>exportatrice <span class="ot">&lt;-</span> <span class="cn">TRUE</span>                <span class="co"># logical</span></span>
+<span id="cb93-5"><a href="#cb93-5" aria-hidden="true" tabindex="-1"></a>dette        <span class="ot">&lt;-</span> <span class="cn">NA</span>                  <span class="co"># inconnue à ce jour</span></span>
+<span id="cb93-6"><a href="#cb93-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb93-7"><a href="#cb93-7" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(nom)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.46">
+<pre><code> chr &quot;Société Alpha&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Application économique : la fiche d’une entreprise (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.47" lang="R">
+<div class="sourceCode" id="cb95"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(ca)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.47">
+<pre><code> num 4800000</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.48" lang="R">
+<div class="sourceCode" id="cb97"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(effectif)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.48">
+<pre><code> int 32</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Application économique : la fiche d’une entreprise (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.49" lang="R">
+<div class="sourceCode" id="cb99"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(exportatrice)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.49">
+<pre><code> logi TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Calcul.</strong> Le chiffre d’affaires par salarié est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>A</mi><mi>/</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">CA / L</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>À la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mspace width="0.167em"></mspace><mn>800</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mn>32</mn><mo>=</mo><mn>150</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">4\,800\,000 / 32 = 150\,000</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.50" lang="R">
+<div class="sourceCode" id="cb101"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a>ca_par_salarie <span class="ot">&lt;-</span> ca <span class="sc">/</span> effectif</span>
+<span id="cb101-2"><a href="#cb101-2" aria-hidden="true" tabindex="-1"></a>ca_par_salarie</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.50">
+<pre><code>[1] 150000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Application économique : la fiche d’une entreprise (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.51" lang="R">
+<div class="sourceCode" id="cb103"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(ca_par_salarie)              <span class="co"># une division renvoie toujours un double</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.51">
+<pre><code>[1] &quot;double&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Restitution.</strong> On compose une phrase à partir des
+objets. <code>format()</code> écrit un nombre avec un séparateur de
+milliers.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.52" lang="R">
+<div class="sourceCode" id="cb105"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb105-1"><a href="#cb105-1" aria-hidden="true" tabindex="-1"></a><span class="fu">paste</span>(nom, <span class="st">&quot;:&quot;</span>, <span class="fu">format</span>(ca_par_salarie, <span class="at">big.mark =</span> <span class="st">&quot; &quot;</span>), <span class="st">&quot;DA par salarié&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.52">
+<pre><code>[1] &quot;Société Alpha : 150 000 DA par salarié&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>La valeur manquante.</strong> On veut la dette rapportée au
+chiffre d’affaires.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Application économique : la fiche d’une entreprise (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.53" lang="R">
+<div class="sourceCode" id="cb107"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a>dette <span class="sc">/</span> ca                          <span class="co"># inconnu : R ne l&#39;invente pas</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.53">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Le cas réel : un nombre lu comme du texte (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Dans les fichiers institutionnels en français, les nombres sont
+souvent écrits avec une espace pour les milliers et une virgule pour les
+décimales. R lit alors du texte.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.54" lang="R">
+<div class="sourceCode" id="cb109"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb109-1"><a href="#cb109-1" aria-hidden="true" tabindex="-1"></a>prix_brut <span class="ot">&lt;-</span> <span class="st">&quot;12 500,50&quot;</span>            <span class="co"># tel qu&#39;il arrive du fichier</span></span>
+<span id="cb109-2"><a href="#cb109-2" aria-hidden="true" tabindex="-1"></a><span class="fu">typeof</span>(prix_brut)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.54">
+<pre><code>[1] &quot;character&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Le cas réel : un nombre lu comme du texte (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.55" lang="R">
+<div class="sourceCode" id="cb111"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb111-1"><a href="#cb111-1" aria-hidden="true" tabindex="-1"></a>sans_espace <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot; &quot;</span>, <span class="st">&quot;&quot;</span>, prix_brut)        <span class="co"># retirer les espaces</span></span>
+<span id="cb111-2"><a href="#cb111-2" aria-hidden="true" tabindex="-1"></a>avec_point  <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;,&quot;</span>, <span class="st">&quot;.&quot;</span>, sans_espace)     <span class="co"># remplacer la virgule par un point</span></span>
+<span id="cb111-3"><a href="#cb111-3" aria-hidden="true" tabindex="-1"></a>avec_point</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.55">
+<pre><code>[1] &quot;12500.50&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.56" lang="R">
+<div class="sourceCode" id="cb113"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb113-1"><a href="#cb113-1" aria-hidden="true" tabindex="-1"></a>prix_propre <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(avec_point)          <span class="co"># convertir</span></span>
+<span id="cb113-2"><a href="#cb113-2" aria-hidden="true" tabindex="-1"></a>prix_propre <span class="sc">+</span> <span class="dv">600</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.56">
+<pre><code>[1] 13100.5</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Le cas réel : un nombre lu comme du texte (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>gsub(a, b, x)</code> remplace, dans le texte <code>x</code>,
+toutes les occurrences de <code>a</code> par <code>b</code>. La démarche
+se retient en trois temps : <strong>diagnostiquer</strong> avec
+<code>typeof()</code>, <strong>nettoyer</strong> le texte,
+<strong>convertir</strong>. Elle sera reprise sur des colonnes entières
+au chapitre 19.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application économique : la fiche d’une entreprise">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Lecture statistique.</strong> Le type d’une variable
+correspond à sa nature : quantitative continue (<code>double</code>),
+quantitative discrète (<code>integer</code>), qualitative
+(<code>character</code>), binaire (<code>logical</code>). Bien typer ses
+variables, c’est déjà décrire ses données.</li>
+<li><strong>Lecture économique.</strong> Chaque salarié de l’entreprise
+correspond à 150 000 DA de chiffre d’affaires. Ce ratio est un
+indicateur de taille relative de l’activité, et non une productivité :
+il ignore les consommations intermédiaires. Pour la dette, la réponse
+honnête est « non disponible » ; remplacer une valeur manquante par zéro
+fausserait tous les ratios.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>non-numeric argument to binary operator</code></td>
+<td>Opération arithmétique sur un texte</td>
+<td><code>typeof()</code> pour vérifier, puis
+<code>as.numeric()</code></td>
+</tr>
+<tr>
+<td><code>Warning: NAs introduced by coercion</code></td>
+<td>Conversion d’un texte qui n’est pas un nombre lisible (espace,
+virgule, lettre)</td>
+<td>Nettoyer le texte avec <code>gsub()</code> avant de convertir</td>
+</tr>
+<tr>
+<td><code>Error: object 'Alger' not found</code></td>
+<td>Guillemets oubliés autour d’un texte</td>
+<td><code>"Alger"</code></td>
+</tr>
+<tr>
+<td><code>Error: object 'true' not found</code></td>
+<td>Valeur logique en minuscules</td>
+<td><code>TRUE</code>, <code>FALSE</code></td>
+</tr>
+<tr>
+<td><code>Error: unexpected symbol in "2024pib"</code></td>
+<td>Nom commençant par un chiffre</td>
+<td><code>pib2024</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Erreurs fréquentes">
+<h2>Erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Message ou symptôme</th>
+<th>Cause</th>
+<th>Correction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>invalid (do_set) left-hand side to assignment</code></td>
+<td>Affectation à un mot réservé, par exemple
+<code>TRUE &lt;- 5</code></td>
+<td>Choisir un autre nom</td>
+</tr>
+<tr>
+<td>Un résultat vaut <code>NA</code> sans message</td>
+<td>Une valeur manquante est entrée dans le calcul</td>
+<td><code>is.na()</code> pour la localiser</td>
+</tr>
+<tr>
+<td><code>"10" &lt; "9"</code> renvoie <code>TRUE</code></td>
+<td>Comparaison de textes, pas de nombres</td>
+<td>Convertir avant de comparer</td>
+</tr>
+<tr>
+<td>Le résultat n’a pas changé après un calcul</td>
+<td>Le résultat n’a pas été rangé</td>
+<td><code>prix &lt;- prix + 600</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Tout ce que R manipule est un <strong>objet</strong> ;
+<code>&lt;-</code> lui attache un <strong>nom</strong>.</li>
+<li>Quatre types de base : <code>double</code>, <code>integer</code>,
+<code>character</code>, <code>logical</code>. Un nombre est un
+<code>double</code> par défaut.</li>
+<li>Les <strong>guillemets</strong> distinguent un texte d’un nom
+d’objet. <code>"12500"</code> n’est pas un nombre.</li>
+<li><code>TRUE</code> vaut 1 et <code>FALSE</code> vaut 0 :
+<code>sum()</code> compte, <code>mean()</code> donne une
+proportion.</li>
+<li><code>NA</code> est une valeur inconnue : elle se propage dans les
+calculs et se teste avec <code>is.na()</code>.</li>
+<li>R convertit seul vers le type le plus général : logique, entier,
+réel, texte.</li>
+<li>Devant un comportement inattendu : <code>typeof()</code>,
+<code>class()</code>, <code>str()</code>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>L’affectation</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prix &lt;- 12500</code></td>
+<td>Crée ou remplace l’objet <code>prix</code> ; n’affiche rien</td>
+</tr>
+<tr>
+<td><code>prix</code></td>
+<td>Affiche la valeur</td>
+</tr>
+<tr>
+<td><code>prix + 600</code></td>
+<td>Calcule et affiche ; <code>prix</code> n’est pas modifié</td>
+</tr>
+<tr>
+<td><code>prix &lt;- prix + 600</code></td>
+<td>Modifie <code>prix</code></td>
+</tr>
+<tr>
+<td><code>b &lt;- a</code></td>
+<td>Copie la valeur de <code>a</code> ; aucun lien ne subsiste</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les quatre types</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Exemple</th>
+<th>Nature statistique</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>double</code></td>
+<td><code>12500</code>, <code>0.05</code></td>
+<td>Quantitative continue</td>
+</tr>
+<tr>
+<td><code>integer</code></td>
+<td><code>32L</code>, <code>1:10</code></td>
+<td>Quantitative discrète</td>
+</tr>
+<tr>
+<td><code>character</code></td>
+<td><code>"Alger"</code></td>
+<td>Qualitative</td>
+</tr>
+<tr>
+<td><code>logical</code></td>
+<td><code>TRUE</code>, <code>FALSE</code></td>
+<td>Binaire</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les valeurs spéciales</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Valeur</th>
+<th>Sens</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NA</code></td>
+<td>Inconnue ; se propage dans les calculs</td>
+<td><code>is.na()</code></td>
+</tr>
+<tr>
+<td><code>NULL</code></td>
+<td>Rien</td>
+<td><code>is.null()</code></td>
+</tr>
+<tr>
+<td><code>NaN</code></td>
+<td>Résultat indéfini (<code>0/0</code>)</td>
+<td><code>is.nan()</code></td>
+</tr>
+<tr>
+<td><code>Inf</code></td>
+<td>Infini (<code>5/0</code>)</td>
+<td><code>is.finite()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les conversions</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Demandée</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>as.numeric("12500")</code></td>
+<td><code>12500</code></td>
+</tr>
+<tr>
+<td><code>as.numeric("12 500")</code></td>
+<td><code>NA</code> et un avertissement</td>
+</tr>
+<tr>
+<td><code>as.integer(3.9)</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>as.character(5)</code></td>
+<td><code>"5"</code></td>
+</tr>
+<tr>
+<td><code>as.numeric(TRUE)</code></td>
+<td><code>1</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Le nombre lu comme du texte</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.57" lang="R">
+<div class="sourceCode" id="cb115"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb115-1"><a href="#cb115-1" aria-hidden="true" tabindex="-1"></a>brut   <span class="ot">&lt;-</span> <span class="st">&quot;12 500,50&quot;</span></span>
+<span id="cb115-2"><a href="#cb115-2" aria-hidden="true" tabindex="-1"></a>propre <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">gsub</span>(<span class="st">&quot;,&quot;</span>, <span class="st">&quot;.&quot;</span>, <span class="fu">gsub</span>(<span class="st">&quot; &quot;</span>, <span class="st">&quot;&quot;</span>, brut)))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Fiche de synthèse">
+<h2>Les réflexes</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Les guillemets font un texte ; sans guillemets, R cherche un
+objet.</li>
+<li>Un avertissement <code>NAs introduced by coercion</code> signale des
+valeurs perdues.</li>
+<li>Une valeur manquante n’est pas un zéro.</li>
+<li>Mettre l’unité dans le nom : <code>pib_mds</code>,
+<code>taux_annuel</code>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 3.1</b><span>niveau 1</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Reconnaître le type d’une valeur.</p>
+</div>
+<div class="etape">
+<p>Donnez le type renvoyé par <code>typeof()</code> pour chacune des
+valeurs : <code>0.05</code>, <code>"0.05"</code>, <code>12L</code>,
+<code>TRUE</code>, <code>"TRUE"</code>, <code>NA</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 3.6</b><span>niveau 2</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Vérifier qu’une affectation copie une
+valeur.</p>
+</div>
+<div class="etape">
+<p>Que vaut <code>y</code> à la fin ?</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.66" lang="R">
+<div class="sourceCode" id="cb116"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb116-1"><a href="#cb116-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">3</span></span>
+<span id="cb116-2"><a href="#cb116-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> x <span class="sc">*</span> <span class="dv">2</span></span>
+<span id="cb116-3"><a href="#cb116-3" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">10</span></span>
+<span id="cb116-4"><a href="#cb116-4" aria-hidden="true" tabindex="-1"></a>y</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>À vous (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="avous"><b>Exercice 3.11</b><span>niveau 3</span></div>
+</div>
+<div class="etape">
+<p><strong>Objectif.</strong> Nettoyer et convertir un nombre écrit à la
+française.</p>
+</div>
+<div class="etape">
+<p>Un fichier contient la valeur <code>"1 250 000,75"</code>.
+Convertissez-la en nombre. R affiche ensuite <code>1250001</code> : la
+valeur a-t-elle été arrondie ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Pour continuer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le manuel propose <strong>15 exercices corrigés</strong> pour ce
+chapitre, de trois niveaux.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Chercher d’abord, crayon en main.</li>
+<li>Lire le corrigé ensuite, et refaire le calcul dans R.</li>
+<li>Les numéros « Input » et « Output » de ces diapositives sont ceux du
+manuel.</li>
+</ul>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">R · chapitre 3</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
