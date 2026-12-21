@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six sujets d'interrogation — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Six sujets d'interrogation</h1><div class="sous">Chapitre 1 · Évaluation</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Sujet 1 · Vecteurs et valeurs manquantes</li>
+<li>Sujet 2 · Chaînes, facteurs, listes, matrices</li>
+<li>Sujet 3 · Conditions, boucles, fonctions</li>
+<li>Sujet 4 · Tableaux de données et calcul matriciel</li>
+<li>Sujet 5 · Lois de probabilité, simulation, statistique</li>
+<li>Sujet 6 · Régression et lecture d’un modèle</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 1 · Vecteurs et valeurs manquantes">
+<h2>Sujet 1 · Vecteurs et valeurs manquantes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (3 points, un demi-point par ligne). On
+exécute <code>p &lt;- c(120, 95, NA, 140, 80)</code>, des prix en
+dinars. Donnez le résultat de chaque expression.</p>
+</div>
+<div class="etape">
+<ol type="a">
+<li><code>length(p)</code> b. <code>mean(p)</code>
+c. <code>sum(p &gt; 100, na.rm = TRUE)</code> d. <code>p[c(1, 5)]</code>
+e. <code>which(is.na(p))</code>
+f. <code>round(mean(p, na.rm = TRUE), 1)</code></li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (2 points). Ce script doit afficher le
+taux de variation, en pourcentage, entre le premier et le dernier prix
+connus. Il contient quatre erreurs. Corrigez-les.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>prix <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">95</span>, <span class="cn">NA</span>, <span class="dv">140</span>, <span class="dv">80</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>connus <span class="ot">&lt;-</span> prix[<span class="fu">is.na</span>(prix)]</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">taux =</span> <span class="dv">100</span> <span class="sc">*</span> (connus[<span class="fu">length</span>(connus)] <span class="sc">-</span> connus[<span class="dv">1</span>]) <span class="sc">/</span> connus[<span class="dv">1</span>]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">Print</span>(<span class="fu">round</span>(taux, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 1 · Vecteurs et valeurs manquantes">
+<h2>Sujet 1 · Vecteurs et valeurs manquantes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (3 points). Écrivez une fonction
+<code>indice(p, base = 1)</code> qui transforme un vecteur de prix en
+indice de base 100 à la position <code>base</code>. Exemple :
+<code>indice(c(50, 60, 75))</code> rend <code>100 120 150</code>. Que
+rend <code>indice(c(50, 60, 75), base = 2)</code> ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 1 · Vecteurs et valeurs manquantes">
+<h2>Corrigé du sujet 1 (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.2" lang="R">
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">95</span>, <span class="cn">NA</span>, <span class="dv">140</span>, <span class="dv">80</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(p)                         <span class="co"># a : la valeur manquante compte</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.2">
+<pre><code>[1] 5</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.3" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(p)                           <span class="co"># b : une valeur manquante rend la moyenne inconnue</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.3">
+<pre><code>[1] NA</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 1 · Vecteurs et valeurs manquantes">
+<h2>Corrigé du sujet 1 (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.4" lang="R">
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(p <span class="sc">&gt;</span> <span class="dv">100</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)        <span class="co"># c : 120 et 140</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.4">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.5" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>p[<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">5</span>)]                        <span class="co"># d</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.5">
+<pre><code>[1] 120  80</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 1 · Vecteurs et valeurs manquantes">
+<h2>Corrigé du sujet 1 (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.6" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">which</span>(<span class="fu">is.na</span>(p))                   <span class="co"># e : la position de la valeur manquante</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.6">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.7" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(p, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">1</span>)   <span class="co"># f : 435 / 4</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.7">
+<pre><code>[1] 108.8</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 1 · Vecteurs et valeurs manquantes">
+<h2>Corrigé du sujet 1 (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 2.</strong> Un demi-point par erreur : parenthèse
+manquante à la ligne 1 ; <code>!is.na()</code> pour garder les prix
+connus ; <code>print</code> s’écrit en minuscules ; parenthèse manquante
+à la dernière ligne. Le signe <code>=</code> de la ligne 3 n’est pas une
+erreur, mais on écrit <code>&lt;-</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.8" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>prix <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">95</span>, <span class="cn">NA</span>, <span class="dv">140</span>, <span class="dv">80</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>connus <span class="ot">&lt;-</span> prix[<span class="sc">!</span><span class="fu">is.na</span>(prix)]</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>taux <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> (connus[<span class="fu">length</span>(connus)] <span class="sc">-</span> connus[<span class="dv">1</span>]) <span class="sc">/</span> connus[<span class="dv">1</span>]</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">round</span>(taux, <span class="dv">1</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.8">
+<pre><code>[1] -33.3</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong> Deux points pour la fonction, un point
+pour le second résultat.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 1 · Vecteurs et valeurs manquantes">
+<h2>Corrigé du sujet 1 (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.9" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>indice <span class="ot">&lt;-</span> <span class="cf">function</span>(p, <span class="at">base =</span> <span class="dv">1</span>) <span class="dv">100</span> <span class="sc">*</span> p <span class="sc">/</span> p[base]</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="fu">indice</span>(<span class="fu">c</span>(<span class="dv">50</span>, <span class="dv">60</span>, <span class="dv">75</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.9">
+<pre><code>[1] 100 120 150</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.10" lang="R">
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">indice</span>(<span class="fu">c</span>(<span class="dv">50</span>, <span class="dv">60</span>, <span class="dv">75</span>), <span class="at">base =</span> <span class="dv">2</span>), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.10">
+<pre><code>[1]  83.3 100.0 125.0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Sujet 2 · Chaînes, facteurs, listes, matrices (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (3 points). On exécute les lignes
+suivantes. Donnez le résultat des six expressions.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.11" lang="R">
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Béjaïa&quot;</span>, <span class="st">&quot;Alger&quot;</span>, <span class="st">&quot;Oran&quot;</span>, <span class="st">&quot;Alger&quot;</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">factor</span>(w)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>l <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">nom =</span> <span class="st">&quot;Sétif&quot;</span>, <span class="at">pop =</span> <span class="fu">c</span>(<span class="fl">1.5</span>, <span class="fl">1.6</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<ol type="a">
+<li><code>nchar(w[3])</code> b. <code>levels(f)</code>
+c. <code>table(f)[["Alger"]]</code> d. <code>dim(m)</code> e.
+<code>m[2, 3]</code> f. <code>l$pop[2] - l$pop[1]</code></li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (2 points). Ce script doit construire le
+libellé <code>"Oran (31)"</code> puis la matrice des dépenses de deux
+ménages (en lignes) pour trois biens (en colonnes), et afficher la
+dépense totale du second ménage. Quatre erreurs.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Sujet 2 · Chaînes, facteurs, listes, matrices (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.12" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>libelle <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="st">&quot;Oran&quot;</span>, <span class="st">&quot;(&quot;</span>, <span class="dv">31</span>, <span class="st">&quot;)&quot;</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>dep <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>, <span class="dv">50</span>, <span class="dv">60</span>), <span class="at">ncol =</span> <span class="dv">2</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="fu">sum</span>(dep[, <span class="dv">2</span>])</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(libelle, total)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (3 points). Écrivez une fonction
+<code>resume_menage(l)</code> qui reçoit une liste ayant un élément
+<code>nom</code> (texte) et un élément <code>depenses</code> (vecteur
+numérique) et rend une liste à deux éléments : <code>nom</code> et
+<code>total</code>. Donnez le résultat pour
+<code>list(nom = "A", depenses = c(12, 8, 5))</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Corrigé du sujet 2 (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.13" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Béjaïa&quot;</span>, <span class="st">&quot;Alger&quot;</span>, <span class="st">&quot;Oran&quot;</span>, <span class="st">&quot;Alger&quot;</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">factor</span>(w); m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="at">nrow =</span> <span class="dv">2</span>); l <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">nom =</span> <span class="st">&quot;Sétif&quot;</span>, <span class="at">pop =</span> <span class="fu">c</span>(<span class="fl">1.5</span>, <span class="fl">1.6</span>))</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="fu">nchar</span>(w[<span class="dv">3</span>])                <span class="co"># a</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.13">
+<pre><code>[1] 4</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Corrigé du sujet 2 (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.14" lang="R">
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(f)                  <span class="co"># b : les modalités, par ordre alphabétique</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.14">
+<pre><code>[1] &quot;Alger&quot;  &quot;Béjaïa&quot; &quot;Oran&quot;  </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.15" lang="R">
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(f)[[<span class="st">&quot;Alger&quot;</span>]]        <span class="co"># c</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.15">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Corrigé du sujet 2 (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.16" lang="R">
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(m)                     <span class="co"># d : 2 lignes, 3 colonnes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.16">
+<pre><code>[1] 2 3</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.17" lang="R">
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>m[<span class="dv">2</span>, <span class="dv">3</span>]                    <span class="co"># e : la matrice se remplit colonne par colonne</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.17">
+<pre><code>[1] 6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Corrigé du sujet 2 (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.18" lang="R">
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>l<span class="sc">$</span>pop[<span class="dv">2</span>] <span class="sc">-</span> l<span class="sc">$</span>pop[<span class="dv">1</span>]        <span class="co"># f</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.18">
+<pre><code>[1] 0.1</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2.</strong> <code>paste()</code> met des espaces :
+il faut <code>paste0()</code> et les espaces voulus ; la matrice doit
+avoir deux lignes, remplies ligne par ligne
+(<code>nrow = 2, byrow = TRUE</code>) ; le second ménage est la ligne 2,
+<code>dep[2, ]</code> ; <code>print()</code> n’affiche qu’un objet.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Corrigé du sujet 2 (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.19" lang="R">
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>libelle <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;Oran&quot;</span>, <span class="st">&quot; (&quot;</span>, <span class="dv">31</span>, <span class="st">&quot;)&quot;</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>dep <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>, <span class="dv">50</span>, <span class="dv">60</span>), <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="fu">sum</span>(dep[<span class="dv">2</span>, ])</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(libelle); <span class="fu">print</span>(total)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.19">
+<pre><code>[1] &quot;Oran (31)&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.19">
+<pre><code>[1] 150</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 2 · Chaînes, facteurs, listes, matrices">
+<h2>Corrigé du sujet 2 (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.20" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>resume_menage <span class="ot">&lt;-</span> <span class="cf">function</span>(l) <span class="fu">list</span>(<span class="at">nom =</span> l<span class="sc">$</span>nom, <span class="at">total =</span> <span class="fu">sum</span>(l<span class="sc">$</span>depenses))</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(<span class="fu">resume_menage</span>(<span class="fu">list</span>(<span class="at">nom =</span> <span class="st">&quot;A&quot;</span>, <span class="at">depenses =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">8</span>, <span class="dv">5</span>))))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.20">
+<pre><code>List of 2
+ $ nom  : chr &quot;A&quot;
+ $ total: num 25</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Sujet 3 · Conditions, boucles, fonctions (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (3 points). Donnez la valeur affichée par
+chaque bloc.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Sujet 3 · Conditions, boucles, fonctions (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.21" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># a</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>) s <span class="ot">&lt;-</span> s <span class="sc">+</span> i<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>s</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="co"># b</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">7</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (x <span class="sc">%%</span> <span class="dv">2</span> <span class="sc">==</span> <span class="dv">0</span>) <span class="st">&quot;pair&quot;</span> <span class="cf">else</span> <span class="st">&quot;impair&quot;</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a><span class="co"># c</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="dv">0</span>; v <span class="ot">&lt;-</span> <span class="dv">100</span></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> (v <span class="sc">&lt;</span> <span class="dv">130</span>) { v <span class="ot">&lt;-</span> v <span class="sc">*</span> <span class="fl">1.1</span>; k <span class="ot">&lt;-</span> k <span class="sc">+</span> <span class="dv">1</span> }</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>k</span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a><span class="co"># d</span></span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a><span class="fu">ifelse</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">12</span>, <span class="dv">20</span>) <span class="sc">&gt;</span> <span class="dv">10</span>, <span class="st">&quot;haut&quot;</span>, <span class="st">&quot;bas&quot;</span>)</span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a><span class="co"># e</span></span>
+<span id="cb39-15"><a href="#cb39-15" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="cf">function</span>(i) i <span class="sc">*</span> <span class="dv">10</span>)</span>
+<span id="cb39-16"><a href="#cb39-16" aria-hidden="true" tabindex="-1"></a><span class="co"># f</span></span>
+<span id="cb39-17"><a href="#cb39-17" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(a, <span class="at">b =</span> <span class="dv">2</span>) a<span class="sc">^</span>b</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Sujet 3 · Conditions, boucles, fonctions (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.21 (suite)" lang="R">
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">f</span>(<span class="dv">3</span>) <span class="sc">+</span> <span class="fu">f</span>(<span class="dv">2</span>, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (2 points). Cette fonction doit rendre
+l’impôt dû : rien jusqu’à 30 000 DA, puis 20 % de ce qui dépasse. Elle
+doit fonctionner pour un vecteur de revenus. Quatre erreurs.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.22" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>impot <span class="ot">&lt;-</span> <span class="cf">function</span>(revenu, <span class="at">seuil =</span> <span class="dv">30000</span> <span class="at">taux =</span> <span class="fl">0.2</span>) {</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (revenu <span class="sc">&gt;</span> seuil) du <span class="ot">&lt;-</span> taux <span class="sc">*</span> revenu <span class="sc">-</span> seuil <span class="cf">else</span> du <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>  return du</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="fu">impot</span>(<span class="fu">c</span>(<span class="dv">25000</span>, <span class="dv">50000</span>))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Sujet 3 · Conditions, boucles, fonctions (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (3 points). Un capital de 100 000 DA est
+placé à 5 % par an. Écrivez une fonction
+<code>duree(capital, taux, cible)</code> qui rend, avec une boucle
+<code>while</code>, le nombre d’années nécessaires pour atteindre
+<code>cible</code>. Que rend <code>duree(100000, 0.05, 200000)</code>
+?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Corrigé du sujet 3 (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.23" lang="R">
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="dv">0</span>; <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>) s <span class="ot">&lt;-</span> s <span class="sc">+</span> i<span class="sc">^</span><span class="dv">2</span>; s                    <span class="co"># a : 1 + 4 + 9 + 16</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.23">
+<pre><code>[1] 30</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.24" lang="R">
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">7</span>; <span class="cf">if</span> (x <span class="sc">%%</span> <span class="dv">2</span> <span class="sc">==</span> <span class="dv">0</span>) <span class="st">&quot;pair&quot;</span> <span class="cf">else</span> <span class="st">&quot;impair&quot;</span>             <span class="co"># b</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.24">
+<pre><code>[1] &quot;impair&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Corrigé du sujet 3 (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.25" lang="R">
+<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="dv">0</span>; v <span class="ot">&lt;-</span> <span class="dv">100</span>; <span class="cf">while</span> (v <span class="sc">&lt;</span> <span class="dv">130</span>) { v <span class="ot">&lt;-</span> v <span class="sc">*</span> <span class="fl">1.1</span>; k <span class="ot">&lt;-</span> k <span class="sc">+</span> <span class="dv">1</span> }; k   <span class="co"># c : 110, 121, 133.1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.25">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.26" lang="R">
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ifelse</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">12</span>, <span class="dv">20</span>) <span class="sc">&gt;</span> <span class="dv">10</span>, <span class="st">&quot;haut&quot;</span>, <span class="st">&quot;bas&quot;</span>)                  <span class="co"># d</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.26">
+<pre><code>[1] &quot;bas&quot;  &quot;haut&quot; &quot;haut&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Corrigé du sujet 3 (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.27" lang="R">
+<div class="sourceCode" id="cb50"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="cf">function</span>(i) i <span class="sc">*</span> <span class="dv">10</span>)                           <span class="co"># e</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.27">
+<pre><code>[1] 10 20 30</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.28" lang="R">
+<div class="sourceCode" id="cb52"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(a, <span class="at">b =</span> <span class="dv">2</span>) a<span class="sc">^</span>b; <span class="fu">f</span>(<span class="dv">3</span>) <span class="sc">+</span> <span class="fu">f</span>(<span class="dv">2</span>, <span class="dv">3</span>)               <span class="co"># f : 9 + 8</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.28">
+<pre><code>[1] 17</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Corrigé du sujet 3 (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 2.</strong> Virgule manquante entre les arguments ;
+<code>if</code> ne traite qu’une valeur : pour un vecteur, on utilise
+<code>ifelse()</code> ou <code>pmax()</code> ; parenthèses manquantes
+dans le calcul, <code>taux * (revenu - seuil)</code> ;
+<code>return(du)</code> s’écrit avec des parenthèses.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.29" lang="R">
+<div class="sourceCode" id="cb54"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a>impot <span class="ot">&lt;-</span> <span class="cf">function</span>(revenu, <span class="at">seuil =</span> <span class="dv">30000</span>, <span class="at">taux =</span> <span class="fl">0.2</span>) {</span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a>  du <span class="ot">&lt;-</span> taux <span class="sc">*</span> <span class="fu">pmax</span>(revenu <span class="sc">-</span> seuil, <span class="dv">0</span>)</span>
+<span id="cb54-3"><a href="#cb54-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">return</span>(du)</span>
+<span id="cb54-4"><a href="#cb54-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb54-5"><a href="#cb54-5" aria-hidden="true" tabindex="-1"></a><span class="fu">impot</span>(<span class="fu">c</span>(<span class="dv">25000</span>, <span class="dv">50000</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.29">
+<pre><code>[1]    0 4000</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 3 · Conditions, boucles, fonctions">
+<h2>Corrigé du sujet 3 (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.30" lang="R">
+<div class="sourceCode" id="cb56"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a>duree <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, taux, cible) {</span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> (capital <span class="sc">&lt;</span> cible) { capital <span class="ot">&lt;-</span> capital <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">+</span> taux); n <span class="ot">&lt;-</span> n <span class="sc">+</span> <span class="dv">1</span> }</span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a>  n</span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a><span class="fu">duree</span>(<span class="dv">100000</span>, <span class="fl">0.05</span>, <span class="dv">200000</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.30">
+<pre><code>[1] 15</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On peut vérifier :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>2</mn><mi>/</mi><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mo>,</mo><mn>05</mn><mo>=</mo></mrow><annotation encoding="application/x-tex">\ln 2 / \ln 1{,}05 =</annotation></semantics></math>
+14.21, donc quinze années entières.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Sujet 4 · Tableaux de données et calcul matriciel (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (3 points). On exécute les lignes
+suivantes. Donnez le résultat des six expressions.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.31" lang="R">
+<div class="sourceCode" id="cb58"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">wilaya =</span> <span class="fu">c</span>(<span class="st">&quot;Alger&quot;</span>, <span class="st">&quot;Oran&quot;</span>, <span class="st">&quot;Adrar&quot;</span>, <span class="st">&quot;Sétif&quot;</span>),</span>
+<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">zone =</span> <span class="fu">c</span>(<span class="st">&quot;Nord&quot;</span>, <span class="st">&quot;Nord&quot;</span>, <span class="st">&quot;Sud&quot;</span>, <span class="st">&quot;Hauts Plateaux&quot;</span>),</span>
+<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">pop =</span> <span class="fu">c</span>(<span class="fl">3.0</span>, <span class="fl">1.5</span>, <span class="fl">0.4</span>, <span class="fl">1.5</span>))</span>
+<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<ol type="a">
+<li><code>nrow(d)</code> b. <code>d$wilaya[d$pop &gt; 1]</code>
+c. <code>sum(d$pop[d$zone == "Nord"])</code>
+d. <code>d[order(d$pop), "wilaya"][1]</code> e.
+<code>A %*% c(1, 1)</code> f. <code>det(A)</code></li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (2 points). Ce script doit lire un
+fichier, garder les wilayas du Sud, calculer la densité et afficher la
+densité moyenne. Quatre erreurs.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Sujet 4 · Tableaux de données et calcul matriciel (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.32" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(wilayas.csv)</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>sud <span class="ot">&lt;-</span> w[w<span class="sc">$</span>zone <span class="ot">=</span> <span class="st">&quot;Sud&quot;</span>]</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a>sud<span class="sc">$</span>densite <span class="ot">&lt;-</span> sud<span class="sc">$</span>population <span class="sc">/</span> sud<span class="sc">$</span>superficie</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(densite)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (3 points). Une économie à deux branches
+a pour coefficients techniques
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0.2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.3</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.4</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.1</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">A = \begin{pmatrix} 0.2 &amp; 0.3 \\ 0.4 &amp; 0.1 \end{pmatrix}</annotation></semantics></math>
+et pour demande finale
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>60</mn><mo>,</mo><mn>30</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f = (60, 30)</annotation></semantics></math>.
+Écrivez les trois lignes de R qui calculent la production
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>A</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>f</mi></mrow><annotation encoding="application/x-tex">x = (I - A)^{-1} f</annotation></semantics></math>,
+puis vérifiez à la main que
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><mn>105</mn></mrow><annotation encoding="application/x-tex">x_1 = 105</annotation></semantics></math>
+convient.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Corrigé du sujet 4 (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.33" lang="R">
+<div class="sourceCode" id="cb60"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">wilaya =</span> <span class="fu">c</span>(<span class="st">&quot;Alger&quot;</span>, <span class="st">&quot;Oran&quot;</span>, <span class="st">&quot;Adrar&quot;</span>, <span class="st">&quot;Sétif&quot;</span>),</span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">zone =</span> <span class="fu">c</span>(<span class="st">&quot;Nord&quot;</span>, <span class="st">&quot;Nord&quot;</span>, <span class="st">&quot;Sud&quot;</span>, <span class="st">&quot;Hauts Plateaux&quot;</span>), <span class="at">pop =</span> <span class="fu">c</span>(<span class="fl">3.0</span>, <span class="fl">1.5</span>, <span class="fl">0.4</span>, <span class="fl">1.5</span>))</span>
+<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d)                              <span class="co"># a</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.33">
+<pre><code>[1] 4</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Corrigé du sujet 4 (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.34" lang="R">
+<div class="sourceCode" id="cb62"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>wilaya[d<span class="sc">$</span>pop <span class="sc">&gt;</span> <span class="dv">1</span>]                  <span class="co"># b</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.34">
+<pre><code>[1] &quot;Alger&quot; &quot;Oran&quot;  &quot;Sétif&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.35" lang="R">
+<div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(d<span class="sc">$</span>pop[d<span class="sc">$</span>zone <span class="sc">==</span> <span class="st">&quot;Nord&quot;</span>])         <span class="co"># c</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.35">
+<pre><code>[1] 4.5</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Corrigé du sujet 4 (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.36" lang="R">
+<div class="sourceCode" id="cb66"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>d[<span class="fu">order</span>(d<span class="sc">$</span>pop), <span class="st">&quot;wilaya&quot;</span>][<span class="dv">1</span>]         <span class="co"># d : la moins peuplée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.36">
+<pre><code>[1] &quot;Adrar&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.37" lang="R">
+<div class="sourceCode" id="cb68"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>)                        <span class="co"># e : sommes des lignes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.37">
+<pre><code>     [,1]
+[1,]    3
+[2,]    3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Corrigé du sujet 4 (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.38" lang="R">
+<div class="sourceCode" id="cb70"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">det</span>(A)                               <span class="co"># f : 2 x 3 - 1 x 0</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.38">
+<pre><code>[1] 6</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2.</strong> Le nom du fichier est un texte, entre
+guillemets ; le test d’égalité s’écrit <code>==</code> ; pour filtrer
+des lignes, il faut la virgule, <code>w[w$zone == "Sud", ]</code> ;
+<code>densite</code> est une colonne, <code>sud$densite</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Corrigé du sujet 4 (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.39" lang="R">
+<div class="sourceCode" id="cb72"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;wilayas.csv&quot;</span>)</span>
+<span id="cb72-2"><a href="#cb72-2" aria-hidden="true" tabindex="-1"></a>sud <span class="ot">&lt;-</span> w[w<span class="sc">$</span>zone <span class="sc">==</span> <span class="st">&quot;Sud&quot;</span>, ]</span>
+<span id="cb72-3"><a href="#cb72-3" aria-hidden="true" tabindex="-1"></a>sud<span class="sc">$</span>densite <span class="ot">&lt;-</span> sud<span class="sc">$</span>population <span class="sc">/</span> sud<span class="sc">$</span>superficie</span>
+<span id="cb72-4"><a href="#cb72-4" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(sud<span class="sc">$</span>densite)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong> Deux points pour le code, un point pour
+la vérification.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 4 · Tableaux de données et calcul matriciel">
+<h2>Corrigé du sujet 4 (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.40" lang="R">
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="fl">0.2</span>, <span class="fl">0.3</span>), <span class="fu">c</span>(<span class="fl">0.4</span>, <span class="fl">0.1</span>))</span>
+<span id="cb73-2"><a href="#cb73-2" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">60</span>, <span class="dv">30</span>)</span>
+<span id="cb73-3"><a href="#cb73-3" aria-hidden="true" tabindex="-1"></a><span class="fu">solve</span>(<span class="fu">diag</span>(<span class="dv">2</span>) <span class="sc">-</span> A, f)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.40">
+<pre><code>[1] 105  80</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Vérification de la première équation :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><mn>0</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">x_1 = 0{,}2\,x_1 + 0{,}3\,x_2 + 60</annotation></semantics></math>,
+soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>105</mn><mo>=</mo><mn>21</mn><mo>+</mo><mn>24</mn><mo>+</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">105 = 21 + 24 + 60</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Sujet 5 · Lois de probabilité, simulation, statistique (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (3 points). Sans calculatrice, donnez la
+valeur exacte ou l’ordre de grandeur de chaque expression, et dites en
+une ligne ce qu’elle calcule.</p>
+</div>
+<div class="etape">
+<ol type="a">
+<li><code>pnorm(0)</code> b. <code>qnorm(0.975)</code>
+c. <code>dbinom(0, 3, 0.5)</code> d. <code>punif(0.3)</code> e.
+<code>mean(c(2, 4, 9))</code> f. <code>var(c(1, 3))</code></li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (2 points). Ce script doit simuler 1 000
+échantillons de 30 observations d’une loi normale de moyenne 5 et
+d’écart type 2, et afficher l’écart type des 1 000 moyennes. Quatre
+erreurs.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.41" lang="R">
+<div class="sourceCode" id="cb75"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a>set.seed <span class="ot">=</span> <span class="dv">123</span></span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a>moyennes <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">1000</span>)</span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">1000</span>) moyennes <span class="ot">&lt;-</span> <span class="fu">mean</span>(<span class="fu">rnorm</span>(<span class="dv">30</span>, <span class="dv">5</span>, <span class="dv">4</span>))</span>
+<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sd</span>(moyenne)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Quelle valeur attendez-vous à peu près ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Sujet 5 · Lois de probabilité, simulation, statistique (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (3 points). Écrivez une fonction
+<code>ic_moyenne(x)</code> qui rend l’intervalle de confiance à 95 % de
+la moyenne,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo>±</mo><mn>1</mn><mo>,</mo><mn>96</mn><mspace width="0.167em"></mspace><mi>s</mi><mi>/</mi><msqrt><mi>n</mi></msqrt></mrow><annotation encoding="application/x-tex">\bar{x} \pm 1{,}96\, s / \sqrt{n}</annotation></semantics></math>.
+Appliquez-la à la main à <code>x &lt;- c(10, 12, 14, 16)</code>, dont
+l’écart type vaut 2,58.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Corrigé du sujet 5 (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.42" lang="R">
+<div class="sourceCode" id="cb76"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pnorm</span>(<span class="dv">0</span>)                 <span class="co"># a : P(Z &lt;= 0), la moitié</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.42">
+<pre><code>[1] 0.5</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.43" lang="R">
+<div class="sourceCode" id="cb78"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qnorm</span>(<span class="fl">0.975</span>)             <span class="co"># b : le quantile bien connu</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.43">
+<pre><code>[1] 1.95996</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Corrigé du sujet 5 (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.44" lang="R">
+<div class="sourceCode" id="cb80"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dbinom</span>(<span class="dv">0</span>, <span class="dv">3</span>, <span class="fl">0.5</span>)        <span class="co"># c : aucun succès en trois essais, 1/8</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.44">
+<pre><code>[1] 0.125</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.45" lang="R">
+<div class="sourceCode" id="cb82"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" aria-hidden="true" tabindex="-1"></a><span class="fu">punif</span>(<span class="fl">0.3</span>)               <span class="co"># d : P(U &lt;= 0.3) pour une loi uniforme sur [0, 1]</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.45">
+<pre><code>[1] 0.3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Corrigé du sujet 5 (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.46" lang="R">
+<div class="sourceCode" id="cb84"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">9</span>))         <span class="co"># e</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.46">
+<pre><code>[1] 5</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.47" lang="R">
+<div class="sourceCode" id="cb86"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" aria-hidden="true" tabindex="-1"></a><span class="fu">var</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>))             <span class="co"># f : diviseur n - 1 : (1 + 1) / 1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.47">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Corrigé du sujet 5 (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 2.</strong> <code>set.seed(123)</code> est un appel
+de fonction ; il faut ranger chaque moyenne dans sa case,
+<code>moyennes[i]</code> ; l’écart type demandé est 2, et non 4
+(<code>rnorm()</code> reçoit l’écart type) ; l’objet s’appelle
+<code>moyennes</code>. On attend
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>/</mi><msqrt><mn>30</mn></msqrt><mo>≈</mo></mrow><annotation encoding="application/x-tex">2 / \sqrt{30} \approx</annotation></semantics></math>
+0.37.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.48" lang="R">
+<div class="sourceCode" id="cb88"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb88-2"><a href="#cb88-2" aria-hidden="true" tabindex="-1"></a>moyennes <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">1000</span>)</span>
+<span id="cb88-3"><a href="#cb88-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">1000</span>) moyennes[i] <span class="ot">&lt;-</span> <span class="fu">mean</span>(<span class="fu">rnorm</span>(<span class="dv">30</span>, <span class="dv">5</span>, <span class="dv">2</span>))</span>
+<span id="cb88-4"><a href="#cb88-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sd</span>(moyennes)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.48">
+<pre><code>[1] 0.355097</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Corrigé du sujet 5 (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.49" lang="R">
+<div class="sourceCode" id="cb90"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" aria-hidden="true" tabindex="-1"></a>ic_moyenne <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">mean</span>(x) <span class="sc">+</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>) <span class="sc">*</span> <span class="fl">1.96</span> <span class="sc">*</span> <span class="fu">sd</span>(x) <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">length</span>(x))</span>
+<span id="cb90-2"><a href="#cb90-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">12</span>, <span class="dv">14</span>, <span class="dv">16</span>)</span>
+<span id="cb90-3"><a href="#cb90-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sd</span>(x)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.49">
+<pre><code>[1] 2.58199</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.50" lang="R">
+<div class="sourceCode" id="cb92"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">ic_moyenne</span>(x), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.50">
+<pre><code>[1] 10.47 15.53</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 5 · Lois de probabilité, simulation, statistique">
+<h2>Corrigé du sujet 5 (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>13</mn><mo>±</mo><mn>1</mn><mo>,</mo><mn>96</mn><mo>×</mo><mn>2</mn><mo>,</mo><mn>58</mn><mi>/</mi><mn>2</mn><mo>=</mo><mn>13</mn><mo>±</mo><mn>2</mn><mo>,</mo><mn>53</mn></mrow><annotation encoding="application/x-tex">13 \pm 1{,}96 \times 2{,}58 / 2 = 13 \pm 2{,}53</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Sujet 6 · Régression et lecture d’un modèle (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On a estimé, sur les 48 wilayas (recensement de 2008, ONS), le taux
+d’analphabétisme (en %) en fonction du taux d’urbanisation (en %) et de
+la taille moyenne des ménages.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.51" lang="R">
+<div class="sourceCode" id="cb94"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">lm</span>(analphabetisme <span class="sc">~</span> urbanisation <span class="sc">+</span> taille_menage, <span class="at">data =</span> w)</span>
+<span id="cb94-2"><a href="#cb94-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(m)<span class="sc">$</span>coefficients, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.51">
+<pre><code>              Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept)     11.425      8.058   1.418    0.163
+urbanisation    -0.174      0.046  -3.795    0.000
+taille_menage    3.891      1.188   3.275    0.002</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Sujet 6 · Régression et lecture d’un modèle (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.52" lang="R">
+<div class="sourceCode" id="cb96"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">R2 =</span> <span class="fu">summary</span>(m)<span class="sc">$</span>r.squared, <span class="at">n =</span> <span class="fu">nobs</span>(m)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.52">
+<pre><code>    R2      n 
+ 0.393 48.000 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (3 points).</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Sujet 6 · Régression et lecture d’un modèle (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li>Écrivez l’équation estimée.</li>
+<li>Interprétez le coefficient de <code>urbanisation</code>.</li>
+<li>Ce coefficient est-il significatif au seuil de 5 % ? Justifiez avec
+la colonne qu’il faut.</li>
+<li>Quel taux d’analphabétisme le modèle prévoit-il pour une wilaya
+urbanisée à 50 %, où les ménages ont 6 personnes en moyenne ?</li>
+<li>Que dit le
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+?</li>
+<li>Peut-on conclure qu’urbaniser une wilaya fait baisser
+l’analphabétisme ?</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (2 points). Ce script doit refaire
+l’estimation et afficher les résidus des trois wilayas les plus mal
+prévues. Quatre erreurs.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Sujet 6 · Régression et lecture d’un modèle (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.53" lang="R">
+<div class="sourceCode" id="cb98"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">lm</span>(analphabetisme <span class="sc">~</span> urbanisation, taille_menage, <span class="at">data =</span> w)</span>
+<span id="cb98-2"><a href="#cb98-2" aria-hidden="true" tabindex="-1"></a>w<span class="sc">$</span>residu <span class="ot">&lt;-</span> <span class="fu">residuals</span>(w)</span>
+<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a>mal <span class="ot">&lt;-</span> w[<span class="fu">order</span>(<span class="fu">abs</span>(w<span class="sc">$</span>residu)), ]</span>
+<span id="cb98-4"><a href="#cb98-4" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(mal[<span class="fu">c</span>(<span class="st">&quot;wilaya&quot;</span>, <span class="st">&quot;residu&quot;</span>), ], <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (3 points). Écrivez une fonction
+<code>droite(x, y)</code> qui rend, sans <code>lm()</code>, la constante
+et la pente de la droite des moindres carrés. Rappel : la pente vaut
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">cov</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mrow><mi mathvariant="normal">var</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\operatorname{cov}(x, y) / \operatorname{var}(x)</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Corrigé du sujet 6 (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong></p>
+</div>
+<div class="etape">
+<ol type="a">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mtext mathvariant="normal">analphabétisme</mtext><mo accent="true">̂</mo></mover><mo>=</mo></mrow><annotation encoding="application/x-tex">\widehat{\text{analphabétisme}} =</annotation></semantics></math>
+11.42
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>
+0.174
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>
+urbanisation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>+</mi><annotation encoding="application/x-tex">+</annotation></semantics></math>
+3.89
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>
+taille du ménage.</li>
+<li>Un point d’urbanisation en plus va avec 0.17 point d’analphabétisme
+en moins, à taille de ménage égale.</li>
+<li>Oui : sa valeur p (colonne <code>Pr(&gt;|t|)</code>) est inférieure
+à 0,05 ; la statistique
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+vaut -3.80.</li>
+<li>11.42
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>
+0.174
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>×</mi><mn>50</mn><mo>+</mo></mrow><annotation encoding="application/x-tex">\times 50 +</annotation></semantics></math>
+3.89
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>×</mi><mn>6</mn><mo>=</mo></mrow><annotation encoding="application/x-tex">\times 6 =</annotation></semantics></math>
+26.0 %.</li>
+<li>Les deux variables expliquent 39 % de la variance du taux
+d’analphabétisme entre les wilayas.</li>
+<li>Non. C’est une corrélation entre wilayas, et non l’effet d’une
+politique : d’autres facteurs, absents du modèle, distinguent les
+wilayas urbanisées.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Corrigé du sujet 6 (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 2.</strong> Les variables explicatives se séparent
+par <code>+</code>, et non par une virgule ; les résidus sont ceux du
+modèle, <code>residuals(m)</code> ; pour avoir les plus grands d’abord,
+<code>decreasing = TRUE</code> ; les colonnes se choisissent après la
+virgule : <code>mal[, c("wilaya", "residu")]</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.54" lang="R">
+<div class="sourceCode" id="cb99"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" aria-hidden="true" tabindex="-1"></a>w<span class="sc">$</span>residu <span class="ot">&lt;-</span> <span class="fu">residuals</span>(m)</span>
+<span id="cb99-2"><a href="#cb99-2" aria-hidden="true" tabindex="-1"></a>mal <span class="ot">&lt;-</span> w[<span class="fu">order</span>(<span class="fu">abs</span>(w<span class="sc">$</span>residu), <span class="at">decreasing =</span> <span class="cn">TRUE</span>), ]</span>
+<span id="cb99-3"><a href="#cb99-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(mal[, <span class="fu">c</span>(<span class="st">&quot;wilaya&quot;</span>, <span class="st">&quot;residu&quot;</span>)], <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.54">
+<pre><code>      wilaya   residu
+40 Khenchela  9.17744
+39   El Oued -8.86165
+8     Bechar -7.83013</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Corrigé du sujet 6 (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.55" lang="R">
+<div class="sourceCode" id="cb101"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb101-1"><a href="#cb101-1" aria-hidden="true" tabindex="-1"></a>droite <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) {</span>
+<span id="cb101-2"><a href="#cb101-2" aria-hidden="true" tabindex="-1"></a>  pente <span class="ot">&lt;-</span> <span class="fu">cov</span>(x, y) <span class="sc">/</span> <span class="fu">var</span>(x)</span>
+<span id="cb101-3"><a href="#cb101-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">constante =</span> <span class="fu">mean</span>(y) <span class="sc">-</span> pente <span class="sc">*</span> <span class="fu">mean</span>(x), <span class="at">pente =</span> pente)</span>
+<span id="cb101-4"><a href="#cb101-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb101-5"><a href="#cb101-5" aria-hidden="true" tabindex="-1"></a><span class="fu">droite</span>(w<span class="sc">$</span>urbanisation, w<span class="sc">$</span>analphabetisme)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.55">
+<pre><code>constante     pente 
+35.893126 -0.195587 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sujet 6 · Régression et lecture d’un modèle">
+<h2>Corrigé du sujet 6 (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.56" lang="R">
+<div class="sourceCode" id="cb103"><pre
+class="sourceCode r"><code class="sourceCode r"><span id="cb103-1"><a href="#cb103-1" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(<span class="fu">lm</span>(analphabetisme <span class="sc">~</span> urbanisation, <span class="at">data =</span> w))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.56">
+<pre><code> (Intercept) urbanisation 
+   35.893126    -0.195587 </code></pre>
+</div>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Évaluation · chapitre 1</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

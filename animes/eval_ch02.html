@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trois sujets d'examen — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Trois sujets d'examen</h1><div class="sous">Chapitre 2 · Évaluation</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Sujet A</li>
+<li>Sujet B</li>
+<li>Sujet C</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Exercice 1 · Lire du code (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On exécute :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>pib <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Algerie =</span> <span class="dv">240</span>, <span class="at">Maroc =</span> <span class="dv">144</span>, <span class="at">Tunisie =</span> <span class="dv">48</span>)       <span class="co"># milliards de dollars</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>pop <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">46</span>, <span class="dv">37</span>, <span class="dv">12</span>)                                      <span class="co"># millions d&#39;habitants</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>par_tete <span class="ot">&lt;-</span> <span class="dv">1000</span> <span class="sc">*</span> pib <span class="sc">/</span> pop</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Donnez le résultat de : a. <code>names(pib)[2]</code> b.
+<code>round(par_tete)</code> c. <code>names(which.max(par_tete))</code>
+d. <code>sum(pib[pib &gt; 100])</code> e.
+<code>round(100 * pib / sum(pib))</code></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Exercice 2 · Écrire du code (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un tableau <code>ventes</code> a les colonnes <code>mois</code> (1 à
+12), <code>produit</code> (texte) et <code>montant</code> (en DA).</p>
+</div>
+<div class="etape">
+<ol type="a">
+<li>Écrivez la ligne qui donne le montant total par produit. (1
+point)</li>
+<li>Écrivez la ligne qui garde les ventes du second semestre dont le
+montant dépasse 10 000 DA. (1 point)</li>
+<li>Écrivez une fonction <code>part(x)</code> qui rend la part de chaque
+élément dans le total, en pourcentage arrondi à une décimale. (1,5
+point)</li>
+<li>Écrivez une boucle <code>for</code> qui affiche, pour chaque mois de
+1 à 12, le montant total du mois. (1,5 point)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Exercice 3 · Lire une estimation (5 points) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Sur 300 salariés (données fictives), on a estimé le logarithme du
+salaire :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.2" lang="R">
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>mA <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(salaire) <span class="sc">~</span> educ <span class="sc">+</span> exper <span class="sc">+</span> femme, <span class="at">data =</span> s)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(mA)<span class="sc">$</span>coefficients, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.2">
+<pre><code>            Estimate Std. Error  t value Pr(&gt;|t|)
+(Intercept)   9.7524     0.0831 117.3286   0.0000
+educ          0.0682     0.0060  11.2932   0.0000
+exper         0.0148     0.0021   6.9967   0.0000
+femme        -0.0863     0.0453  -1.9052   0.0577</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Exercice 3 · Lire une estimation (5 points) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.3" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(mA)<span class="sc">$</span>r.squared, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.3">
+<pre><code>[1] 0.383</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Exercice 3 · Lire une estimation (5 points) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li>Interprétez le coefficient de <code>educ</code>. (1 point)</li>
+<li>Calculez, en pourcentage, l’écart de salaire entre les femmes et les
+hommes, à études et expérience égales. On donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mi>−</mi><mn>0</mn><mo>,</mo><mn>0863</mn></mrow></msup><mo>≈</mo><mn>0</mn><mo>,</mo><mn>917</mn></mrow><annotation encoding="application/x-tex">e^{-0{,}0863} \approx 0{,}917</annotation></semantics></math>.
+(1 point)</li>
+<li>Le coefficient de <code>femme</code> est-il significatif au seuil de
+5 % ? Et au seuil de 10 % ? (1 point)</li>
+<li>Donnez un intervalle de confiance à 95 % approché pour le
+coefficient de <code>exper</code>. (1 point)</li>
+<li>Citez deux variables absentes du modèle qui pourraient biaiser le
+coefficient de <code>femme</code>. (1 point)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Exercice 4 · Un problème : l’équilibre d’un marché (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La demande d’un bien est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Q</mi><mi>d</mi></msup><mo>=</mo><mn>120</mn><mo>−</mo><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">Q^d = 120 - 2p</annotation></semantics></math>
+et l’offre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Q</mi><mi>s</mi></msup><mo>=</mo><mn>20</mn><mo>+</mo><mn>3</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">Q^s = 20 + 3p</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<ol type="a">
+<li>Calculez à la main le prix et la quantité d’équilibre. (1
+point)</li>
+<li>Écrivez l’équilibre sous la forme d’un système
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>Q</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>p</mi></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">M \begin{pmatrix} Q \\ p \end{pmatrix} = b</annotation></semantics></math>
+et donnez les lignes de R qui le résolvent. (2 points)</li>
+<li>L’État impose une taxe de 5 DA par unité, payée par les vendeurs :
+l’offre devient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Q</mi><mi>s</mi></msup><mo>=</mo><mn>20</mn><mo>+</mo><mn>3</mn><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>−</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Q^s = 20 + 3(p - 5)</annotation></semantics></math>.
+Calculez le nouveau prix payé par les acheteurs. Quelle part de la taxe
+supportent-ils ? (2 points)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Corrigé du sujet A (1/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong> Un point par réponse.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.4" lang="R">
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>pib <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">Algerie =</span> <span class="dv">240</span>, <span class="at">Maroc =</span> <span class="dv">144</span>, <span class="at">Tunisie =</span> <span class="dv">48</span>); pop <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">46</span>, <span class="dv">37</span>, <span class="dv">12</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>par_tete <span class="ot">&lt;-</span> <span class="dv">1000</span> <span class="sc">*</span> pib <span class="sc">/</span> pop</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(pib)[<span class="dv">2</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.4">
+<pre><code>[1] &quot;Maroc&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Corrigé du sujet A (2/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.5" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(par_tete)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.5">
+<pre><code>Algerie   Maroc Tunisie 
+   5217    3892    4000 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.6" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(<span class="fu">which.max</span>(par_tete))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.6">
+<pre><code>[1] &quot;Algerie&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Corrigé du sujet A (3/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.7" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(pib[pib <span class="sc">&gt;</span> <span class="dv">100</span>])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.7">
+<pre><code>[1] 384</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.8" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> pib <span class="sc">/</span> <span class="fu">sum</span>(pib))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.8">
+<pre><code>Algerie   Maroc Tunisie 
+     56      33      11 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Corrigé du sujet A (4/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.9" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(montant <span class="sc">~</span> produit, <span class="at">data =</span> ventes, <span class="at">FUN =</span> sum)          <span class="co"># a (ou tapply)</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>ventes[ventes<span class="sc">$</span>mois <span class="sc">&gt;=</span> <span class="dv">7</span> <span class="sc">&amp;</span> ventes<span class="sc">$</span>montant <span class="sc">&gt;</span> <span class="dv">10000</span>, ]             <span class="co"># b</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>part <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> x <span class="sc">/</span> <span class="fu">sum</span>(x), <span class="dv">1</span>)                  <span class="co"># c</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (m <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>) <span class="fu">print</span>(<span class="fu">sum</span>(ventes<span class="sc">$</span>montant[ventes<span class="sc">$</span>mois <span class="sc">==</span> m]))    <span class="co"># d</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Corrigé du sujet A (5/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li>Une année d’études en plus va avec un salaire plus élevé d’environ
+6.8 %, à expérience et sexe égaux.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msup><mi>e</mi><mi>β</mi></msup><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">100\,(e^{\beta} - 1)</annotation></semantics></math>
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo></mrow><annotation encoding="application/x-tex">\beta =</annotation></semantics></math>
+-0.0863 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>×</mo><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>917</mn><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo></mrow><annotation encoding="application/x-tex">100 \times (0{,}917 - 1) =</annotation></semantics></math>
+-8.3 %.</li>
+<li>Sa valeur p est 0.0577 : elle dépasse 0,05, donc le coefficient
+n’est pas significatif au seuil de 5 % ; elle est inférieure à 0,10,
+donc il l’est au seuil de 10 %. On ne peut pas affirmer, au seuil usuel,
+qu’il existe un écart.</li>
+<li>Coefficient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>±</mi><annotation encoding="application/x-tex">\pm</annotation></semantics></math>
+2 écarts types : 0.0148
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>2</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">\pm 2 \times</annotation></semantics></math>
+0.0021, soit de 0.0106 à 0.0190.</li>
+<li>Par exemple le secteur d’activité, le temps de travail, la
+profession, l’ancienneté dans l’entreprise.</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 4.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Corrigé du sujet A (6/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mo>−</mo><mn>2</mn><mi>p</mi><mo>=</mo><mn>20</mn><mo>+</mo><mn>3</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">120 - 2p = 20 + 3p</annotation></semantics></math>
+donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">p = 20</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mn>80</mn></mrow><annotation encoding="application/x-tex">Q = 80</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>+</mo><mn>2</mn><mi>p</mi><mo>=</mo><mn>120</mn></mrow><annotation encoding="application/x-tex">Q + 2p = 120</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>−</mo><mn>3</mn><mi>p</mi><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">Q - 3p = 20</annotation></semantics></math>.</li>
+</ol>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.10" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">solve</span>(<span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="fu">c</span>(<span class="dv">1</span>, <span class="sc">-</span><span class="dv">3</span>)), <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">20</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.10">
+<pre><code>[1] 80 20</code></pre>
+</div>
+</div>
+<div class="etape">
+<ol start="3" type="a">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mo>−</mo><mn>2</mn><mi>p</mi><mo>=</mo><mn>20</mn><mo>+</mo><mn>3</mn><mi>p</mi><mo>−</mo><mn>15</mn></mrow><annotation encoding="application/x-tex">120 - 2p = 20 + 3p - 15</annotation></semantics></math>
+donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>23</mn></mrow><annotation encoding="application/x-tex">p = 23</annotation></semantics></math>.
+Les acheteurs paient 3 DA de plus, soit 60 % de la taxe ; les vendeurs
+reçoivent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>23</mn><mo>−</mo><mn>5</mn><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">23 - 5 = 18</annotation></semantics></math>,
+soit 2 DA de moins.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet A">
+<h2>Corrigé du sujet A (7/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.11" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">solve</span>(<span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>), <span class="fu">c</span>(<span class="dv">1</span>, <span class="sc">-</span><span class="dv">3</span>)), <span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">5</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.11">
+<pre><code>[1] 74 23</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Exercice 1 · Lire du code (5 points) (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Donnez ce qu’affiche chaque bloc.</p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Exercice 1 · Lire du code (5 points) (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.12" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># a</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">8</span>, <span class="dv">5</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>x[x <span class="sc">&gt;</span> <span class="dv">4</span>] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>x</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="co"># b</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="dv">2</span>); <span class="fu">t</span>(m) <span class="sc">%*%</span> m</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="co"># c</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(v) { v[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">99</span>; v }</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>); b <span class="ot">&lt;-</span> <span class="fu">f</span>(a); a</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="co"># d</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>) { <span class="cf">if</span> (i <span class="sc">%%</span> <span class="dv">3</span> <span class="sc">==</span> <span class="dv">0</span>) <span class="cf">next</span>; z <span class="ot">&lt;-</span> z <span class="sc">+</span> i }</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>z</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a><span class="co"># e</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a><span class="fu">paste0</span>(<span class="st">&quot;T&quot;</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">collapse =</span> <span class="st">&quot;-&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Exercice 2 · Écrire du code (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li>Écrivez une fonction <code>gini_simple(x)</code> qui rend l’écart
+moyen absolu à la moyenne, divisé par deux fois la moyenne :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mstyle displaystyle="true"><mfrac><mrow><mfrac><mn>1</mn><mi>n</mi></mfrac><mo>∑</mo><mo stretchy="false" form="prefix">|</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="prefix">|</mo></mrow><mrow><mn>2</mn><mover><mi>x</mi><mo accent="true">‾</mo></mover></mrow></mfrac></mstyle><annotation encoding="application/x-tex">\dfrac{\frac{1}{n}\sum |x_i - \bar{x}|}{2\bar{x}}</annotation></semantics></math>.
+(2 points)</li>
+<li>Que rend-elle pour <code>c(10, 10, 10)</code> ? Pour
+<code>c(0, 0, 30)</code> ? (1 point)</li>
+<li>Écrivez les lignes qui tirent 1 000 fois un échantillon de 50
+revenus d’une loi log-normale (<code>rlnorm(50, 10, 0.5)</code>),
+calculent <code>gini_simple()</code> à chaque fois et tracent
+l’histogramme des 1 000 valeurs. Fixez la graine. (2 points)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Exercice 3 · Lire une estimation (5 points) (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Sur les données annuelles de l’Algérie (Our World in Data), on a
+régressé la croissance du PIB en dollars courants sur la variation du
+prix du Brent, les deux en différences de logarithmes.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.13" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>mB <span class="ot">&lt;-</span> <span class="fu">lm</span>(dy <span class="sc">~</span> db, <span class="at">data =</span> dz)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(mB)<span class="sc">$</span>coefficients, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.13">
+<pre><code>            Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept)    0.021      0.015   1.389    0.174
+db             0.346      0.055   6.247    0.000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Exercice 3 · Lire une estimation (5 points) (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.14" lang="R">
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">R2 =</span> <span class="fu">summary</span>(mB)<span class="sc">$</span>r.squared, <span class="at">n =</span> <span class="fu">nobs</span>(mB)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.14">
+<pre><code>    R2      n 
+ 0.534 36.000 </code></pre>
+</div>
+</div>
+<div class="etape">
+<ol type="a">
+<li>Interprétez le coefficient de <code>db</code>. Comment s’appelle un
+coefficient de ce type ? (1,5 point)</li>
+<li>Le prix du Brent augmente de 20 %. Quelle variation du PIB en
+dollars le modèle prévoit-il ? (1 point)</li>
+<li>Interprétez la constante. (1 point)</li>
+<li>Pourquoi a-t-on estimé en différences plutôt qu’en niveaux ? (1,5
+point)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Exercice 4 · Un problème : le modèle de Leontief (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une économie a deux branches, l’énergie et l’industrie. Le tableau
+des échanges est :</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Énergie</th>
+<th>Industrie</th>
+<th>Demande finale</th>
+<th>Production</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Énergie</td>
+<td>20</td>
+<td>60</td>
+<td>120</td>
+<td>200</td>
+</tr>
+<tr>
+<td>Industrie</td>
+<td>40</td>
+<td>30</td>
+<td>230</td>
+<td>300</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<ol type="a">
+<li>Calculez la matrice des coefficients techniques
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>.
+(1,5 point)</li>
+<li>Écrivez les lignes de R qui calculent l’inverse de Leontief et les
+multiplicateurs de production. (1,5 point)</li>
+<li>On donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1.169</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.260</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.260</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1.169</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">L = \begin{pmatrix} 1.169 &amp; 0.260 \\ 0.260 &amp; 1.169 \end{pmatrix}</annotation></semantics></math>.
+La demande finale d’industrie augmente de 100. De combien la production
+de chaque branche augmente-t-elle ? Quel est le multiplicateur de
+l’industrie ? (2 points)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (1/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong> Un point par bloc.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.15" lang="R">
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">8</span>, <span class="dv">5</span>); x[x <span class="sc">&gt;</span> <span class="dv">4</span>] <span class="ot">&lt;-</span> <span class="dv">0</span>; x                          <span class="co"># a</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.15">
+<pre><code>[1] 3 0 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (2/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.16" lang="R">
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="dv">2</span>); <span class="fu">t</span>(m) <span class="sc">%*%</span> m                            <span class="co"># b</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.16">
+<pre><code>     [,1] [,2]
+[1,]    5   11
+[2,]   11   25</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (3/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.17" lang="R">
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="cf">function</span>(v) { v[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">99</span>; v }</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>); b <span class="ot">&lt;-</span> <span class="fu">f</span>(a); a                                 <span class="co"># c : la fonction travaille sur une copie</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.17">
+<pre><code>[1] 1 2</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.18" lang="R">
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="dv">0</span>; <span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>) { <span class="cf">if</span> (i <span class="sc">%%</span> <span class="dv">3</span> <span class="sc">==</span> <span class="dv">0</span>) <span class="cf">next</span>; z <span class="ot">&lt;-</span> z <span class="sc">+</span> i }; z   <span class="co"># d : 55 - (3 + 6 + 9)</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.18">
+<pre><code>[1] 37</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (4/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.19" lang="R">
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">paste0</span>(<span class="st">&quot;T&quot;</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="at">collapse =</span> <span class="st">&quot;-&quot;</span>)                           <span class="co"># e</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.19">
+<pre><code>[1] &quot;T1-T2-T3&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (5/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.20" lang="R">
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>gini_simple <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">mean</span>(<span class="fu">abs</span>(x <span class="sc">-</span> <span class="fu">mean</span>(x))) <span class="sc">/</span> (<span class="dv">2</span> <span class="sc">*</span> <span class="fu">mean</span>(x))</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="fu">gini_simple</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">10</span>, <span class="dv">10</span>)); <span class="fu">gini_simple</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">30</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.20">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.20">
+<pre><code>[1] 0.666667</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (6/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.21" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">replicate</span>(<span class="dv">1000</span>, <span class="fu">gini_simple</span>(<span class="fu">rlnorm</span>(<span class="dv">50</span>, <span class="dv">10</span>, <span class="fl">0.5</span>)))</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="fu">hist</span>(g, <span class="at">breaks =</span> <span class="dv">30</span>, <span class="at">col =</span> <span class="st">&quot;#1F65B7&quot;</span>, <span class="at">border =</span> <span class="cn">NA</span>, <span class="at">main =</span> <span class="st">&quot;&quot;</span>, <span class="at">xlab =</span> <span class="st">&quot;indice&quot;</span>, <span class="at">las =</span> <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape zoom">
+<div class="centre">
+<p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAB0QAAANICAIAAADYYMuAAAAACXBIWXMAAC4jAAAuIwF4pT92AAAgAElEQVR4nOzdZ5hV1dk/4DOFJh2GXkVRKQKhiaCg0iOJWIOoSBGMb3xVjBgVhGgAjSVBo9GYCBFjEFAQI5EggjRxEBFEAQ0IAiICQxl6meH/4fyv/R6H4gDnzMzW+/70rH3Wes46wxev37VcO+nIkSMRAAAAAAAKtuT83gAAAAAAAN9PmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsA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69atR89ctGhRp06dgr/eGWecMXz48DzrCQAAAADksdQ8+6bt27ePGzduzJgxixYtOt6ciy66qH///tdee22xYsVin7dr12727NmvvPLK//zP/2RmZkYikezs7H79+rVr1y4f3821e/fu4/2W//73v7HD995775jT6tWrV6lSpRwPe/bs+dprr02ePDk6nD17dr169fr27dulS5eaNWseOHBgzZo148aNmzhx4sGDB4NVo0aNij1+mwc9AQAAAIC8lHTkyJGEfkF2dvY777wzZsyYN9544+hDuFHly5fv1atX//7969Wrd+JuS5cubd++fUZGRnQ4cuTI+++/P847zrUlS5b85Cc/OZ0OL7/88jFvpN21a1fHjh3T09Nz2eeee+55/PHHTzwnET0LuIEDB44aNSoSidx1111//OMf83s7ABButQdMy+8tfMfaF7rk9xYAACCvJfCahVWrVg0ZMqRWrVpdunQZP3780UluUlLSpZde+s9//vPrr7/+wx/+8L1JbiQSady48UsvvRQMp0yZEudNFwwlS5acMWNGjx49vndm0aJFn3rqqdykronoCQAAAADkmfiHubt37x4zZkzbtm3r1q07YsSIDRs2HD2nUqVKv/nNb7744ouZM2def/31RYoUyX3/yy+/vFWrVtF65cqV8dl0wVOiRIlx48ZNnz69Q4cOycnH+GcqWbJk//79ly9ffscdd+RjTwAAAAAgb8T/ztzKlSvv2bPnmB8lJyd37Nixf//+P//5zwsVKnTKX9GhQ4cPPvggEons3r37lJucvsqVKw8bNux0OjRq1OjEEzp27NixY8dt27alp6evWrUqMzMzJSUlLS2tXr16LVq0KFy48Cl8aSJ6AgAAAACJFv8w95hJbrVq1fr06XPLLbfUqlXr9L+iXLly0SLHe9LyWOXKlX/729/mwReVK1eua9euBb8nAAAAAJA48Q9zY6WkpHTt2rV///6XX355SkpKvNru2LEjWlSuXDlePQEAAAAACrJEhbm1atXq27dvv379qlWrFvfmV1xxRd26dSORSKVKleLeHAAAAACgAIp/mHvVVVf179+/U6dOx3zFVlw0bdq0adOmCWoOAAAAAFAAxT/Mff311+PeEwAAAADgRy6xd+ZGLVu2bNmyZT179jzBnPfee2/u3LmXXHLJxRdfnAdbAgAo+GoPmJbfWwAAAAqQRN2EEDV16tQWLVo0atTovvvuO/HMVatWDR06tG3btvXq1XvjjTcSuisAAAAAgNBJVJibnZ39q1/9qlu3bosWLYpEIhkZGblcuHLlyiuvvLJ///7Z2dkJ2hsAAAAAQOgkKswdMGDAn//852C4d+/e/fv353753/72t379+iVgXwAAAAAAoZSQMPeVV1558cUXczzctm3bCZakpaWVKFEi9snf//73V155Jf6bAwAAAAAIofiHuQcPHrznnnuCYZkyZUaMGLF69eqqVaueYFX37t23b98+adKks88+O3g4aNCgQ4cOxX2HAAAAAAChE/8wd/LkyZs2bYrWZ5999tKlSx944IE6dep878LU1NQrr7zyww8/bNSoUfTJN9988/rrr8d9hwAAAAAAoRP/MPftt98O6vHjx9esWfOklpcpU2b06NHB8D//+U/cdgYAAAAAEFrxD3MXLlwYLS666KKmTZueQodmzZq1bNkyRzcAAAAAgB+z1Lh3DO5YaNWq1Sk3adWqVTTGDbr9OO3YsWP8+PHz589fvHjxli1bduzYUahQoTJlylSvXr1FixaXXHLJz3/+80KFCp1UzyNHjsycOXPKlCnp6elffvnlzp07k5KSypQpU7du3Ysvvvjaa689tQgeAAAAAEio+Ie5u3btihbly5c/5SZpaWk5uv3YZGZmDh48ePTo0Xv37o19fvDgwT179nz99dfp6enPPPNMxYoVBw0aNHDgwJSUlNy0nTlz5p133vnpp5/meL558+bNmzfPnz//0Ucf7dChwzPPPHPuuefG7ccAAAAAAKct/tcslC5dOlpkZmaecpNt27ZFizJlysRhT2GzZMmS888//5lnnsmR5B5t8+bNgwYNat269ebNm7+37SOPPNKhQ4ejk9wcZsyY0bx583//+98nsWMAAAAAIMHifzK3QoUKGRkZkUhk1apVp9xk2bJl0aJixYrx2VZ4LF++vEOHDtG/YVSNGjWuvvrqxo0blytX7uDBg5s2bfrggw8mT54cRL0LFy5s3779nDlzypYte7y2o0aNeuCBB2KfFCtWrFWrVjVq1MjOzl63bt2CBQsOHToU/Wj37t1XXXXVjBkzLrroogT8RAAAAADgpMU/zK1fv/7KlSsjkcj06dP37t17xhlnnGyHr7766r333ovW9erVi+/2Crjs7OxevXoFSW5ycvIjjzzy61//OsctCrfffvu2bdtuueWWyZMnR598+umn991331/+8pdjtl28ePGgQYOCYeHChYcPHz5gwIDgGHUkEtm8efNjjz325JNPRocHDhy4/vrrly9fXrJkyTj+QAAAAADg1MQ/zO3ateukSZMikcjOnTsfeuih3//+9ye1/NChQ3379s3KyooOu3TpEvcdFmQTJkz46KOPguHDDz987733HnNmuXLlJkyYcNlll82dOzf65K9//et999135plnHj35rrvuOnz4cLQuUqTIu+++26ZNmxxzKlas+MQTTzRo0KBv377RJxs2bHjkkUdGjhx5mj8KAOCHrfaAafm9he9Y+8KP6z+hAQB+POJ/Z+7PfvazYsWKRevHHnvs4YcfDmLE77Vu3brOnTvPnDkzOixWrFi3bt3ivsOCbMKECUFdqVKle+655wSTU1NThw8fHgyPHDkSjdFzmD9/fhD4RiKR3//+90cnuYE+ffrccMMNwfDZZ589nbuPAQAAAIB4iX+YW6lSpYEDBwbDYcOGnXfeeY8++uiSJUuCK1lzyMjImDJlSt++fevWrTtr1qzg+cCBAytVqhT3HRZkixYtCuoOHToUKVLkxPPbtGlTqlSpYLh48eKj57z44otBXadOndtvv/3EPR999NHU1P9/ZDszMzM2XwYAAAAA8kv8r1mIRCL33XfflClTPvvss+hw9erV999///3335+SklKzZs20tLQzzjijcOHC+/bt27179/r162Nf9hWoX7/+fffdl4jtFWSbNm0K6mNemJBDSkpKjRo1gj/1N998k2NCdnb2G2+8EQx79+6d4/rdo1WvXr1jx45vv/12dDhx4sRbbrklN5sHAAAAABInIWFuyZIlp0+fftFFF61Zsyb2eVZW1po1a3I8PKbatWtPnz79R/jqreTk/zsrHRyPPbFChQoF9dFB7eLFi7dv3x4Mf/rTn+amZ9euXYMwd+7cuQcPHixcuHBuFgIAAAAACRL/axaiqlat+uGHH/bo0eMU1l533XULFy6sVq1a3HdV8FWvXj2ov/3229ws2bp16zGXR6Wnpwd1sWLFmjRpkpuerVu3Dup9+/YtWbIkN6sAAAAAgMRJVJgbiUTKly8/bty4GTNmXHXVVbGnR48nNTW1e/fu06dPHz9+fIUKFRK3sYIs9tVks2fP/t75mzZt2rBhwzGXR33yySdBXb9+/e+9YyGqYcOGsWeEly5dmptVAAAAAEDiJOSahVjt27dv3779li1b5s+fv2jRomXLlm3bti0zM3PPnj3FixcvXbp0uXLlzj///GbNmrVp0+ZHm+EGbr755rFjx0br5cuXT58+vVOnTieY/7e//S2oixcvfu211+aYsHr16qA+66yzcrmNIkWKVK1aNYiJV61alcuFAAAAAECCJDzMjapQoUL37t27d++eN18XXpdddlmnTp2mT58eHd58882zZ88+55xzjjl5/vz5I0eODIYPPPBA6dKlc8xZt25dUFepUiX3O6lSpUoQ5sY2AQAAAADyRQKvWeDU/P3vf69Zs2a03rRpU/PmzUeMGBF7l0IkEvniiy/uvffeSy+9dN++fdEnXbp0uffee4/uFnujblpaWu63EXtKOrYJAAAAAJAvhLkFTpUqVebOnXvBBRdEh7t27RoyZEiNGjWqVKnSqFGjBg0alC9f/txzz3388ccPHToUndO3b99Jkyalph7jnPXOnTuDukSJErnfRsmSJYN6+/btp/JLAAAAAID4yaNrFjgpNWvWXLBgwYQJE8aOHfvvf/87+nDTpk2bNm2KnVa6dOkbb7yxX79+P/nJT47Z5+DBg9nZ2cGwaNGiud9DkSJFgnr//v0nsfuTdODAgSeffPKrr76Ke+cFCxZEi6ysrLg3BwAAAIA8JswtoJYvXz5jxowlS5acYM7OnTunTJmSnZ19xx13nHfeeUdPOHz4cOwwJSUl9xuIPecbHAFOhGeffXbw4MGJ6x+JRJYuXZrQ/gAAAACQBxIe5q5aterjjz9eu3ZtZmbm7t27jxw5crIdRo0alYiNFVjZ2dlDhw599NFHg/OkqampzZo1a9KkSbly5Q4ePLh58+aPPvpo+fLlkUhkw4YNzz333F//+tcHH3xw6NChOVolJ3/nGo2TymQPHjx4vD7xdVLnhU/NSaXYAAAAAFAwJSrMzc7Ofu6555555pmVK1eeZqsfW5h7yy23jBkzJhjeeuutQ4YMqV69eo5pn3766eDBg998881IJHL48OFhw4ZlZGQ89dRTsXMKFSoUOzyp2xJiJ8deuRB3v/zlLwsXLrxq1aq4d3733XcXLVoUiUQaNWoU9+YAAAAAkMcSEubu3r378ssvnzNnTiKa/7D95S9/iU1yX3jhhf79+x9zZsOGDadMmTJ48OCRI0dGnzz99NOXXnpp9+7dgzkpKSnFihXbt29fdHhSYW6wKvLdl6HFXXJy8i233JKIzgMHDoyGuUlJSYnoDwAAAAB5KSH/+3zfvn0luadg7969999/fzC8+eabj5fkBkaMGNG6detgeP/99+e4yKJ8+fJBvXPnztxvZseOHcdsAgAAAADki/ifzP3oo48mTpx49PMyZcqUKiZwX50AACAASURBVFUqx//4T6yJEydu3749GD7wwAO5WXX33Xe///770XrlypUffPDBhRdeGHxatWrVDRs2ROt169blfjNfffVVUB99yQMAAAAAkMfiH+a+/PLLscMuXbrcfffdF1xwQalSpeL+XT8ws2bNCuqaNWuec845uVnVrl272OG8efNiw9w6deosXLgwWq9fvz6XOzl8+PA333wT2ySXCwEA8kbtAdPyewsAAJDX4n/Nwvz584P64Ycffvvttzt27CjJzY3Vq1cHdc2aNXO5Ki0trXDhwsEwx/Hb888/P6hXrlyZ4xKG41m5cmVWVlYw9AIxAAAAAMh38T+ZG/zv+fXq1XvwwQfj3v8HbPfu3UGdmnoS/zSxL/jas2dP7EfNmzcP6oyMjM8///y888773obz5s0L6uTk5GbNmuV+MwAQXg57AgAABVn8T+YGL87q3Llz3Jv/sJUtWzaoMzIycrlq7969Bw4cCIY5XlbWpk2b2HO7s2fPzk3P2AsfmjVrFrsxAAAAACBfxD/MTUlJiRa1atWKe/MftsqVKwf1559/vn///tys+uSTT47XJBKJFC9evH379sFwzJgx39swIyNjypQpwfDKK6/MzTYAAAAAgISKf5hboUKFaBGkuuTSxRdfHNQHDx58++23c7Nq2rTv/A+hOd6HFolEevXqFdTp6ekLFiw4ccM///nPwVHf1NTUG2+8MTfbAAAAAAASKv5hbvCyrM2bN8e9+Q9bt27dkpP/71/kd7/73cGDB0+8ZPv27c8991wwrFKlytH3215zzTWxr1Pr16/fCc78fvbZZyNGjAiG119/fY0aNXK5fwAAAAAgceIf5v70pz+NFnPnzo178x+2GjVq9O7dOxh+/PHHvXv3PkHwmpmZed1118WG5kOGDIl9GVpUamrqI488EgxXrFjRpUuXrVu3Ht1w0aJFnTp1Co7lnnHGGcOHDz+lnwIAAAAAxFn8w9ybbrqpXLlykUhk3rx5n376adz7/7CNGDGiatWqwXDcuHFNmzYdM2bMli1bYqdt2rTp+eefb9KkyYwZM4KHrVq1GjBgwDHb9uzZM/bq29mzZ9erV+83v/nNrFmzVq9evXz58qlTp954441t2rTZuHFjMG3UqFGxR3oBAAAAgHyUGveOJUuWfPbZZ6+//vqsrKxbbrll5syZZ5xxRty/5YeqcuXK77zzTrt27YKTsytWrOjbt28kEqlatWq5cuWOHDmSkZGxadOmHAvr1av31ltvpaYe9x/0pZde2rhxY3p6enS4devWxx577LHHHjve/Hvuuad///6n+3sAAAAAgDiJ/8ncSCTSo0ePP/7xj0lJSenp6V26dPnqq68S8S0/VPXr11+6dGlwW0Vg48aNn3766WeffXZ0ktu3b9/09PTy5cufoG3JkiVnzJjRo0eP791A0aJFn3rqqccff/xkdw4AAAAAJE5CwtxIJHLXXXdNnTq1atWqc+fObdCgwW233fbee+/t3r07QV/3A1O1atWpU6fOnj27Z8+epUqVOt608uXLDxgwYMmSJS+++GLJkiW/t22JEiXGjRs3ffr0Dh06xL5pLVCyZMn+/fsvX778jjvuOK0fAAAAAADEW/yvWRg2bNiePXt27969b9++xo0bb9y4cc+ePc8///zzzz+fnJxcpkyZUqVKpaSk5L7hqlWr4r7JUGjbtm3btm2zs7NXrFixbNmybdu27dy5Mzk5uXTp0mlpaU2aNDn77LNPoW3Hjh07duy4bdu29PT0VatWZWZmpqSkpKWl1atXr0WLFoULF477DwEAAAAATl/8w9yHH374eB9lZ2dv27Zt27Ztcf/SH7Dk5OQGDRo0aNAgvm3LlSvXtWvX+PYEAAAAABInUdcsAAAAAAAQR8JcAAAAAIAQiP81CzfddFPJkiULFy6cmpqalJR0zBdtAQAAAABwUuIf5o4dOzbuPQEAAAAAfuQcmwUAAAAACAFhLgAAAABACMT/mgUAAICo2gOm5fcWvmPtC13yewsAAKfOyVwAAAAAgBDIu5O5Bw8eXLZs2SeffLJly5bMzMydO3f27NnzwgsvzLMNAAAAAACEV8LD3D179kycOHHMmDELFiw4dOhQ7EfNmjXLEeZOnz59xowZ99xzT8WKFRO9MQAAAACAEEnsNQsvv/xyzZo1+/TpM2fOnBxJ7jFNnjz58ccfb9CgwVtvvZXQjQEAAAAAhEuiTuYePny4Z8+eEydOPKlV//nPfyKRyNatW7t37/7qq69ec801idkdAAD8YBW0d44BABAvCQlzjxw50q9fv2MmuUlJSUeOHDnmqv/+979r1qyJ1llZWb17927cuHHdunUTscMw2r9//5dffrljx45ChQqVKVPmzDPPTE09rX++vXv3rlmzZufOnUlJSWXKlKlTp06RIkXitVsAAAAAIL4Scs3CuHHjxo4dGwyTkpIuv/zy559/ftmyZXv37j3eqjp16owdO7ZcuXLR4Z49e+69995EbC9cdu3aNWrUqFatWhUvXrxBgwZt2rRp2bLlOeecU7JkyUsuueSFF17Yv3//STVcv379gw8+2KhRoxIlSjRs2LBNmzatW7euX79+8eLFL7zwwj/84Q87duxI0G8BAAAAAE5Z/MPcQ4cOPfjgg8HwggsuWL58+VtvvXXrrbc2bNiwaNGix1uYkpJy0003zZs3r2zZstEnU6ZM+fLLL+O+wxAZP3782WefPXDgwPT09Ozs7NiP9u/fP3v27FtvvbVevXqzZs3KTbesrKzf/va3devWHT58+LJly3Ickc7Kyvrggw9+/etf161b95///Gc8fwYAAAAAcNriH+bOmDEjSGDbtWs3d+7c8847L/fL69Wr9+yzz0brI0eOvPnmm3HfYVgMGTKkR48emzdvPvG0tWvXdu7c+bXXXjvxtAMHDvzsZz976KGHDhw4cOKZW7duveGGG2ITeQAAAAAg38X/ztzp06dHi8KFC7/88suFChU62Q49evQYOnToqlWrIpHI3Llz77rrrjhvMQwee+yxESNGxD5p06ZN586da9WqlZ2dvXLlytdffz36J4pEIocOHbr55pvPO++8hg0bHq9hv3793n777dgnrVu37ty5c40aNbKzs9etWzdlypSlS5cGnw4fPrxatWq//OUv4/qzACAnb2oCAADIpfiHue+//3606N69e40aNU6hQ1JSUrdu3UaNGhWJRFasWBHPzYXE+++//8ADDwTDmjVrjh8/vlWrVrFzRowY8cQTT9x///3R2xL27t175513vvvuu8dsOHHixFdeeSUY1q5de8KECS1atIid89BDD7311ls33njjzp07o08GDhzYuXPnM888M16/CwAAAAA4ZfG/ZmHTpk3Rol27dqfcpEGDBjm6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b79+/eKcu3r16qFDh44bN27hwoXZ2dnB9dTU1FatWvXq1euGG27IyMhIcMUAAAAAwPER5obPjh07+vXrt3r16uBKu3bt4pmYmZn5xz/+8bHHHtu/f/9Rfzpr1qxZs2Y9+uijTz/99FVXXZWwigEAAACA45b4MPeWW26pWLFienp6qVKlUlNTS5TI32N5b7nllnxdPwndeuutsUlunPbv33/ppZe+//77xxy5adOmq6++evHixX/84x/zVCAAAAAAkHiJD3OffvrphK+Zg+IW5n7wwQd///vf8zCxX79+hyW5bdu27dKlS506dbKyslatWjVu3Lgvv/wy+OlDDz1Uq1atX//618dbMQAAcDT1b/qgsEv4NyuGdi3sEgCAY3DMQphs3769f//+eZg4ZsyYV155JejWr1//jTfeaNWqVeyYBx54YPz48ddcc8327dujV2699dYuXbo0aNDgeGoGAAAAABIif89AILFuvfXWNWvWRNv169ePc9ahQ4cGDhwYdGvVqjVnzpzDktyo7t27T548uVSpUtHuvn377r777uOqGAAAAABIkMSHud26dWvVqlWTJk3q1KlToUKFo45JTU1NT0//qRVq1qxZq1atatWqVapUqXz58uVylPD6k9Z77703fPjwaLtLly7nnXdenBPfeuutFStWBN3hw4dXq1btpwafeeaZ9913X9AdM2bMypUr81IuAAAAAJBQiQ9zJ0yYMGfOnMWLFz/yyCPBM55t2rR59NFHJ06cuGrVqr179x46dGjfvn2HDh3atm3b/PnzR48e3b9//5o1a0YHlypV6tlnn92wYcO2bdt27ty5K0cJrz85bdu27aabboq2U1NTn3zyyfjnjhw5Mmi3bdu2c+fOOY+PvsIu2s7MzIw9nwEAAAAAKCz5dczC7bff3rdv382bN7ds2XLmzJkzZ8686667OnfuXKdOndKlS0fHpKamVqpU6cwzz7zyyiuHDh26cuXKoUOHVq5ceeXKlT169Lj33nvzqbYwuuWWW9auXRtt33bbbaeddlqcE/fu3fvRRx8F3WuuueaYU8qVK9ejR4+gO3bs2NxUCgAAAADki3wJc4cMGfLUU09FIpHzzz9/6tSpbdq0iWdWyZIl+/fvP2vWrJNOOikSiTz00EP/8z//kx/lhc6ECRNeeumlaLtJkyYPPvhg/HNnzJixf//+oHvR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nPjRRx/dcccd1atXz+/CipX/9//+37nnnpuVlRWJRLZt29amTZvXXnvtsId5MzMzn3322dtuuy24Urdu3YEDBxZwqQBFUv2bPjj2IAAAAMhR/oa5L7/88i233LJly5Y4x48dO/b5558fPnz48OHDu3fvnq+1FSvnnHPO4MGDBw8eHO2uX7/+ggsuOOecc7p27Vq3bt39+/cvX778jTfeWLVqVTClVKlSo0ePLleuXCGVDAAAAAD8m/wKcw8dOnTVVVeNGTMmV7M+/PDDSCSyadOmnj17vvbaa5dffnn+VFcc3XfffRs2bHjmmWeCK3PmzJkzZ85RB6enp7/22mtt27YtqOoAAAAAgGMokR+LZmdn9+vX76hJbkpKyk/NWrp06fLly6PtzMzM6667bunSpflRXrH117/+9fnnn69UqVLOw5o3b/7pp5/27NmzYKoCAAAAAOKRL2Hu6NGjR44cGXRTUlIuvvji559/fsGCBXv27PmpWQ0bNhw5cmSVKlWi3d27dzuwNeF+9atffffddw899FCLFi0OC9ZLly590UUXvfLKK1988UWrVq0Kq0IAAAAA4KgSf8zCwYMH77333qDbunXrESNGNGnS5JgTU1NT+/bte/bZZ5933nlbt26NRCLjxo1btmxZw4YNE15kETBo0KAbb7wx2q5Xr178E6tWrTpo0KBBgwbt3r172bJlO3bsSE1NrVq1aoMGDVJTU/OnWAAAAADgeCU+zP3oo4+WLVsWbZ9//vmTJk0qWbJk/NObNm36zDPPXHXVVZFIJDs7+5133rnlllsSXmQR0LRp06ZNmx7PCuXKlTvttNMSVQ8AAAAAkK8Sf8zCxIkTo41SpUq9/PLLuUpyo6688srGjRtH259++mkiiwMAAAAACKfEh7kzZsyINnr27FmnTp08rJCSktK9e/doe/HixQmrDAAAAAAgtBIf5v7444/Rxvnnn5/nRZo3b37YagAAAAAAxVniw9xNmzZFG7Vq1crzIieccEK0sWvXrgTUBAAAAAAQcokPc7OysqKN1NTUPC+yd+/eaCM9PT0BNQEAAAAAhFziw9yqVatGG+vWrcvzImvXrj1sNQAAAACA4izxYW6NGjWijalTp+Z5kYkTJx62GgAAAABAcZb4MLdNmzbRxtixY/P2+rIFCxZMnjw52m7btm3CKgMAAAAACK20hK940UUXPfPMM5FIZPfu3TfddNPYsWNzdXjujh07rr/++szMzGi3c+fOCa8QAACAw9S/6YPCLuFfVgztWtglAEAySvyTuRdddFGtWrWi7XffffeKK67Yvn17nHMXL17cqVOnefPmRbt169a98MILE14hAAAAAEDoJD7MLV269ODBg4PuW2+9dfLJJz/44INff/31T03ZtWvXpEmTrr322hYtWgRJbiQSGTx4cKlSpRJeIQAAAABA6CQ+zI1EIjfccMPPf/7zoLtx48bBgwf/7Gc/q1SpUvPmzYPrjz32WKtWrRo2bFixYsWLLrpo5MiRBw8eDH568cUXX3vttflRHgAAAABA6CT+zNxIJJKamjpmzJhOnTrNmTMn9vqOHTsWLVoUdL/55pufWqF169avv/56rg7bLcI2b948e/bstWvXbtmyJRKJVK5cuUaNGmeffXZwnEUebNq06bPPPlu2bNn27dtTUlIyMjJOPvnk1q1bV6hQIXGFAwAAAAAJky9hbiQSKVeu3NSpU++6666nn346Ozs7/okpKSm33nrrI488kp6enk+1hcW+fftGjRr13HPPzZ8//6gDGjRocOONN950001Vq1aNf9l//OMfTz/99PTp04/871KyZMmuXbsOHDiwXbt2ea8bAAAAAMgH+XLMQlR6evqQIUPmzJnTt2/feJLZsmXLXn/99XPnzv3zn/8syZ0xY0aLFi369+//U0luJBJZvnz5oEGDmjRpMnbs2HjWXLdu3QUXXNCrV69p06YdNWE/ePDgu+++2759+5tuumn//v15rx4AAAAASLT8ejI3cPbZZ48cOTL6KOjs2bMXLFiwefPmbdu27du3r0KFCpUqVapateoZZ5zRqlWrNm3aVKxYMb/rCYUxY8ZcddVVhw4dimfw5s2bL7vssqFDh/bv3z+HYatWrerQocPKlSvjWfOFF15Yvnz5+PHjpeoAAAAAkCTyPcyNqly5cvfu3bt3714wHxdq//znPw9Lck866aR+/fqdf/75tWrVysrKWrt27ZQpU1588cUNGzYEY26++ebmzZu3bdv2qGseOHDg0ksvjU1ya9asef3113fp0qVOnTpZWVmrVq0aN27cSy+9tG3btuiAjz766He/+93zzz+fP98SAAAAAMidAgpzidOuXbv69esXm+TefPPNTz31VOnSpYMrzZo169y58x/+8Idrr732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pOThowEAAACABPICtKSzZcuWq6666uDBg9Hu6aef/t5778VzNsJP6d279xNPPBFtjxo16vHHHy9XrlwO4z/55JPgnWmRSKRPnz55/mggX3nhGAAAABQrXoCWdP7rv/5r3bp10XblypXffvvtSpUqHc+CN910U4kS//sfevv27Q899FAOgzMzMwcOHBh0GzVq1LVr1+P5dAAAAAAgIYS5yeXDDz98/fXXg+6wYcMaNGhwnGs2atQo9unaJ554Yvz48UcdmZ2dPXDgwDlz5gRX7rvvvtTU1OMsAAAAAAA4fsLc5DJ48OCg3bFjx0svvTQhyz7++OOVK1eOtrOysnr06HH//fdv2bIldszSpUt79er11FNPBVc6dOjQt2/fhBQAAAAAABwnZ+Ymkffff3/27NlBd+3atR07dsztIo8++ui555572MVatWq99NJLl156aWZmZiQSycrKeuCBBx5//PFzzjmnbt26+/fvX758+bx587Kzs2OnvPrqq159BgAAAABJQpibRObNmxfbXbp06dKlS3O7yObNm496/ZJLLhk1atT111+/b9++6JV9+/ZNnTr1qIMbNmz4/vvv16pVK7efDgAAAADkE8csFCNXXnnlrFmz2rZtm8OY1NTUm266ae7cuaecckqBFQYAAAAAHJMnc4uXFi1aTJ8+ffr06WPGjJk5c+Z33323Y8eO1NTUqlWrNm3atFOnTtdcc02dOnUKu0wAAAAA4HDC3CRyzz333HPPPQXwQeedd955551XAB8EAACQB/Vv+qCwSwCAZOSYBQAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACKQVdgEAAABAvOrf9EFhl5C8VgztWtglAOQvT+YCAAAAAIRAAp7M/e6779q1axfPyB9//DFoxzklEolMmzYtL2UBAAAAABQhCQhzd+/ePX369NzOysMUAAAAAIBiyzELAAAAAAAh4AVoALngdRMAAABAYcl7mFurVq0E1gEAAAAAQA7yHuauWbMmgXVQkHbs2PHRRx/Nnj172bJl27dvT0lJycjIOPnkk9u3b9+xY8f09PTCLhAAAAAAOJxjFoqXjRs3PvDAA8OHD9+zZ89RB1SrVu13v/vd7bffXrp06QKuDQAAAADIgRegFSOTJ09u3rz5M88881NJbiQS2bhx4z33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4RsB5EEybF8J3JDdIQPJTJgLkDsXXXRR7Gtq77rrrqysrBzG33fffTt37oy2U1NT4/+3/YLRrVu32O7vf//7Y05ZuXLln/70p6BbvXr1//iP/0h8ZQDHUugb8nPPPffBBx8E3REjRpx++unHs2ChfyOAvCn07SuxG7I7ZCCZpd5///2FXQNAmJQoUaJcuXLvvvtutLt69er9+/f/1L3a2LFjb7/99uCf6K+77rrrrrvuqCO3bt365ptvfvV/9u/fX6tWrVwVtmHDhueeey7oXnfddfXr1z/mrPr167/99tvr16+Pdr/55ptIJNKxY8efGr9u3bru3buvXLkyuPLAAw+cf/75uSoVICEKd0PetGlT9+7dDxw4EO0OGDDg1ltvTc5vBJDfitiG7A4ZSGrZAORSZmZmmzZtYvfSXr16LV26NHbM5s2b77vvvhIl/vULEFWrVv3xxx9/as3PP/88dsHf/OY3ua1qwYIFsStMnjw5zokTJ05MSUmJnXvJJZd88cUXhw3bt2/fiy++GPt2i0gk0rJly7179+a2VIBEKcQNeeDAgcGYypUrb9myJWm/EUABKGIbsjtkIGmlZMcc6QJAnFasWNG6desNGzYEV1JSUs4666yGDRump6evWrVqzpw5+/btC35asmTJCRMmxL4a4jBffPFF7PsZfvOb3/z1r3896sju3bvv2rXryOu7d++eO3du0G3RokVGRsaRwy6++OI777zzsIv33XffH//4x8MuNmzY8PTTT69Spcq+fft++OGH2bNnB68GjqpZs+acOXNq1679U18KoAAUyoa8adOm+vXr7969O9qtVq1aHk5m7N2791F/szjh3wigYBSxDdkdMpCc0gq7AIBQql+//kcffdStW7c1a9ZEr2RnZ8+bN2/evHlHDi5Xrtwrr7ySqL9mT5s2bfv27ccc9uWXXx71euPGjY+8+OCDD5YtW3bQoEGxp5stW7Zs2bJlP7V+mzZtxowZ4z4VKHSFsiEvWbIkCA4ikcjGjRs/+eST3C7yUy86L8Q/YgCORxHbkN0hA8nJC9AA8ui0006bP3/+f/7nf8b+ptiROnXq9Nlnn/Xo0aPACsubu+66a86cOR06dDjmyNq1az/11FOffPKJ+1QgSRSxDTlSFL8RUEwUse3LHTKQhDyZC5B31apVe+mll+67775XX3118uTJS5Ys2bx5c3Z2dqVKlRo3btyuXbvevXv/1INXSahly5affPLJN9988+abb86ZM2fhwoVbtmzZuXNnmTJlqlSpUrNmzbZt23bs2LFLly6lSpUq7GIB/k0R25AjRfEbAcVEEdu+3CEDycaZuQAAAAAAIeCYBQAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAAAAAhIMwFAAAAAAgBYS4AAAAAQAgIcwEAAAAAQkCYCwAAAAAQAsJcAAAAAIAQEOYCAAAAAISAMBcAAAAAIASEuQAAAAAAISDMBQAAAAAIAWEuAAAAAEAICHMBAAAAAEJAmAsAAAAAEALCXAAAAACAEBDmAgAAAACEgDAXAAAAACAEhLkAAAAAACEgzAUAAAAACAFhLgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAAAAgBAQ5gIAAAAAhIAwFwAAAAAgBIS5AAAUHUuWLEmJMW3atMKu6Oj+9Kc/BUVmZGQcOSAsXwQAgIIkzAUAAAAACAFhLgAAAABACAhzAQAAAABCIK2wCwAAgISpX7/+zJkzg27z5s0LsZjjUWS+CAAACSTMBQCg6ChdunSbNm0Ku4oEKDJfBACABHLMAgAAAABACAhzAQAAAABCQJgLAAAAABACwlwAAIqOJUuWpMSYNm3aYQOWLVsW/LREiRJZWVnBj2bPnj1gwICzzz67SpUqJUuWrFSpUsOGDX/5y18+//zze/bsibOArKys999//8Ybb/zZz35WtWrVkiVLZmRknHHGGb/61a8+/vjjBH6Rw2RnZ0+dOvUPf/hD27Zt69evX7Zs2bJly9auXbtz587333//999/H/9HRyKRpUuXPv300927d2/atGm1atVKlSpVo0aN5s2b9+zZ85lnnlm+fHmuVgMAIFFSsrOzC7sGAABIjCVLljRt2jTofvrpp+3atYsdsHHjxurVqwfdnTt3li9fftOmTTfeeOO4ceN+atmqVauOHDny5z//ec6fvnDhwhtvvHH27Nk/NaBt27YjR45s1KjRn//85zvuuCN6sVKlStu2bcvtF4k1bdq022+/fc6cOT81ICUlpVevXk8//fSJJ56Y81f4/vvv77333tdeey2HvyakpqZee+21Dz74YK1atXJeDQCAxPJkLgAAxUipUqViu7t27Vq/fn379u1zSHIjkcimTZu6d+/+4Ycf5jBm/vz5bdu2zSHJjUQiM2bMOPfccxctWlSiRMLuw//yl7906NAhhyQ3EolkZ2e/8cYbp5122rx583IY9v7777do0WL06NE5P/CRmZn597//vUWLFjl/WQAAEi6tsAsAAICCk5b2bzfAO3fuvOGGG5YsWRKJRE488cRu3bo1bty4QoUKW7du/fLLLydMmLBv377oyKysrH79+i1btuywODhq48aNXbt23blzZ3ClWrVqV155ZatWrU444YStW7cuWbLk7bffXrhw4caNGy+99NIbb7wxIV9nyJAht912W+yV008/vUOHDjVq1Dh06ND333//4Ycfbty4MfqjTZs2XXjhhXPnzm3cuPGRS40dO/aKK644dOhQcOWMM87o2bNnkyZNKlasGP0fZNy4cd988030p/+/vfsPzbLq/wB+bU5n/loug7JEyZmi6cRMzTES7cdCxUpTCf+ISEHTSjQjMMLMjIT6Y1jQLMsINaIUQWtYmv0wi0ydNVEr5xIJ2yp/zM3Z/P5xf5/rubiX2+19a89zPb5ef53Puc91zrn8zzdn56qpqRkzZsyWLVtuueWWi/IuAAC0yjULAAD872j1doK6urqOHTuG5fTp08vKynJycpYsWfL4448nBbUHDx68++67Dx48GPasWbNmypQpzdedNWvWq6++Gpbjx49/6623unbtmjTszTffnDlzZn19fc+ePauqqhKdaV+zUFFRMXTo0DNnziTKPn36rFy5sqioKDqmoaFh0aJFS5cuDXuGDRv21VdfZWVlRYf98ssvAwcODLfRqVOnsrKyqVOnJq3Y1NS0YsWKOXPmhIv2799/586dubm5zf9NAAC46FyzAADAZSTpfoOysrKsrKy1a9cuWLCg+ZHbgoKCt99+O9qzYcOG5nMeOXKkrKwsLAsLC999993mSW4QBA8++OCaNWuCIAiT3EzMmjUrDFW7d+++ZcuWpCQ3CILc3Nznn39+7ty5Yc/XX3+9cePGpGGPPPJImOS2a9du8+bNzZPcIAiys7NnzJiReIWEH3744eWXX878XQAASIUwFwCAy9rMmTPvu+++8/06YsSIW2+9NSy/++675mPef//96O0Eixcvbt++/fkmnDBhwoQJE9Ld7L9VVFR8/vnn0UVb+BzZc889d+WVV4blypUro7/++OOP0ZD6mWeeGT58eAtL33vvvdHjya+99pq/9gMA+GcIcwEAuHy1adPmqaeeannMiBEjwvahQ4eaD1i3bl3Y7tat27hx41qe8LHHHruALZ7HG2+8EbY7deo0bdq0FgZ36NBh/PjxQRBkZ2fn5+dXV1dHf42msV26dJkzZ06rq8+fPz9s//zzz1u3br2QvQMAkCZhLgAAl6+ioqLrr7++5TE9e/YM23V1ddFDuAnffvtt2B41alTSdbTNFRcXR8/JpmfLli1he/To0X/7Wbao0tLSmpqaxsbGmpqaHTt2RH/65JNPwvYdd9zRuXPnVlcfOnTotddeG5bCXACAf4YwFwCAy1fL9wkkdOnSJVqeOnUqWh45cuTPP/8My5tuuqnVCXNycgYOHJjyHv9GfX39999/H5aFhYWtPpKXl5efn590ZXBiqt27d4flyJEjU9xD9PaJnTt3pvgUAACZEOYCAHD5avVYbhAEbdu2jZZJ98MeOHAgWt5www2prNu3b99Uhp1PZWVl9IBwQUFB2lPt27evsbExLHv06JHigzfeeGPY3rNnT9obAAAgdTn/6Q0AAMB/TF5eXoYzRI/lBkHQrVu3VJ5Kcdj51NbWXqzZampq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"
+style="height:56.0%" /></p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (7/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Égalité parfaite : 0. Un seul ménage a tout :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo>+</mo><mn>10</mn><mo>+</mo><mn>20</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>3</mn></mrow><mn>20</mn></mfrac><mo>=</mo><mn>2</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">\frac{(10 + 10 + 20)/3}{20} = 2/3</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong></p>
+</div>
+<div class="etape">
+<ol type="a">
+<li>Quand le prix du Brent augmente de 1 %, le PIB en dollars augmente
+de 0.35 % : c’est une élasticité.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">20 \times</annotation></semantics></math>
+0.346
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>+</mi><annotation encoding="application/x-tex">+</annotation></semantics></math>
+la constante (2.1 %), soit environ 9.0 %.</li>
+<li>Quand le prix du Brent ne change pas, le PIB en dollars croît en
+moyenne de 2.1 % par an.</li>
+<li>Le PIB et le prix du Brent ont une tendance : en niveaux, deux
+séries qui montent paraissent liées même si elles ne le sont pas
+(régression fallacieuse). Les différences de logarithmes sont des taux
+de croissance, stationnaires.</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 4.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (8/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li><p>On divise chaque colonne par la production de la branche :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>20</mn><mi>/</mi><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>60</mn><mi>/</mi><mn>300</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>40</mn><mi>/</mi><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>30</mn><mi>/</mi><mn>300</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">A = \begin{pmatrix} 20/200 &amp; 60/300 \\ 40/200 &amp; 30/300 \end{pmatrix} = \begin{pmatrix} 0{,}1 &amp; 0{,}2 \\ 0{,}2 &amp; 0{,}1 \end{pmatrix}</annotation></semantics></math>.</p></li>
+<li></li>
+</ol>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.22" lang="R">
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">60</span>), <span class="fu">c</span>(<span class="dv">40</span>, <span class="dv">30</span>)); x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">200</span>, <span class="dv">300</span>)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">sweep</span>(Z, <span class="dv">2</span>, x, <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>L <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">diag</span>(<span class="dv">2</span>) <span class="sc">-</span> A)</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(L, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.22">
+<pre><code>      [,1]  [,2]
+[1,] 1.169 0.260
+[2,] 0.260 1.169</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet B">
+<h2>Corrigé du sujet B (9/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.23" lang="R">
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">colSums</span>(L), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.23">
+<pre><code>[1] 1.429 1.429</code></pre>
+</div>
+</div>
+<div class="etape">
+<ol start="3" type="a">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi><mo>=</mo><mi>L</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>100</mn><msup><mo stretchy="false" form="postfix">)</mo><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\Delta x = L\, (0, 100)^\top</annotation></semantics></math>
+: l’énergie produit 26.0 de plus, l’industrie 116.9. Le multiplicateur
+de l’industrie est la somme de la seconde colonne : 1.429.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Exercice 1 · Lire du code (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On exécute :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.24" lang="R">
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">annee =</span> <span class="dv">2019</span><span class="sc">:</span><span class="dv">2023</span>, <span class="at">inflation =</span> <span class="fu">c</span>(<span class="fl">2.0</span>, <span class="fl">2.4</span>, <span class="fl">7.2</span>, <span class="fl">9.3</span>, <span class="fl">9.3</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>C’est l’inflation en Algérie, en pourcentage, arrondie à une décimale
+(source : Our World in Data). Donnez le résultat de : a.
+<code>d$annee[which.max(d$inflation)]</code> b.
+<code>mean(d$inflation[d$annee &gt;= 2021])</code>
+c. <code>diff(d$inflation)</code>
+d. <code>nrow(d[d$inflation &gt; 5, ])</code> e.
+<code>cumsum(c(1, 2, 3, 4))</code></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Exercice 2 · Écrire du code (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li>Écrivez une fonction <code>van(flux, taux)</code> qui rend la valeur
+actuelle nette d’une suite de flux, le premier étant payé aujourd’hui :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>T</mi></msubsup><msub><mi>F</mi><mi>t</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow><annotation encoding="application/x-tex">\sum_{t=0}^{T} F_t / (1 + r)^t</annotation></semantics></math>.
+Pas de boucle. (2 points)</li>
+<li>Calculez à la main <code>van(c(-100, 60, 60), 0.2)</code>. (1
+point)</li>
+<li>Écrivez la ligne qui trouve le taux de rendement interne de ces flux
+avec <code>uniroot()</code>. (2 points)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Exercice 3 · Lire une sortie (5 points) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On compare le taux d’analphabétisme des wilayas du Nord et des Hauts
+Plateaux (recensement de 2008, ONS).</p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Exercice 3 · Lire une sortie (5 points) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.25" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">t.test</span>(analphabetisme <span class="sc">~</span> zone, <span class="at">data =</span> <span class="fu">subset</span>(w, zone <span class="sc">!=</span> <span class="st">&quot;Sud&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.25">
+<pre><code>
+    Welch Two Sample t-test
+
+data:  analphabetisme by zone
+t = 3.929, df = 33.1, p-value = 0.00041
+alternative hypothesis: true difference in means between group Hauts-Plateaux and group Nord is not equal to 0
+95 percent confidence interval:
+ 2.80191 8.81867
+sample estimates:
+mean in group Hauts-Plateaux           mean in group Nord 
+                     27.8143                      22.0040 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Exercice 3 · Lire une sortie (5 points) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li>Quelle hypothèse est testée ? (1 point)</li>
+<li>Quelle est la différence des deux moyennes ? (1 point)</li>
+<li>Rejette-t-on l’hypothèse au seuil de 5 % ? Justifiez de deux façons.
+(2 points)</li>
+<li>Pourquoi le nombre de degrés de liberté n’est-il pas entier ? (1
+point)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Exercice 4 · Un problème : une chaîne de Markov (5 points)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Chaque année, un salarié du secteur formel y reste avec la
+probabilité 0,9 et passe dans l’informel avec la probabilité 0,1. Un
+travailleur informel passe dans le formel avec la probabilité 0,2.</p>
+</div>
+<div class="etape">
+<ol type="a">
+<li>Écrivez la matrice de transition
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>.
+(1 point)</li>
+<li>Aujourd’hui, 50 % des travailleurs sont dans chaque secteur.
+Calculez à la main la répartition dans un an. (1,5 point)</li>
+<li>Calculez à la main la répartition stationnaire. (1,5 point)</li>
+<li>Écrivez les lignes de R qui donnent la répartition dans dix ans. (1
+point)</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Corrigé du sujet C (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong> Un point par réponse.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.26" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">annee =</span> <span class="dv">2019</span><span class="sc">:</span><span class="dv">2023</span>, <span class="at">inflation =</span> <span class="fu">c</span>(<span class="fl">2.0</span>, <span class="fl">2.4</span>, <span class="fl">7.2</span>, <span class="fl">9.3</span>, <span class="fl">9.3</span>))</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>annee[<span class="fu">which.max</span>(d<span class="sc">$</span>inflation)]            <span class="co"># a : le premier maximum</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.26">
+<pre><code>[1] 2022</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.27" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(d<span class="sc">$</span>inflation[d<span class="sc">$</span>annee <span class="sc">&gt;=</span> <span class="dv">2021</span>])         <span class="co"># b</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.27">
+<pre><code>[1] 8.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Corrigé du sujet C (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.28" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">diff</span>(d<span class="sc">$</span>inflation)                          <span class="co"># c</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.28">
+<pre><code>[1] 0.4 4.8 2.1 0.0</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.29" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d[d<span class="sc">$</span>inflation <span class="sc">&gt;</span> <span class="dv">5</span>, ])                 <span class="co"># d</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.29">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Corrigé du sujet C (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.30" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cumsum</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>))                      <span class="co"># e</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.30">
+<pre><code>[1]  1  3  6 10</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.31" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>(<span class="fu">seq_along</span>(flux) <span class="sc">-</span> <span class="dv">1</span>))</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">100</span>, <span class="dv">60</span>, <span class="dv">60</span>), <span class="fl">0.2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.31">
+<pre><code>[1] -8.33333</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Corrigé du sujet C (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.32" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">uniroot</span>(<span class="cf">function</span>(r) <span class="fu">van</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">100</span>, <span class="dv">60</span>, <span class="dv">60</span>), r), <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>))<span class="sc">$</span>root</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.32">
+<pre><code>[1] 0.130675</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>À la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>100</mn><mo>+</mo><mn>60</mn><mi>/</mi><mn>1</mn><mo>,</mo><mn>2</mn><mo>+</mo><mn>60</mn><mi>/</mi><mn>1</mn><mo>,</mo><mn>44</mn><mo>=</mo><mi>−</mi><mn>100</mn><mo>+</mo><mn>50</mn><mo>+</mo><mn>41</mn><mo>,</mo><mn>67</mn><mo>=</mo><mi>−</mi><mn>8</mn><mo>,</mo><mn>33</mn></mrow><annotation encoding="application/x-tex">-100 + 60/1{,}2 + 60/1{,}44 = -100 + 50 + 41{,}67 = -8{,}33</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Corrigé du sujet C (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="a">
+<li>L’égalité des taux d’analphabétisme moyens des deux zones.</li>
+<li>27.81
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>
+22.00
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>=</mo><annotation encoding="application/x-tex">=</annotation></semantics></math>
+5.81 points.</li>
+<li>Oui : la valeur p (0.0004) est inférieure à 0,05 ; et l’intervalle
+de confiance à 95 % de la différence ne contient pas 0.</li>
+<li>C’est le test de Welch, qui n’impose pas des variances égales : ses
+degrés de liberté sont calculés par une formule d’approximation.</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Exercice 4.</strong></p>
+</div>
+<div class="etape">
+<ol type="a">
+<li><p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>9</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>8</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P = \begin{pmatrix} 0{,}9 &amp; 0{,}1 \\ 0{,}2 &amp; 0{,}8 \end{pmatrix}</annotation></semantics></math>,
+les lignes dans l’ordre formel, informel.</p></li>
+<li><p>Formel :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>5</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>9</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>5</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>55</mn></mrow><annotation encoding="application/x-tex">0{,}5 \times 0{,}9 + 0{,}5 \times 0{,}2 = 0{,}55</annotation></semantics></math>
+; informel :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>45</mn></mrow><annotation encoding="application/x-tex">0{,}45</annotation></semantics></math>.</p></li>
+<li><p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mi>F</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>9</mn><mspace width="0.167em"></mspace><msub><mi>π</mi><mi>F</mi></msub><mo>+</mo><mn>0</mn><mo>,</mo><mn>2</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>π</mi><mi>F</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\pi_F = 0{,}9\,\pi_F + 0{,}2\,(1 - \pi_F)</annotation></semantics></math>
+donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mi>F</mi></msub><mo>=</mo><mn>2</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">\pi_F = 2/3</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>π</mi><mi>I</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">\pi_I = 1/3</annotation></semantics></math>.</p></li>
+<li></li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Sujet C">
+<h2>Corrigé du sujet C (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.33" lang="R">
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>P <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="fl">0.9</span>, <span class="fl">0.1</span>), <span class="fu">c</span>(<span class="fl">0.2</span>, <span class="fl">0.8</span>))</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.5</span>)</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (t <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>) r <span class="ot">&lt;-</span> r <span class="sc">%*%</span> P</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(r, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.33">
+<pre><code>      [,1]  [,2]
+[1,] 0.662 0.338</code></pre>
+</div>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Évaluation · chapitre 2</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
