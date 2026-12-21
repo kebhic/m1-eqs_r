@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trente-cinq sujets sur données réelles — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Trente-cinq sujets sur données réelles</h1><div class="sous">Chapitre 7 · Ateliers</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Algèbre linéaire</li>
+<li>Analyse input-output : les tableaux de l’ONS</li>
+<li>Statistique et probabilités</li>
+<li>Micro, macro et finance</li>
+<li>Analyse des données</li>
+<li>Économétrie</li>
+<li>Apprentissage automatique</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-1 · Le portefeuille de variance minimale : dix portefeuilles
+d’actions classés par taille (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Peut-on réduire le risque d’un placement
+en actions en choisissant bien les poids de dix portefeuilles ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>alg_1_portefeuilles_taille.csv</code>
+: États-Unis, 1959-02 à 1993-11, 418 lignes et 12 colonnes. Source :
+CRSP, via Verbeek (2004) ; paquet R Ecdat (Pricing). Dates reconstruites
+: février 1959 à novembre 1993 ; colonne cons retirée.</p>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-1 · Le portefeuille de variance minimale : dix portefeuilles
+d’actions classés par taille (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculer la matrice de covariance des dix rendements par la formule
+matricielle (<code>crossprod()</code> sur les données centrées), puis la
+comparer à <code>cov()</code>.</li>
+<li>Obtenir les poids du portefeuille de variance minimale en résolvant
+un système (<code>solve(S, b)</code>, sans inverser), puis par Cholesky
+(<code>chol()</code>, <code>backsolve()</code> et
+<code>forwardsolve()</code>).</li>
+<li>Tracer la frontière des portefeuilles (risque, rendement) et y
+placer les dix portefeuilles et le portefeuille équipondéré.</li>
+<li>Comparer la variance du portefeuille optimal à celle du portefeuille
+équipondéré ; les poids négatifs ont-ils un sens ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-2 · Les régimes de croissance comme chaîne de Markov (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Une période de récession est-elle suivie
+d’une autre récession ? Combien de temps dure un régime de croissance
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>alg_2_pib_trimestriel_usa.csv</code>
+: États-Unis, 1950T1 à 2000T4, 204 lignes et 5 colonnes. Source : Greene
+(2003), Econometric Analysis ; paquet R AER (USMacroG). Dates
+reconstruites : 1950-T1 à 2000-T4.</p>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-2 · Les régimes de croissance comme chaîne de Markov (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Classer chaque trimestre en trois régimes (croissance annualisée
+négative, de 0 à 3 %, au-dessus de 3 %) et compter les transitions dans
+une matrice avec une boucle, puis avec <code>table()</code>.</li>
+<li>Calculer la loi stationnaire de deux façons : vecteur propre de la
+transposée (<code>eigen()</code>) et puissance élevée de la
+matrice.</li>
+<li>Représenter la croissance trimestrielle, colorée par régime.</li>
+<li>Comparer la loi stationnaire aux fréquences observées ; calculer la
+durée moyenne de chaque régime,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">1/(1 - p_{ii})</annotation></semantics></math>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-3 · La courbe des taux en trois facteurs : la SVD de dix
+maturités (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Trois mouvements suffisent-ils à résumer
+les variations des taux d’intérêt de 1 mois à 10 ans ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>alg_3_courbe_taux_usa.csv</code> :
+États-Unis, 1946-12 à 1991-02, 531 lignes et 11 colonnes. Source :
+McCulloch et Kwon (1993), via le paquet R Ecdat (Irates). Dates
+reconstruites : décembre 1946 à février 1991.</p>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-3 · La courbe des taux en trois facteurs : la SVD de dix
+maturités (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Centrer la matrice des taux et calculer sa décomposition en valeurs
+singulières (<code>svd()</code>) ; vérifier que
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mi mathvariant="normal">Σ</mi><msup><mi>V</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">U \Sigma V^\top</annotation></semantics></math>
+redonne la matrice.</li>
+<li>Retrouver les mêmes valeurs par la diagonalisation de la matrice de
+covariance (<code>eigen()</code>) et donner la part de variance des
+trois premiers facteurs.</li>
+<li>Tracer les trois premiers vecteurs (chargements) en fonction de la
+maturité.</li>
+<li>Nommer les trois facteurs (niveau, pente, courbure) et mesurer
+l’erreur de la reconstruction de rang 3.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-4 · Le conditionnement : quand les équations normales
+trompent</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Pourquoi une régression peut-elle donner
+des coefficients instables, même sans erreur de code ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>alg_4_longley.csv</code> :
+États-Unis, 1947 à 1962, 16 lignes et 7 colonnes. Source : Longley
+(1967), JASA ; paquet R datasets (longley).</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Estimer l’emploi sur les six autres variables par les équations
+normales (<code>solve()</code> sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi></mrow><annotation encoding="application/x-tex">X^\top X</annotation></semantics></math>),
+puis par la décomposition QR (<code>qr.solve()</code>) et par
+<code>lm()</code>.</li>
+<li>Calculer le conditionnement de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+et de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi></mrow><annotation encoding="application/x-tex">X^\top X</annotation></semantics></math>
+(<code>kappa(, exact = TRUE)</code>) et vérifier que le second est le
+carré du premier.</li>
+<li>Représenter sur une figure les coefficients obtenus quand on
+arrondit les données à trois chiffres significatifs
+(<code>signif()</code>).</li>
+<li>Montrer que centrer et réduire les variables fait baisser le
+conditionnement ; conclure sur la fiabilité des coefficients.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-5 · L’indice du dollar recalculé : une moyenne géométrique
+pondérée de six monnaies (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Comment un indice de change résume-t-il
+six cours en un seul nombre, et quelle monnaie fait bouger le dollar
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>alg_5_change_dollar.csv</code> : zone
+euro, Japon, Royaume-Uni, Canada, Suède, Suisse, 1999-01 à 2026-11, 335
+lignes et 7 colonnes. Source : Réserve fédérale, publication H.10, via
+DataHub (exchange-rates).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Méthode de l’indice ICE du dollar :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>50.14348112</mn><mo>×</mo><msubsup><mi>s</mi><mrow><mi>E</mi><mi>U</mi><mi>R</mi></mrow><mn>0.576</mn></msubsup><mo>×</mo><msubsup><mi>s</mi><mrow><mi>J</mi><mi>P</mi><mi>Y</mi></mrow><mn>0.136</mn></msubsup><mo>×</mo><msubsup><mi>s</mi><mrow><mi>G</mi><mi>B</mi><mi>P</mi></mrow><mn>0.119</mn></msubsup><mo>×</mo><msubsup><mi>s</mi><mrow><mi>C</mi><mi>A</mi><mi>D</mi></mrow><mn>0.091</mn></msubsup><mo>×</mo><msubsup><mi>s</mi><mrow><mi>S</mi><mi>E</mi><mi>K</mi></mrow><mn>0.042</mn></msubsup><mo>×</mo><msubsup><mi>s</mi><mrow><mi>C</mi><mi>H</mi><mi>F</mi></mrow><mn>0.036</mn></msubsup></mrow><annotation encoding="application/x-tex">I = 50.14348112 \times s_{EUR}^{0.576} \times s_{JPY}^{0.136} \times s_{GBP}^{0.119} \times s_{CAD}^{0.091} \times s_{SEK}^{0.042} \times s_{CHF}^{0.036}</annotation></semantics></math>,
+où chaque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+est le nombre d’unités de la monnaie pour un dollar (c’est la cotation
+du fichier).</p>
+</div>
+</section>
+<section class="diapo" data-section="Algèbre linéaire">
+<h2>ALG-5 · L’indice du dollar recalculé : une moyenne géométrique
+pondérée de six monnaies (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Écrire l’indice sous forme logarithmique,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>I</mi><mo>=</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>c</mi><mo>+</mo><msup><mi>w</mi><mi>⊤</mi></msup><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">\ln I = \ln c + w^\top \ln s</annotation></semantics></math>,
+et le calculer pour tous les mois par un produit matrice-vecteur.</li>
+<li>Vérifier le résultat d’un mois avec une boucle.</li>
+<li>Tracer l’indice et, pour comparaison, la moyenne simple des six
+cours rapportés à leur valeur de janvier 1999.</li>
+<li>Décomposer la variation de l’indice entre deux dates en
+contributions des six monnaies (elles s’additionnent en
+logarithmes).</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-1 · TES 2020 : multiplicateurs de production et branches
+motrices (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Quelles branches de l’économie algérienne
+entraînent le plus le reste de l’appareil productif ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>tes_1_tes_2020.csv</code> : Algérie,
+2020, 30 lignes et 31 colonnes. Source : Office National des
+Statistiques (ONS), tableaux des entrées-sorties.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Comme dans le chapitre 2 : coefficients
+domestiques
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>s</mi><mi>i</mi></msub><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>/</mi><msub><mi>x</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">a_{ij} = s_i z_{ij}/x_j</annotation></semantics></math>,
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>
+la production brute (ligne <code>PB</code>) et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>i</mi></msub><mo>=</mo><msub><mtext mathvariant="normal">PB</mtext><mi>i</mi></msub><mi>/</mi><msub><mtext mathvariant="normal">TOT_EMP</mtext><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">s_i = \text{PB}_i/\text{TOT\_EMP}_i</annotation></semantics></math>,
+la part produite sur place.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-1 · TES 2020 : multiplicateurs de production et branches
+motrices (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculer les coefficients techniques domestiques et la matrice de
+Leontief ; vérifier que la série
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>+</mo><mi>A</mi><mo>+</mo><msup><mi>A</mi><mn>2</mn></msup><mo>+</mo><mi>⋯</mi></mrow><annotation encoding="application/x-tex">I + A + A^2 + \cdots</annotation></semantics></math>
+converge vers
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>.</li>
+<li>Calculer les multiplicateurs de production et les indices de
+Rasmussen (pouvoir et sensibilité de dispersion).</li>
+<li>Représenter les branches dans le plan des deux indices de
+Rasmussen.</li>
+<li>Désigner les branches clés et discuter le cas des hydrocarbures,
+très exportatrices.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-2 · TES 2021 : le modèle des prix et une hausse des salaires
+(1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Si les salaires augmentent de 10 % dans
+toutes les branches, de combien les prix de chaque branche
+augmentent-ils ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>tes_2_tes_2021.csv</code> : Algérie,
+2021, 30 lignes et 31 colonnes. Source : Office National des
+Statistiques (ONS), tableaux des entrées-sorties.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Coefficients domestiques comme dans le
+chapitre 2. Le coût unitaire de chaque branche comprend aussi les
+intrants importés et les taxes : avant le choc, tous les prix doivent
+valoir 1.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-2 · TES 2021 : le modèle des prix et une hausse des salaires
+(2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculer les coefficients techniques domestiques et le vecteur des
+coûts unitaires hors achats domestiques.</li>
+<li>Résoudre le modèle des prix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><msup><mi>A</mi><mi>⊤</mi></msup><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>p</mi><mo>=</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">(I - A^\top)\,p = v</annotation></semantics></math>
+avant et après la hausse (<code>solve()</code>) ; vérifier qu’avant le
+choc tous les prix valent 1.</li>
+<li>Représenter la hausse des prix par branche.</li>
+<li>Comparer la hausse des prix à la part des salaires de chaque branche
+: pourquoi certaines branches subissent-elles plus que leur propre part
+?</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-3 · TES 2022 : le modèle de Ghosh et les liaisons en aval</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Quelles branches fournissent le plus le
+reste de l’économie, et que se passe-t-il si l’une d’elles produit moins
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>tes_3_tes_2022.csv</code> : Algérie,
+2022, 30 lignes et 31 colonnes. Source : Office National des
+Statistiques (ONS), tableaux des entrées-sorties.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Flux domestiques
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>i</mi></msub><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">s_i z_{ij}</annotation></semantics></math>
+comme dans le chapitre 2 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mrow><mi mathvariant="normal">diag</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><msup><mi>Z</mi><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">B = \operatorname{diag}(x)^{-1} Z^d</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculer les coefficients d’allocation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+et la matrice de Ghosh
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>B</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">G = (I - B)^{-1}</annotation></semantics></math>
+; vérifier la relation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mrow><mi mathvariant="normal">diag</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>L</mi><mrow><mi mathvariant="normal">diag</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">G = \operatorname{diag}(x)^{-1} L \operatorname{diag}(x)</annotation></semantics></math>.</li>
+<li>Calculer les liaisons en aval (sommes des lignes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>)
+et les comparer aux liaisons en amont (sommes des colonnes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>).</li>
+<li>Représenter les deux liaisons pour les 19 branches.</li>
+<li>Simuler une baisse de 10 % des intrants primaires de la branche des
+hydrocarbures et discuter les limites du modèle de Ghosh.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-4 · TES 2023 : une baisse des exportations d’hydrocarbures
+(1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Si les exportations d’hydrocarbures
+baissent de 20 %, quelles branches perdent le plus de production et de
+valeur ajoutée ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>tes_4_tes_2023.csv</code> : Algérie,
+2023, 30 lignes et 31 colonnes. Source : Office National des
+Statistiques (ONS), tableaux des entrées-sorties.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Coefficients domestiques comme dans le
+chapitre 2 ; le choc porte sur la colonne <code>EXPORT</code> de la
+ligne <code>HYD</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-4 · TES 2023 : une baisse des exportations d’hydrocarbures
+(2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculer la matrice de Leontief domestique et le choc de demande
+finale
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">\Delta f</annotation></semantics></math>.</li>
+<li>Calculer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi><mo>=</mo><mi>L</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>f</mi></mrow><annotation encoding="application/x-tex">\Delta x = L\,\Delta f</annotation></semantics></math>
+et la perte de valeur ajoutée par branche, avec les multiplicateurs de
+valeur ajoutée.</li>
+<li>Représenter les pertes par branche, hors hydrocarbures.</li>
+<li>Comparer l’effet total à l’effet direct : quelle part de la perte
+vient des achats entre branches ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-5 · De 2020 à 2023 : la technologie a-t-elle changé ? (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La hausse de la production entre 2020 et
+2023 vient-elle de la demande finale ou d’un changement des coefficients
+techniques ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>tes_5_tes_2020_2023.csv</code> :
+Algérie, 2020 et 2023, 60 lignes et 32 colonnes. Source : Office
+National des Statistiques (ONS), tableaux des entrées-sorties.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Coefficients domestiques comme dans le
+chapitre 2, calculés séparément pour chaque année ; la demande finale se
+recalcule par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>A</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>x</mi></mrow><annotation encoding="application/x-tex">f = (I - A)\,x</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Analyse input-output : les tableaux de l’ONS">
+<h2>TES-5 · De 2020 à 2023 : la technologie a-t-elle changé ? (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculer les matrices de Leontief domestiques de 2020 et de 2023 et
+l’écart moyen entre les coefficients techniques.</li>
+<li>Décomposer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi><mo>=</mo><msub><mi>x</mi><mn>2023</mn></msub><mo>−</mo><msub><mi>x</mi><mn>2020</mn></msub></mrow><annotation encoding="application/x-tex">\Delta x = x_{2023} - x_{2020}</annotation></semantics></math>
+en effet de demande finale et effet de technologie (décomposition à
+poids moyens).</li>
+<li>Représenter les deux effets par branche.</li>
+<li>Vérifier que les deux effets s’additionnent exactement à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">\Delta x</annotation></semantics></math>
+; discuter le rôle des prix (tableaux en valeur courante).</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Statistique et probabilités">
+<h2>STA-1 · Les rendements boursiers ont-ils des queues épaisses ?
+(1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La loi normale décrit-elle correctement
+les rendements quotidiens du DAX et du CAC 40 ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>sta_1_bourses_europeennes.csv</code>
+: Allemagne, Suisse, France, Royaume-Uni, 1991 à 1998 (jours ouvrés),
+1860 lignes et 6 colonnes. Source : Erste Bank AG, Vienne ; paquet R
+datasets (EuStockMarkets). Jours ouvrés seulement : les dates exactes ne
+sont pas fournies.</p>
+</div>
+</section>
+<section class="diapo" data-section="Statistique et probabilités">
+<h2>STA-1 · Les rendements boursiers ont-ils des queues épaisses ?
+(2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculer les rendements logarithmiques, leur moyenne, leur
+écart-type, leur asymétrie et leur aplatissement avec des fonctions
+écrites à la main.</li>
+<li>Estimer une loi normale et une loi de Student par maximum de
+vraisemblance (<code>optim()</code>) et faire le test de Jarque et
+Bera.</li>
+<li>Tracer l’histogramme des rendements avec les deux densités estimées,
+et un diagramme quantile-quantile (<code>qqnorm()</code>).</li>
+<li>Calculer la valeur en risque à 1 % avec les deux lois et compter les
+dépassements observés.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Statistique et probabilités">
+<h2>STA-2 · Le rendement de l’or : moyenne, intervalle de confiance et
+théorème central limite</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Depuis la fin de Bretton Woods, le
+rendement mensuel moyen de l’or est-il significativement positif ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>sta_2_or_mensuel.csv</code> : marché
+mondial, 1971-09 à 2026-11, 663 lignes et 2 colonnes. Source : Banque
+mondiale (Pink Sheet) et T. Green, via DataHub (gold-prices). À partir
+de septembre 1971 (fin de la convertibilité du dollar en or).</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculer le rendement mensuel moyen et son intervalle de confiance à
+95 % par la formule du théorème central limite, à la main, puis avec
+<code>t.test()</code>.</li>
+<li>Calculer un intervalle par bootstrap (<code>set.seed()</code> fixé,
+5 000 tirages).</li>
+<li>Illustrer le théorème central limite : histogramme des moyennes de
+12 mois tirés au hasard, avec la densité normale prévue.</li>
+<li>Tester l’hypothèse d’un rendement moyen nul et comparer la
+sous-période 1971-1999 à la période qui commence en 2000.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Statistique et probabilités">
+<h2>STA-3 · La durée des grèves : loi exponentielle ou loi de Weibull
+?</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La probabilité qu’une grève se termine
+dépend-elle du temps déjà écoulé ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>sta_3_durees_greves.csv</code> :
+États-Unis, 1968 à 1976, 62 lignes et 2 colonnes. Source : Kennan
+(1985), Journal of Econometrics ; paquet R Ecdat (Strike). 62 grèves de
+l’industrie manufacturière américaine, 1968 à 1976.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Estimer le paramètre de la loi exponentielle par maximum de
+vraisemblance, à la main (formule) puis avec
+<code>optimize()</code>.</li>
+<li>Estimer une loi de Weibull (<code>optim()</code> sur la
+log-vraisemblance, <code>dweibull(, log = TRUE)</code>) et faire le test
+du rapport de vraisemblance.</li>
+<li>Tracer la fonction de survie empirique et les deux fonctions de
+survie estimées.</li>
+<li>Interpréter le paramètre de forme de Weibull : le taux de fin des
+grèves augmente-t-il ou baisse-t-il avec la durée ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Statistique et probabilités">
+<h2>STA-4 · L’écart de salaire entre hommes et femmes : test de Student,
+test de Mann-Whitney et bootstrap</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> L’écart de salaire horaire entre hommes et
+femmes en 1985 est-il significatif, et que mesure-t-il vraiment ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>sta_4_salaires_1985.csv</code> :
+États-Unis, 1985, 534 lignes et 11 colonnes. Source : Current Population
+Survey 1985 (StatLib), Berndt (1991) ; paquet R AER (CPS1985).</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculer à la main la statistique du test de Welch sur le logarithme
+du salaire, puis la comparer à <code>t.test()</code>.</li>
+<li>Faire le test de Mann-Whitney (<code>wilcox.test()</code>) et
+calculer un intervalle de confiance de l’écart par bootstrap (graine
+fixée).</li>
+<li>Représenter les deux distributions des salaires (histogrammes ou
+boîtes).</li>
+<li>Refaire la comparaison à niveau d’éducation égal
+(<code>tapply()</code> ou <code>aggregate()</code>) : l’écart brut
+mesure-t-il une discrimination ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Statistique et probabilités">
+<h2>STA-5 · La loi de Benford appliquée aux PIB des pays</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les premiers chiffres des PIB des pays
+suivent-ils la loi de Benford ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>sta_5_pib_pays.csv</code> : environ
+200 pays, 1960 à 2025, 11764 lignes et 4 colonnes. Source : Banque
+mondiale, WDI (NY.GDP.MKTP.CD), via DataHub (gdp). Agrégats régionaux et
+groupes de revenu retirés : il ne reste que des pays et territoires.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Extraire le premier chiffre de chaque PIB par une fonction écrite à
+la main (chaînes de caractères ou logarithmes) et compter les
+fréquences.</li>
+<li>Faire le test du khi-deux d’adéquation à la loi de Benford
+(<code>chisq.test(, p = )</code>).</li>
+<li>Représenter les fréquences observées et les probabilités de
+Benford.</li>
+<li>Calculer une valeur p par simulation (10 000 échantillons tirés de
+la loi de Benford, graine fixée) et refaire le test sur une autre
+année.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Micro, macro et finance">
+<h2>ECO-1 · Taxer le tabac : élasticité-prix et incidence d’une
+taxe</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Qui paie une taxe sur les cigarettes : le
+consommateur ou le producteur ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>eco_1_cigarettes.csv</code> :
+États-Unis (48 États), 1985 à 1995, 96 lignes et 9 colonnes. Source :
+Stock et Watson (2007), Introduction to Econometrics ; paquet R AER
+(CigarettesSW).</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculer le prix réel et estimer la demande log-log de 1995 (paquets
+par habitant sur prix réel et revenu réel par habitant) avec
+<code>lm()</code>.</li>
+<li>Avec l’élasticité estimée et une élasticité de l’offre de 1
+(hypothèse), trouver le nouvel équilibre après une taxe de 10 % avec
+<code>uniroot()</code>.</li>
+<li>Représenter l’offre et la demande avant et après la taxe.</li>
+<li>Calculer la part de la taxe payée par le consommateur et la comparer
+à la formule
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ε</mi><mi>s</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>ε</mi><mi>s</mi></msub><mo>−</mo><msub><mi>ε</mi><mi>d</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\varepsilon_s/(\varepsilon_s - \varepsilon_d)</annotation></semantics></math>
+; refaire avec une élasticité de l’offre de 3.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Micro, macro et finance">
+<h2>ECO-2 · Le modèle de Solow face aux données : Mankiw, Romer et Weil
+(1992) (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> L’épargne et la croissance démographique
+expliquent-elles les écarts de revenu par habitant entre pays ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>eco_2_croissance_mrw.csv</code> : 121
+pays, 1960 à 1985, 121 lignes et 10 colonnes. Source : Mankiw, Romer et
+Weil (1992), Penn World Table 4.0, via Durlauf et Johnson (1995) ;
+paquet R AER (GrowthDJ).</p>
+</div>
+</section>
+<section class="diapo" data-section="Micro, macro et finance">
+<h2>ECO-2 · Le modèle de Solow face aux données : Mankiw, Romer et Weil
+(1992) (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Estimer le logarithme du PIB par actif en 1985 sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">\ln s</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo>+</mo><mi>g</mi><mo>+</mo><mi>δ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\ln(n + g + \delta)</annotation></semantics></math>,
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>+</mo><mi>δ</mi><mo>=</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">g + \delta = 0.05</annotation></semantics></math>,
+avec <code>lm()</code>, sur l’échantillon « non pétrolier ».</li>
+<li>Estimer la version contrainte (coefficients opposés) et en déduire
+la part du capital
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>.</li>
+<li>Simuler la convergence du capital par tête vers son état
+stationnaire pour deux pays et la représenter.</li>
+<li>Comparer le
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+implicite à la valeur de un tiers ; que manque-t-il au modèle (capital
+humain) ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Micro, macro et finance">
+<h2>ECO-3 · Une obligation à 10 ans quand les taux bougent : duration et
+convexité</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Quand le taux à 10 ans monte d’un point,
+combien perd une obligation, et la duration suffit-elle à le prévoir
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>eco_3_taux_10ans_usa.csv</code> :
+États-Unis, 1953-04 à 2026-10, 883 lignes et 2 colonnes. Source :
+Réserve fédérale, publication H.15, via DataHub
+(bond-yields-us-10y).</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Écrire une fonction <code>prix(taux)</code> d’une obligation de 10
+ans, coupon annuel de 4 %, et calculer la duration et la convexité par
+leurs formules.</li>
+<li>Retrouver les mêmes valeurs par des dérivées numériques, et le taux
+actuariel d’un prix donné avec <code>uniroot()</code>.</li>
+<li>Représenter le prix exact, l’approximation par la duration et celle
+par la duration et la convexité, en fonction du taux.</li>
+<li>Appliquer aux plus fortes variations mensuelles du taux de
+l’échantillon : quelle est l’erreur de chaque approximation ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Micro, macro et finance">
+<h2>ECO-4 · Économies d’échelle dans la production d’électricité :
+Christensen et Greene</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les grandes entreprises produisent-elles
+le kilowattheure moins cher, et jusqu’à quelle taille ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>eco_4_electricite_1970.csv</code> :
+États-Unis, 1970, 123 lignes et 8 colonnes. Source : Christensen et
+Greene (1976), Journal of Political Economy ; Greene (2003) ; paquet R
+AER (Electricity1970).</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Construire les prix relatifs des facteurs (homogénéité) et estimer
+une fonction de coût avec un terme en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>Q</mi><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">(\ln Q)^2</annotation></semantics></math>
+avec <code>lm()</code>.</li>
+<li>Calculer les économies d’échelle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>∂</mi><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>C</mi><mi>/</mi><mi>∂</mi><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>Q</mi></mrow><annotation encoding="application/x-tex">1 - \partial \ln C/\partial \ln Q</annotation></semantics></math>
+pour chaque entreprise.</li>
+<li>Tracer le coût moyen estimé en fonction de la production, avec les
+entreprises observées.</li>
+<li>Trouver la taille qui minimise le coût moyen
+(<code>optimize()</code>) et compter les entreprises plus petites.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Micro, macro et finance">
+<h2>ECO-5 · Un projet pétrolier vaut-il la peine ? VAN, TRI et risque de
+prix (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Un projet rentable au prix d’aujourd’hui
+le reste-t-il quand le prix du Brent varie comme dans le passé ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>eco_5_brent_mensuel.csv</code> :
+marché mondial, 1992-01 à 2026-09, 417 lignes et 2 colonnes. Source :
+FMI, via FRED (POILBREUSDM). Les paramètres du projet sont fictifs ; les
+prix sont réels.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Le projet est <strong>fictif</strong> :
+investissement de 600 millions de dollars l’année 0 ; dix années de
+production ; 3 millions de barils la première année, puis 10 % de moins
+chaque année ; coût d’extraction de 25 dollars par baril ; taux
+d’actualisation de 10 % ; recette de l’année = production × (prix moyen
+des 12 mois − coût).</p>
+</div>
+</section>
+<section class="diapo" data-section="Micro, macro et finance">
+<h2>ECO-5 · Un projet pétrolier vaut-il la peine ? VAN, TRI et risque de
+prix (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Écrire une fonction <code>van(taux, flux)</code> et une fonction
+<code>tri(flux)</code> (<code>uniroot()</code>) ; les vérifier sur un
+exemple calculé à la main.</li>
+<li>Calculer la VAN et le TRI du projet, au prix du dernier mois.</li>
+<li>Simuler 5 000 trajectoires de prix en tirant au hasard des
+rendements mensuels passés (graine fixée) et tracer la distribution de
+la VAN.</li>
+<li>Donner la probabilité d’une VAN négative et le prix minimal qui rend
+le projet rentable.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Analyse des données">
+<h2>ADD-1 · ACP normée : l’épargne et la structure par âge de 50
+pays</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les pays qui épargnent le plus sont-ils
+ceux où la population est la moins jeune ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>add_1_epargne_pays.csv</code> : 50
+pays, 1960 à 1970 (moyennes), 50 lignes et 6 colonnes. Source : Sterling
+(1977), Belsley, Kuh et Welsch (1980) ; paquet R datasets
+(LifeCycleSavings). Moyennes de 1960 à 1970.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Centrer et réduire, calculer la matrice des corrélations et la
+diagonaliser à la main (<code>eigen()</code>), puis comparer à
+<code>prcomp(, scale. = TRUE)</code>.</li>
+<li>Donner les valeurs propres, la part d’inertie et les coordonnées des
+pays sur les deux premiers axes.</li>
+<li>Tracer le cercle des corrélations et la carte des pays.</li>
+<li>Interpréter les deux axes et repérer les pays mal représentés (cos²
+faible).</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Analyse des données">
+<h2>ADD-2 · Une typologie des États américains selon leur appareil
+productif (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les États américains se rangent-ils en
+quelques groupes selon leur capital public, leur productivité et leur
+chômage ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>add_2_etats_production.csv</code> :
+États-Unis (48 États), 1970 à 1986, 816 lignes et 11 colonnes. Source :
+Munnell (1990), Baltagi et Pinnoi (1995) ; paquet R plm (Produc). 48
+États contigus, 1970 à 1986.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Ratios à calculer sur les moyennes de
+1970 à 1986 : capital public / produit de l’État, part des routes dans
+le capital public, capital privé / produit, produit par emploi, taux de
+chômage.</p>
+</div>
+</section>
+<section class="diapo" data-section="Analyse des données">
+<h2>ADD-2 · Une typologie des États américains selon leur appareil
+productif (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculer, pour chaque État, les moyennes de 1970 à 1986
+(<code>aggregate()</code>) et les ratios demandés ; centrer et
+réduire.</li>
+<li>Faire les centres mobiles (<code>kmeans()</code>, graine fixée,
+<code>nstart = 50</code>) pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+de 2 à 8 et choisir
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+avec l’inertie intra-classes.</li>
+<li>Représenter les groupes dans le plan des deux premières composantes
+principales.</li>
+<li>Décrire chaque groupe par ses moyennes et vérifier la stabilité des
+groupes avec une autre graine.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Analyse des données">
+<h2>ADD-3 · AFC de la mobilité sociale : la profession du père et celle
+du fils</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le statut professionnel du fils est-il
+indépendant de celui du père ? Quelles catégories se reproduisent le
+plus ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>add_3_mobilite_sociale.csv</code> :
+Royaume-Uni, 1949, 64 lignes et 3 colonnes. Source : Glass (1954),
+Goodman (1979) ; paquet R datasets (occupationalStatus). Enquête
+britannique sur la mobilité sociale.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Construire le tableau de contingence 8 × 8 (<code>xtabs()</code>) et
+faire le test du khi-deux d’indépendance
+(<code>chisq.test()</code>).</li>
+<li>Calculer l’AFC à la main par la SVD de la matrice des écarts
+standardisés (<code>svd()</code>) : valeurs propres et coordonnées.</li>
+<li>Tracer le plan factoriel des profils lignes et colonnes.</li>
+<li>Interpréter le premier axe et calculer la part du tableau sur la
+diagonale (immobilité).</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Analyse des données">
+<h2>ADD-4 · Classification hiérarchique des districts suisses en
+1888</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les districts suisses de 1888 forment-ils
+des groupes nets selon leur fécondité, leur agriculture et leur
+éducation ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>add_4_suisse_1888.csv</code> :
+Suisse, 1888, 47 lignes et 7 colonnes. Source : Mosteller et Tukey
+(1977), Office fédéral de la statistique ; paquet R datasets (swiss). 47
+districts francophones, vers 1888.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Centrer et réduire, calculer la matrice des distances euclidiennes à
+la main (deux boucles ou <code>outer()</code>), puis avec
+<code>dist()</code>.</li>
+<li>Faire la classification ascendante hiérarchique de Ward
+(<code>hclust(, method = "ward.D2")</code>) et couper l’arbre en 3 ou 4
+classes (<code>cutree()</code>).</li>
+<li>Tracer le dendrogramme.</li>
+<li>Décrire les classes par leurs moyennes et comparer avec les centres
+mobiles (table de contingence des deux partitions).</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Analyse des données">
+<h2>ADD-5 · ACP et typologie des 48 wilayas : santé, école, logement et
+réseaux</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Quelles wilayas se ressemblent par leurs
+équipements de santé, d’école, de logement et de réseaux ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>add_5_wilayas_2012.csv</code> :
+Algérie, 2008 à 2012, 48 lignes et 12 colonnes. Source :</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Faire l’ACP normée des dix indicateurs à la main
+(<code>eigen()</code>) et la comparer à <code>prcomp()</code>.</li>
+<li>Classer les wilayas par CAH de Ward sur les coordonnées des premiers
+axes.</li>
+<li>Représenter les wilayas sur le premier plan, colorées par
+classe.</li>
+<li>Interpréter les axes et les classes ; repérer les wilayas du
+Sud.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Économétrie">
+<h2>ECT-1 · L’équation de Mincer sur 28 155 salariés</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Combien rapporte une année d’études de
+plus, et à quel âge de carrière le salaire culmine-t-il ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>ect_1_salaires_1988.csv</code> :
+États-Unis, 1988, 28155 lignes et 7 colonnes. Source : Current
+Population Survey de mars 1988, Bierens et Ginther (2001) ; paquet R AER
+(CPS1988). Hommes de 18 à 70 ans.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Estimer le logarithme du salaire sur l’éducation, l’expérience et
+son carré par la formule
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><msup><mi>X</mi><mi>⊤</mi></msup><mi>y</mi></mrow><annotation encoding="application/x-tex">(X^\top X)^{-1} X^\top y</annotation></semantics></math>
+(avec <code>solve()</code>), puis avec <code>lm()</code>.</li>
+<li>Ajouter les variables qualitatives (ville, région, temps partiel) et
+calculer des écarts types robustes
+(<code>vcovHC(, type = "HC1")</code>).</li>
+<li>Tracer le profil du salaire prédit selon l’expérience.</li>
+<li>Calculer l’expérience qui maximise le salaire,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msub><mi>β</mi><mn>1</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><msub><mi>β</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">-\beta_1/(2\beta_2)</annotation></semantics></math>,
+et discuter le biais d’aptitude.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Économétrie">
+<h2>ECT-2 · La participation des femmes mariées au marché du travail :
+logit et probit (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Qu’est-ce qui fait qu’une femme mariée
+travaille ou non ? Quel est l’effet d’un jeune enfant ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>ect_2_participation_femmes.csv</code>
+: États-Unis, 1975, 753 lignes et 8 colonnes. Source : Mroz (1987),
+Econometrica ; paquet R carData (Mroz). 753 femmes mariées, Panel Study
+of Income Dynamics 1975.</p>
+</div>
+</section>
+<section class="diapo" data-section="Économétrie">
+<h2>ECT-2 · La participation des femmes mariées au marché du travail :
+logit et probit (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Estimer un logit et un probit avec <code>glm()</code> ; calculer à
+la main la probabilité prédite d’une femme type.</li>
+<li>Calculer les effets marginaux moyens à la main et comparer les deux
+modèles.</li>
+<li>Tracer la probabilité de participer selon le revenu du ménage, avec
+et sans jeune enfant.</li>
+<li>Faire le test du rapport de vraisemblance sur les deux variables
+d’enfants et donner le tableau de confusion au seuil 0,5.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Économétrie">
+<h2>ECT-3 · La consommation de biens non durables : saisonnalité et
+prévision</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Peut-on prévoir la consommation
+trimestrielle deux ans à l’avance ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>ect_3_consommation_uk.csv</code> :
+Royaume-Uni, 1955T1 à 1988T4, 136 lignes et 2 colonnes. Source : Franses
+(1998), Osborn (1988) ; paquet R AER (UKNonDurables). Dates
+reconstruites : 1955-T1 à 1988-T4.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Passer en logarithme, calculer la différence saisonnière
+(<code>diff(, lag = 4)</code>) et les autocorrélations
+(<code>acf()</code>).</li>
+<li>Estimer un modèle ARIMA saisonnier sur 1955-1986
+(<code>arima(, seasonal = )</code>) et prévoir les huit trimestres de
+1987-1988.</li>
+<li>Tracer la série, la prévision et son intervalle de confiance.</li>
+<li>Comparer à la prévision naïve saisonnière (même trimestre de l’année
+précédente) avec l’erreur absolue moyenne.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Économétrie">
+<h2>ECT-4 · L’investissement de onze entreprises : MCO empilés et effets
+fixes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> L’investissement dépend-il de la valeur de
+l’entreprise et de son capital, une fois les différences entre
+entreprises prises en compte ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong>
+<code>ect_4_investissement_grunfeld.csv</code> : États-Unis, 1935 à
+1954, 220 lignes et 5 colonnes. Source : Grunfeld (1958), Kleiber et
+Zeileis (2010) ; paquet R AER (Grunfeld). 11 entreprises, 20 années.</p>
+</div>
+</section>
+<section class="diapo" data-section="Économétrie">
+<h2>ECT-4 · L’investissement de onze entreprises : MCO empilés et effets
+fixes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Estimer les moindres carrés empilés, puis l’estimateur « within » en
+retirant à la main la moyenne de chaque entreprise
+(<code>ave()</code>).</li>
+<li>Vérifier que le « within » donne les mêmes pentes que la régression
+avec indicatrices d’entreprise, et que <code>plm()</code>.</li>
+<li>Tracer l’investissement contre la valeur, une couleur par
+entreprise, avec les droites estimées.</li>
+<li>Faire le test F de nullité des effets fixes et dire quel estimateur
+retenir.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Économétrie">
+<h2>ECT-5 · Les prix hédoniques des maisons : estimation et
+diagnostics</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Combien vaut une salle de bains, une
+climatisation ou un garage de plus dans le prix d’une maison ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>ect_5_maisons_windsor.csv</code> :
+Canada, 1987, 546 lignes et 12 colonnes. Source : Anglin et Gençay
+(1996), Journal of Applied Econometrics ; paquet R AER (HousePrices).
+546 ventes à Windsor (Ontario), 1987.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Estimer le logarithme du prix sur les caractéristiques avec
+<code>lm()</code> et traduire chaque coefficient en pourcentage,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msup><mi>e</mi><mi>β</mi></msup><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">100\,(e^{\beta} - 1)</annotation></semantics></math>.</li>
+<li>Faire le test de White, le test RESET et calculer les facteurs
+d’inflation de la variance.</li>
+<li>Tracer les résidus contre les valeurs ajustées.</li>
+<li>Refaire l’estimation avec des écarts types robustes et dire si les
+conclusions changent.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-1 · Le scoring d’une demande de carte de crédit</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Peut-on prévoir l’acceptation d’une
+demande de carte de crédit, et quelles variables ne faut-il pas utiliser
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>app_1_cartes_credit.csv</code> :
+États-Unis, non précisée par la source, 1319 lignes et 12 colonnes.
+Source : Greene (2003), table F21.4 ; paquet R AER (CreditCard).
+Quelques âges inférieurs à un an dans la source.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Séparer apprentissage et test (graine fixée), puis estimer une
+régression logistique et une forêt aléatoire
+(<code>randomForest()</code>).</li>
+<li>Comparer les deux modèles par validation croisée (AUC) et sur
+l’échantillon de test.</li>
+<li>Tracer les deux courbes ROC.</li>
+<li>Expliquer pourquoi les variables de dépense ne doivent pas servir à
+prévoir l’acceptation (fuite d’information) et montrer ce qu’elles font
+à l’AUC.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-2 · Prévoir le prix médian des logements dans 46 villes du Texas
+(1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Un modèle d’apprentissage prévoit-il le
+prix du mois prochain mieux qu’une simple reconduction ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>app_2_logement_texas.csv</code> :
+États-Unis (Texas), 2000-01 à 2015-07, 8602 lignes et 7 colonnes. Source
+: Real Estate Center, Texas A&amp;M University, via le paquet R ggplot2
+(txhousing). Janvier 2000 à juillet 2015 ; valeurs manquantes pour
+certaines villes.</p>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-2 · Prévoir le prix médian des logements dans 46 villes du Texas
+(2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Construire, ville par ville, le prix retardé d’un et de douze mois
+et le mois de l’année (<code>ave()</code> ou <code>split()</code> et
+<code>lapply()</code>).</li>
+<li>Apprendre jusqu’en 2012 et tester de 2013 à 2015 : régression
+linéaire et forêt aléatoire, sans mélanger les dates.</li>
+<li>Tracer, pour trois villes, les prix observés et les deux
+prévisions.</li>
+<li>Comparer les erreurs absolues moyennes à celle de la prévision naïve
+(prix du mois précédent).</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-3 · Classer la participation des femmes au marché du travail :
+logistique, réseau de neurones et forêt (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Un réseau de neurones fait-il mieux qu’une
+régression logistique pour prévoir la participation ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>app_3_participation_suisse.csv</code>
+: Suisse, 1981, 872 lignes et 7 colonnes. Source : Gerfin (1996),
+Journal of Applied Econometrics ; paquet R AER (SwissLabor). 872 femmes,
+enquête suisse sur la santé de 1981.</p>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-3 · Classer la participation des femmes au marché du travail :
+logistique, réseau de neurones et forêt (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Préparer les variables : indicatrices (<code>model.matrix()</code>),
+centrage et réduction calculés sur l’apprentissage seul.</li>
+<li>Comparer par validation croisée à cinq plis une régression
+logistique, un réseau <code>nnet()</code> et une forêt aléatoire
+(exactitude et AUC).</li>
+<li>Tracer la courbe de calibration des trois modèles (fréquence
+observée par tranche de probabilité prédite).</li>
+<li>Écrire à la main la sortie du réseau pour une personne (produits
+matriciels avec les poids appris, <code>coef()</code>) et la comparer à
+<code>predict()</code>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-4 · Prévoir le prix du gaz naturel : AR contre réseau de
+neurones (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Un réseau de neurones prévoit-il la
+variation mensuelle du prix du gaz mieux qu’un modèle autorégressif
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>app_4_gaz_naturel.csv</code> :
+États-Unis (Henry Hub), 1997-01 à 2026-11, 359 lignes et 2 colonnes.
+Source : U.S. Energy Information Administration (EIA), via DataHub
+(natural-gas).</p>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-4 · Prévoir le prix du gaz naturel : AR contre réseau de
+neurones (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Construire les fenêtres de douze rendements passés
+(<code>embed()</code>) et découper en apprentissage, validation et test,
+dans l’ordre du temps.</li>
+<li>Estimer un
+AR(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>)
+par les moindres carrés
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+choisi sur la validation) et un petit réseau <code>nnet()</code> (une
+couche cachée, pénalité choisie sur la validation, graine fixée).</li>
+<li>Tracer les rendements de test et les deux prévisions.</li>
+<li>Comparer les erreurs au modèle naïf (rendement nul) et faire le test
+de Diebold et Mariano.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-5 · Les résultats scolaires des districts californiens : MCO,
+ridge et LASSO (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Quelles caractéristiques des districts
+prévoient le mieux les résultats aux tests, et la taille des classes en
+fait-elle partie ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>app_5_ecoles_californie.csv</code> :
+États-Unis (Californie), 1998-1999, 420 lignes et 15 colonnes. Source :
+California Department of Education, Stock et Watson (2007) ; paquet R
+Ecdat (Caschool). 420 districts, 1998-1999 ; score est la moyenne des
+deux scores détaillés.</p>
+</div>
+</section>
+<section class="diapo" data-section="Apprentissage automatique">
+<h2>APP-5 · Les résultats scolaires des districts californiens : MCO,
+ridge et LASSO (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Estimer les moindres carrés avec toutes les variables, puis ridge et
+LASSO (<code>glmnet()</code>, variables centrées et réduites).</li>
+<li>Choisir la pénalité par validation croisée
+(<code>cv.glmnet()</code>) et comparer les erreurs sur un échantillon de
+test.</li>
+<li>Tracer le chemin des coefficients du LASSO en fonction de la
+pénalité.</li>
+<li>Dire quelles variables le LASSO garde et ce qu’on peut conclure, ou
+non, sur l’effet de la taille des classes.</li>
+</ol>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Ateliers · chapitre 7</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
