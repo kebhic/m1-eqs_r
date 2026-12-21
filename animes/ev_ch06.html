@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trente-cinq panels à prévoir — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Trente-cinq panels à prévoir</h1><div class="sous">Chapitre 6 · Évaluer et prévoir</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Le format des données</li>
+<li>Ce qui est demandé</li>
+<li>A. Le monde en chiffres</li>
+<li>B. Énergie et climat</li>
+<li>C. Consommation et emploi</li>
+<li>D. Tourisme et transport</li>
+<li>E. Les États américains</li>
+<li>F. Mille séries d’un concours de prévision</li>
+<li>G. Prix et marchés</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le format des données">
+<h2>Le format des données (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Tous les fichiers ont les mêmes cinq colonnes, au format long : une
+ligne par série et par date.</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Colonne</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>serie</code></td>
+<td>l’identifiant court de la série (un code de pays, un État, une
+branche…)</td>
+</tr>
+<tr>
+<td><code>groupe</code></td>
+<td>le regroupement naturel des séries (continent, État, branche,
+famille de produits)</td>
+</tr>
+<tr>
+<td><code>libelle</code></td>
+<td>ce que mesure la série, en clair</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>le premier jour de la période (année, trimestre ou mois), au format
+AAAA-MM-JJ</td>
+</tr>
+<tr>
+<td><code>valeur</code></td>
+<td>la valeur observée, toujours positive, dans l’unité du
+dictionnaire</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Le format des données">
+<h2>Le format des données (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Toutes les séries d’un fichier sont complètes (sans trou), positives,
+et finissent à la même date.
+<code>read.csv(unz("A1_pib_pays.zip", "A1_pib_pays/A1_pib_pays.csv"))</code>
+lit un fichier sans décompresser l’archive.</p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui est demandé">
+<h2>Ce qui est demandé (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li><strong>La question</strong> de votre sujet, dite avec vos mots :
+pourquoi elle compte, et pour qui.</li>
+<li><strong>Les données</strong> : la source exacte (dictionnaire) ; les
+contrôles (lignes, séries, doublons, valeurs manquantes ou négatives) ;
+le panel préparé avec des retards calculés série par série
+(<code>ave()</code>) ; le découpage imposé ; une figure de quelques
+séries.</li>
+<li><strong>Références et modèles globaux</strong> : la référence naïve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>y</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">\hat{y}_t = y_{t-1}</annotation></semantics></math>
+; pour les séries mensuelles et trimestrielles, aussi la naïve
+saisonnière
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>y</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\hat{y}_t = y_{t-s}</annotation></semantics></math>
+; une régression globale ; une forêt aléatoire globale. Le modèle retenu
+est choisi sur la validation.</li>
+<li><strong>Le jugement sur le test</strong> : les modèles appris à
+nouveau sur l’apprentissage et la validation réunis, puis jugés une
+seule fois sur le test ; un tableau des erreurs (moyenne et médiane) ;
+la part des séries où le modèle bat la référence.</li>
+<li><strong>Où le modèle se trompe</strong> : les erreurs par groupe
+(colonne <code>groupe</code>, avec <code>aggregate()</code>), leur
+interprétation, et la précision donnée par votre sujet.</li>
+<li><strong>Conclusion et limites</strong>, puis les références.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui est demandé">
+<h2>Ce qui est demandé (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre important" data-title="Le découpage imposé">
+<p>Pour chaque série, les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>
+dernières dates forment le test, les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>H</mi><annotation encoding="application/x-tex">H</annotation></semantics></math>
+dates d’avant la validation, le reste l’apprentissage.</p>
+</div>
+</div>
+<div class="etape">
+<p><strong>Ce que l’on prévoit.</strong> La valeur de la prochaine
+période, connaissant les valeurs observées jusqu’à la période
+précédente. Les séries d’un panel ont des niveaux très différents :
+prévoyez le taux de variation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>t</mi></msub><mi>/</mi><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">g_t = \ln(y_t / y_{t-1})</annotation></semantics></math>,
+puis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>y</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub><mo>=</mo><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="0.167em"></mspace><msup><mi>e</mi><msub><mover><mi>g</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub></msup></mrow><annotation encoding="application/x-tex">\hat{y}_t = y_{t-1}\, e^{\hat{g}_t}</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>La forme.</strong> Un document Quarto de dix pages au plus,
+qui se recompile depuis une session vide, avec
+<code>set.seed(2026)</code>. Tout nombre du texte vient d’un calcul du
+document. Si la référence gagne, c’est votre résultat : dites-le et
+expliquez-le.</p>
+</div>
+</section>
+<section class="diapo" data-section="A. Le monde en chiffres">
+<h2>A1 · Le PIB des pays du monde</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le PIB de l’an prochain, pays par pays :
+un modèle appris sur tous les pays fait-il mieux que « comme cette année
+» ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>A1_pib_pays.zip</code> : 168 séries,
+8 279 lignes ; fréquence annuelle ; 1960 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : dollars courants. Source : Banque
+mondiale, indicateurs du développement, via le paquet R tsibbledata (R.
+Hyndman et coauteurs) (global_economy).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Les PIB vont de quelques millions à des
+milliers de milliards de dollars : travaillez en logarithmes et en taux
+de variation.</p>
+</div>
+</section>
+<section class="diapo" data-section="A. Le monde en chiffres">
+<h2>A2 · Les importations des pays du monde</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La part des importations dans le PIB l’an
+prochain : les pays se ressemblent-ils assez pour qu’un seul modèle
+serve à tous ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>A2_importations_pays.zip</code> : 135
+séries, 6 628 lignes ; fréquence annuelle ; 1960 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : pourcentage du PIB. Source : Banque
+mondiale, via le paquet R tsibbledata (R. Hyndman et coauteurs)
+(global_economy).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Une part du PIB ne croît pas sans fin :
+regardez si le modèle global apprend un retour vers la moyenne.</p>
+</div>
+</section>
+<section class="diapo" data-section="A. Le monde en chiffres">
+<h2>A3 · Les exportations des pays du monde</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La part des exportations dans le PIB l’an
+prochain : où le modèle global se trompe-t-il le plus, et pourquoi ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>A3_exportations_pays.zip</code> : 135
+séries, 6 632 lignes ; fréquence annuelle ; 1960 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : pourcentage du PIB. Source : Banque
+mondiale, via le paquet R tsibbledata (R. Hyndman et coauteurs)
+(global_economy).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Comparez les pays exportateurs de pétrole
+aux autres : leurs exportations suivent le prix du baril.</p>
+</div>
+</section>
+<section class="diapo" data-section="A. Le monde en chiffres">
+<h2>A4 · Le PIB par habitant de 125 pays (Penn World Table)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le PIB réel par habitant de l’an prochain
+: les pays de l’OPEP sont-ils plus difficiles à prévoir que les autres
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>A4_pib_habitant_pwt.zip</code> : 125
+séries, 3 250 lignes ; fréquence annuelle ; 1960 à 1985 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : OPEP ou hors OPEP ; unité : dollars internationaux de 1985
+par habitant. Source : Summers et Heston (1991), Penn World Table 5.6,
+via Rdatasets (V.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> La colonne <code>groupe</code> sépare les
+membres de l’OPEP des autres pays : comparez les erreurs des deux
+groupes avec <code>aggregate()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="A. Le monde en chiffres">
+<h2>A5 · La population des pays du monde</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La population de l’an prochain : la
+croissance d’un pays suffit-elle, ou un modèle commun apprend-il
+davantage ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>A5_population_pays.zip</code> : 216
+séries, 14 226 lignes ; fréquence annuelle ; 1960 à 2025 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : habitants. Source : Banque mondiale, via
+le dépôt GitHub datasets/population (Datahub).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Une population change lentement : la
+référence naïve est déjà bonne. Mesurez ce que le modèle gagne, même
+s’il gagne peu.</p>
+</div>
+</section>
+<section class="diapo" data-section="B. Énergie et climat">
+<h2>B1 · Les émissions de CO2 par habitant</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les émissions de CO2 par habitant de l’an
+prochain, pour environ 200 pays : un modèle global fait-il mieux que la
+référence ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>B1_co2_habitant.zip</code> : 218
+séries, 21 879 lignes ; fréquence annuelle ; 1800 à 2025 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : tonnes de CO2 par habitant. Source : Our
+World in Data (dépôt GitHub owid), co2-data.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Les séries remontent parfois au XIXe
+siècle : gardez-les entières, le découpage ne touche que les dernières
+années.</p>
+</div>
+</section>
+<section class="diapo" data-section="B. Énergie et climat">
+<h2>B2 · La consommation d’énergie par habitant</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La consommation d’énergie primaire par
+habitant de l’an prochain : les grands consommateurs sont-ils plus
+prévisibles ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>B2_energie_habitant.zip</code> : 126
+séries, 5 410 lignes ; fréquence annuelle ; 1980 à 2023 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : kilowattheures par habitant. Source : Our
+World in Data (dépôt GitHub owid), energy-data.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Formez quatre classes de taille
+(<code>cut()</code> sur les quartiles de la moyenne de chaque pays) et
+comparez leurs erreurs.</p>
+</div>
+</section>
+<section class="diapo" data-section="B. Énergie et climat">
+<h2>B3 · La demande d’électricité des pays du monde</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La demande d’électricité de l’an prochain
+: un modèle global prévoit-il mieux que la croissance de l’année passée
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>B3_demande_electricite.zip</code> :
+89 séries, 2 634 lignes ; fréquence annuelle ; 1990 à 2025 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : térawattheures. Source : Our World in
+Data (dépôt GitHub owid), energy-data (d’après Ember et l’Energy
+Institute).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Les séries sont courtes (36 ans au plus)
+: l’avantage d’un modèle commun, qui voit tous les pays, devrait se
+voir.</p>
+</div>
+</section>
+<section class="diapo" data-section="B. Énergie et climat">
+<h2>B4 · La consommation de pétrole</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La consommation de pétrole de l’an
+prochain, pour environ 80 pays : la crise de 2020 trompe-t-elle tous les
+modèles ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>B4_consommation_petrole.zip</code> :
+79 séries, 4 459 lignes ; fréquence annuelle ; 1965 à 2024 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : térawattheures. Source : Our World in
+Data (dépôt GitHub owid), energy-data (Energy Institute, Statistical
+Review of World Energy).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Le test contient l’année 2020 : séparez
+l’erreur de 2020 de celle des autres années.</p>
+</div>
+</section>
+<section class="diapo" data-section="B. Énergie et climat">
+<h2>B5 · La consommation de gaz naturel</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La consommation de gaz de l’an prochain,
+pour environ 80 pays : le modèle global apprend-il la croissance des
+nouveaux consommateurs ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>B5_consommation_gaz.zip</code> : 76
+séries, 3 945 lignes ; fréquence annuelle ; 1965 à 2024 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : continent ; unité : térawattheures. Source : Our World in
+Data (dépôt GitHub owid), energy-data (Energy Institute, Statistical
+Review of World Energy).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> L’Algérie est dans le panel : montrez sa
+série et sa prévision.</p>
+</div>
+</section>
+<section class="diapo" data-section="C. Consommation et emploi">
+<h2>C1 · Le commerce de détail australien</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le chiffre d’affaires du mois prochain,
+pour environ 150 séries (État et branche) : un seul modèle pour toutes
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>C1_commerce_detail.zip</code> : 148
+séries, 64 188 lignes ; fréquence mensuelle ; 1982 à 2018 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : branche du commerce ; unité : millions de dollars
+australiens. Source : Australian Bureau of Statistics, via le paquet R
+tsibbledata (R.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Ventes de Noël : le retard de 12 mois est
+indispensable. Comparez les deux références naïves.</p>
+</div>
+</section>
+<section class="diapo" data-section="C. Consommation et emploi">
+<h2>C2 · L’emploi par branche aux États-Unis</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> L’emploi du mois prochain dans environ 150
+branches : où le modèle global gagne-t-il le plus sur la référence ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>C2_emploi_branches_usa.zip</code> :
+147 séries, 52 215 lignes ; fréquence mensuelle ; 1990 à 2019 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : secteur ; unité : milliers de salariés. Source : Bureau of
+Labor Statistics, via le paquet R fpp3 (us_employment).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Les séries commencent en 1990 dans le
+fichier ; certaines branches s’emboîtent (le total contient les
+sous-branches).</p>
+</div>
+</section>
+<section class="diapo" data-section="C. Consommation et emploi">
+<h2>C3 · Les ordonnances remboursées en Australie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le nombre d’ordonnances du mois prochain,
+par classe de médicaments et par type de patient : un modèle global
+fait-il mieux ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>C3_ordonnances.zip</code> : 55
+séries, 11 220 lignes ; fréquence mensuelle ; 1991 à 2008 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : classe de médicaments ; unité : nombre d’ordonnances. Source
+: Medicare Australia (Pharmaceutical Benefits Scheme), via le paquet R
+tsibbledata (R.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Chaque série est la somme des
+sous-classes d’une grande classe de médicaments (classification ATC,
+niveau 1).</p>
+</div>
+</section>
+<section class="diapo" data-section="C. Consommation et emploi">
+<h2>C4 · Les abattages de bétail en Australie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le nombre de bêtes abattues le mois
+prochain, par espèce et par État : un modèle global prévoit-il mieux
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>C4_abattages.zip</code> : 39 séries,
+21 186 lignes ; fréquence mensuelle ; 1972 à 2018 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : espèce ; unité : nombre de têtes. Source : Australian Bureau
+of Statistics, via le paquet R tsibbledata (R. Hyndman et coauteurs)
+(aus_livestock).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Les petites séries (quelques centaines de
+têtes) pèsent lourd dans l’erreur en pourcentage : regardez-les à
+part.</p>
+</div>
+</section>
+<section class="diapo" data-section="C. Consommation et emploi">
+<h2>C5 · Les ventes de cigarettes de 46 États</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les ventes de cigarettes par habitant de
+l’an prochain : la baisse est-elle la même dans tous les États ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>C5_cigarettes_ventes.zip</code> : 46
+séries, 1 380 lignes ; fréquence annuelle ; 1963 à 1992 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">H = 5</annotation></semantics></math>
+; groupe : région des États-Unis ; unité : paquets par habitant de 14
+ans et plus. Source : Baltagi et Levin (1992), via Rdatasets (V.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Panel court (1963-1992) : un horizon de 5
+ans. Comparez les quatre régions.</p>
+</div>
+</section>
+<section class="diapo" data-section="D. Tourisme et transport">
+<h2>D1 · Les voyages de vacances en Australie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le nombre de voyages de vacances du
+trimestre prochain, dans environ 75 régions : un modèle global fait-il
+mieux ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>D1_tourisme_vacances.zip</code> : 74
+séries, 5 873 lignes ; fréquence trimestrielle ; 1998 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">H = 8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">s = 4</annotation></semantics></math>
+; groupe : État ; unité : milliers de voyages avec nuitée. Source :
+Tourism Research Australia, via le paquet R tsibble (tourism).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Saison marquée : retard de 4 trimestres.
+Comparez les États entre eux.</p>
+</div>
+</section>
+<section class="diapo" data-section="D. Tourisme et transport">
+<h2>D2 · Les voyages d’affaires en Australie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les voyages d’affaires du trimestre
+prochain : sont-ils plus difficiles à prévoir que les voyages de
+vacances ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>D2_tourisme_affaires.zip</code> : 53
+séries, 4 182 lignes ; fréquence trimestrielle ; 1998 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">H = 8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">s = 4</annotation></semantics></math>
+; groupe : État ; unité : milliers de voyages avec nuitée. Source :
+Tourism Research Australia, via le paquet R tsibble (tourism).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Beaucoup de petites régions : citez
+l’erreur médiane à côté de l’erreur moyenne.</p>
+</div>
+</section>
+<section class="diapo" data-section="D. Tourisme et transport">
+<h2>D3 · Les visites à la famille en Australie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les voyages pour visiter de la famille ou
+des amis, trimestre prochain : la saison suffit-elle à tout prévoir
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>D3_tourisme_famille.zip</code> : 69
+séries, 5 520 lignes ; fréquence trimestrielle ; 1998 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">H = 8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">s = 4</annotation></semantics></math>
+; groupe : État ; unité : milliers de voyages avec nuitée. Source :
+Tourism Research Australia, via le paquet R tsibble (tourism).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Comparez la naïve saisonnière au modèle
+global : lequel gagne, et dans quels États ?</p>
+</div>
+</section>
+<section class="diapo" data-section="D. Tourisme et transport">
+<h2>D4 · Les autres voyages en Australie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Les voyages pour d’autres motifs,
+trimestre prochain : des séries petites et irrégulières se
+prévoient-elles en commun ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>D4_tourisme_autres.zip</code> : 27
+séries, 1 968 lignes ; fréquence trimestrielle ; 1998 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">H = 8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">s = 4</annotation></semantics></math>
+; groupe : État ; unité : milliers de voyages avec nuitée. Source :
+Tourism Research Australia, via le paquet R tsibble (tourism).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Seules les régions sans trimestre nul
+sont gardées : dites combien, et ce que cela change pour la
+conclusion.</p>
+</div>
+</section>
+<section class="diapo" data-section="D. Tourisme et transport">
+<h2>D5 · L’essence consommée par voiture dans 18 pays de l’OCDE</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> La consommation d’essence par voiture de
+l’an prochain : un modèle commun aux 18 pays fait-il mieux, après le
+choc de 1973 ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>D5_essence_ocde.zip</code> : 18
+séries, 342 lignes ; fréquence annuelle ; 1960 à 1978 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">H = 3</annotation></semantics></math>
+; groupe : OCDE ; unité : consommation d’essence par voiture
+(exponentielle du logarithme publié, unités de la source). Source :
+Baltagi et Griffin (1983), via Rdatasets (V.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Panel très court (1960-1978) : horizon de
+3 ans. Discutez ce que l’on peut conclure avec 54 prévisions.</p>
+</div>
+</section>
+<section class="diapo" data-section="E. Les États américains">
+<h2>E1 · Le produit des 48 États américains</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le produit brut de chaque État l’an
+prochain : les États d’une même région suivent-ils le même modèle ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>E1_pib_etats.zip</code> : 48 séries,
+816 lignes ; fréquence annuelle ; 1970 à 1986 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">H = 3</annotation></semantics></math>
+; groupe : région des États-Unis ; unité : millions de dollars (prix
+constants de la source). Source : Munnell (1990), via Rdatasets (V.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Panel court (1970-1986) : horizon de 3
+ans.</p>
+</div>
+</section>
+<section class="diapo" data-section="E. Les États américains">
+<h2>E2 · L’emploi des 48 États américains</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> L’emploi non agricole de l’an prochain,
+État par État : un modèle qui a vu la récession de 1982 prévoit-il la
+reprise ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>E2_emploi_etats.zip</code> : 48
+séries, 816 lignes ; fréquence annuelle ; 1970 à 1986 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">H = 3</annotation></semantics></math>
+; groupe : région des États-Unis ; unité : milliers d’emplois. Source :
+Munnell (1990), via Rdatasets (V. Arel-Bundock), dépôt GitHub (paquet
+plm, Produc).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Panel court (1970-1986) : horizon de 3
+ans ; le test couvre 1984-1986.</p>
+</div>
+</section>
+<section class="diapo" data-section="E. Les États américains">
+<h2>E3 · Le chômage des 48 États américains</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le taux de chômage de l’an prochain :
+prévoir un taux est-il plus difficile que prévoir un niveau ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>E3_chomage_etats.zip</code> : 48
+séries, 816 lignes ; fréquence annuelle ; 1970 à 1986 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">H = 3</annotation></semantics></math>
+; groupe : région des États-Unis ; unité : pourcentage de la population
+active. Source : Munnell (1990), via Rdatasets (V. Arel-Bundock), dépôt
+GitHub (paquet plm, Produc).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Un taux monte et descend : le modèle
+global doit apprendre le retour vers la moyenne.</p>
+</div>
+</section>
+<section class="diapo" data-section="E. Les États américains">
+<h2>E4 · La criminalité violente des États américains</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le taux de crimes violents de l’an
+prochain dans les 51 États : la baisse des années 1990 était-elle
+prévisible ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>E4_crimes_violents.zip</code> : 51
+séries, 1 173 lignes ; fréquence annuelle ; 1977 à 1999 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">H = 4</annotation></semantics></math>
+; groupe : région des États-Unis ; unité : crimes pour 100 000
+habitants. Source : Moody et Marvell (2005), via Rdatasets (V.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Panel de 1977 à 1999 : horizon de 4
+ans.</p>
+</div>
+</section>
+<section class="diapo" data-section="E. Les États américains">
+<h2>E5 · La population carcérale des États américains</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le nombre de détenus de l’an prochain pour
+100 000 habitants : une croissance si régulière laisse-t-elle quelque
+chose à apprendre ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>E5_detenus.zip</code> : 51 séries, 1
+173 lignes ; fréquence annuelle ; 1977 à 1999 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">H = 4</annotation></semantics></math>
+; groupe : région des États-Unis ; unité : détenus pour 100 000
+habitants. Source : Moody et Marvell (2005), via Rdatasets (V.
+Arel-Bundock), dépôt GitHub (paquet AER, Guns).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Panel de 1977 à 1999 : horizon de 4
+ans.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="F. Mille séries d’un concours de prévision">
+<h2>F1 · Mille séries mensuelles de macroéconomie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Mille séries macroéconomiques anonymes :
+un modèle global, appris sur toutes, prévoit-il mieux le mois prochain
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>F1_m4_mensuel_macro.zip</code> : 1
+000 séries, 256 767 lignes ; fréquence mensuelle ; 1991 à 2015 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : catégorie du concours ; unité : unités inconnues (séries
+anonymes du concours).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Ne lisez pas les dates, comparez les
+erreurs. Le fichier est gros (plus de 250 000 lignes) :
+<code>read.csv()</code> prend quelques secondes, et la forêt quelques
+minutes ; essayez d’abord sur cent séries.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="F. Mille séries d’un concours de prévision">
+<h2>F2 · Mille séries mensuelles de finance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Mille séries financières anonymes : le
+modèle global bat-il la marche au hasard ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>F2_m4_mensuel_finance.zip</code> : 1
+000 séries, 218 139 lignes ; fréquence mensuelle ; 1991 à 2015 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : catégorie du concours ; unité : unités inconnues (séries
+anonymes du concours).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Pour des prix financiers, la référence
+naïve est souvent difficile à battre : si elle gagne, c’est un résultat,
+et non un échec.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="F. Mille séries d’un concours de prévision">
+<h2>F3 · Mille séries mensuelles d’industrie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Mille séries industrielles anonymes : la
+saison est-elle assez marquée pour que le retard de 12 mois l’emporte
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>F3_m4_mensuel_industrie.zip</code> :
+1 000 séries, 225 743 lignes ; fréquence mensuelle ; 1991 à 2015 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : catégorie du concours ; unité : unités inconnues (séries
+anonymes du concours).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Mesurez, série par série, si la naïve
+saisonnière bat la naïve simple sur la validation.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="F. Mille séries d’un concours de prévision">
+<h2>F4 · Mille séries trimestrielles de macroéconomie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Mille séries trimestrielles : un modèle
+global apprend-il quelque chose que chaque série seule ne montre pas
+?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>F4_m4_trimestriel_macro.zip</code> :
+1 000 séries, 107 213 lignes ; fréquence trimestrielle ; 1941 à 2015 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">H = 8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">s = 4</annotation></semantics></math>
+; groupe : catégorie du concours ; unité : unités inconnues (séries
+anonymes du concours).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Comparez l’erreur des séries courtes et
+des séries longues (quatre classes de longueur, avec
+<code>cut()</code>).</p>
+</div>
+</section>
+<section class="diapo"
+data-section="F. Mille séries d’un concours de prévision">
+<h2>F5 · Séries annuelles de démographie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Des centaines de séries démographiques
+annuelles : des séries lisses se prévoient-elles mieux en commun ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>F5_m4_annuel_demographie.zip</code> :
+719 séries, 29 984 lignes ; fréquence annuelle ; 1716 à 2015 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">H = 6</annotation></semantics></math>
+; groupe : catégorie du concours ; unité : unités inconnues (séries
+anonymes du concours).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Séries très régulières : l’erreur de la
+référence est déjà petite. Exprimez le gain en pourcentage de cette
+erreur.</p>
+</div>
+<div class="etape">
+<p>Pour les sujets F1 à F5 (concours M4 ; Makridakis, Spiliotis et
+Assimakopoulos, 2020), les dates de départ sont souvent fictives : elles
+ont été remplacées par des dates alignées sur la fin, et seules les 300
+dernières valeurs de chaque série sont gardées.</p>
+</div>
+</section>
+<section class="diapo" data-section="G. Prix et marchés">
+<h2>G1 · Les taux de change face au dollar</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le taux de change du mois prochain contre
+le dollar : un modèle global bat-il la marche au hasard ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>G1_taux_de_change.zip</code> : 22
+séries, 13 108 lignes ; fréquence mensuelle ; 1971 à 2026 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : zone ; unité : taux de change mensuel, dans le sens de la
+source (Réserve fédérale, H.10). Source :</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Résultat classique de Meese et Rogoff
+(1983) : la marche au hasard est très difficile à battre.
+Vérifiez-le.</p>
+</div>
+</section>
+<section class="diapo" data-section="G. Prix et marchés">
+<h2>G2 · Les prix de l’énergie et des métaux</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le prix du mois prochain, pour 15 produits
+(pétroles, gaz, charbon, métaux) : un modèle commun fait-il mieux ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>G2_prix_energie_metaux.zip</code> :
+15 séries, 6 402 lignes ; fréquence mensuelle ; 1980 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : énergie ou métaux ; unité : dollars, dans l’unité propre à
+chaque produit (baril, tonne, million de BTU…). Source :</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Le Brent est dans le panel : montrez sa
+série, la prévision et l’erreur sur le test.</p>
+</div>
+</section>
+<section class="diapo" data-section="G. Prix et marchés">
+<h2>G3 · Les prix des produits agricoles</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le prix du mois prochain, pour 37 produits
+agricoles : le blé, le sucre ou le café se prévoient-ils en commun ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>G3_prix_agricoles.zip</code> : 37
+séries, 16 482 lignes ; fréquence mensuelle ; 1980 à 2017 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : famille de produits ; unité : dollars, dans l’unité propre à
+chaque produit. Source :</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> L’Algérie importe du blé, du sucre et des
+huiles : commentez ces produits.</p>
+</div>
+</section>
+<section class="diapo" data-section="G. Prix et marchés">
+<h2>G4 · Le prix des cigarettes dans 46 États</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le prix d’un paquet l’an prochain : les
+hausses de taxes rendent-elles certains États imprévisibles ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>G4_cigarettes_prix.zip</code> : 46
+séries, 1 380 lignes ; fréquence annuelle ; 1963 à 1992 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">H = 5</annotation></semantics></math>
+; groupe : région des États-Unis ; unité : cents par paquet. Source :
+Baltagi et Levin (1992), via Rdatasets (V. Arel-Bundock), dépôt GitHub
+(paquet Ecdat, Cigar).</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Panel court (1963-1992) : horizon de 5
+ans.</p>
+</div>
+</section>
+<section class="diapo" data-section="G. Prix et marchés">
+<h2>G5 · Le coût des médicaments remboursés en Australie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Question.</strong> Le coût du mois prochain, par classe de
+médicaments et par type de patient : les coûts se prévoient-ils comme
+les ordonnances ?</p>
+</div>
+<div class="etape">
+<p><strong>Données.</strong> <code>G5_cout_medicaments.zip</code> : 55
+séries, 11 220 lignes ; fréquence mensuelle ; 1991 à 2008 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">H = 18</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">s = 12</annotation></semantics></math>
+; groupe : classe de médicaments ; unité : dollars australiens. Source :
+Medicare Australia (Pharmaceutical Benefits Scheme), via le paquet R
+tsibbledata (R.</p>
+</div>
+<div class="etape">
+<p><strong>Précision.</strong> Chaque série est la somme des
+sous-classes d’une grande classe de médicaments (classification ATC,
+niveau 1).</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Évaluer et prévoir · chapitre 6</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
