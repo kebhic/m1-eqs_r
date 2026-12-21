@@ -865,6 +865,8 @@ window.Quarto = {
   <li><a href="#expliquer-ou-prévoir" id="toc-expliquer-ou-prévoir" class="nav-link" data-scroll-target="#expliquer-ou-prévoir">Expliquer ou prévoir</a></li>
   <li><a href="#le-surapprentissage" id="toc-le-surapprentissage" class="nav-link" data-scroll-target="#le-surapprentissage">Le surapprentissage</a>
   <ul class="collapse">
+  <li><a href="#la-théorie-deux-erreurs-et-non-une" id="toc-la-théorie-deux-erreurs-et-non-une" class="nav-link" data-scroll-target="#la-théorie-deux-erreurs-et-non-une">La théorie : deux erreurs, et non une</a></li>
+  <li><a href="#sur-des-données-simulées" id="toc-sur-des-données-simulées" class="nav-link" data-scroll-target="#sur-des-données-simulées">Sur des données simulées</a></li>
   <li><a href="#biais-et-variance" id="toc-biais-et-variance" class="nav-link" data-scroll-target="#biais-et-variance">Biais et variance</a></li>
   </ul></li>
   <li><a href="#séparer-apprentissage-et-test" id="toc-séparer-apprentissage-et-test" class="nav-link" data-scroll-target="#séparer-apprentissage-et-test">Séparer apprentissage et test</a></li>
@@ -872,7 +874,8 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#le-problème-de-la-séparation-unique" id="toc-le-problème-de-la-séparation-unique" class="nav-link" data-scroll-target="#le-problème-de-la-séparation-unique">Le problème de la séparation unique</a></li>
   <li><a href="#le-principe-à-k-plis" id="toc-le-principe-à-k-plis" class="nav-link" data-scroll-target="#le-principe-à-k-plis">Le principe, à <span class="math inline">\(k\)</span> plis</a></li>
-  <li><a href="#à-la-main" id="toc-à-la-main" class="nav-link" data-scroll-target="#à-la-main">À la main</a></li>
+  <li><a href="#à-la-main-sur-trois-valeurs" id="toc-à-la-main-sur-trois-valeurs" class="nav-link" data-scroll-target="#à-la-main-sur-trois-valeurs">À la main, sur trois valeurs</a></li>
+  <li><a href="#la-boucle-étape-par-étape" id="toc-la-boucle-étape-par-étape" class="nav-link" data-scroll-target="#la-boucle-étape-par-étape">La boucle, étape par étape</a></li>
   </ul></li>
   <li><a href="#les-métriques" id="toc-les-métriques" class="nav-link" data-scroll-target="#les-métriques">Les métriques</a>
   <ul class="collapse">
@@ -1018,27 +1021,202 @@ window.Quarto = {
 <section id="le-surapprentissage" class="level2">
 <h2 class="anchored" data-anchor-id="le-surapprentissage">Le surapprentissage</h2>
 <p>On simule des données dont on connaît la vraie relation, une courbe du second degré, et l’on ajuste des polynômes de plus en plus souples.</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>vraie <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="dv">5</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> x <span class="sc">-</span> <span class="fl">0.15</span> <span class="sc">*</span> x<span class="sc">^</span><span class="dv">2</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">40</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">10</span>)</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">vraie</span>(x) <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="at">sd =</span> <span class="fl">1.5</span>)                      <span class="co"># 40 observations pour apprendre</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>x_test <span class="ot">&lt;-</span> <span class="fu">runif</span>(<span class="dv">200</span>, <span class="dv">0</span>, <span class="dv">10</span>)</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>y_test <span class="ot">&lt;-</span> <span class="fu">vraie</span>(x_test) <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">200</span>, <span class="at">sd =</span> <span class="fl">1.5</span>)          <span class="co"># 200 observations nouvelles</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>rmse <span class="ot">&lt;-</span> <span class="cf">function</span>(reel, prevu) <span class="fu">sqrt</span>(<span class="fu">mean</span>((reel <span class="sc">-</span> prevu)<span class="sc">^</span><span class="dv">2</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="la-théorie-deux-erreurs-et-non-une" class="level3">
+<h3 class="anchored" data-anchor-id="la-théorie-deux-erreurs-et-non-une">La théorie : deux erreurs, et non une</h3>
+<div class="definition callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
 </div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Définition 30.1 (Modèle, erreur d’apprentissage, erreur de test)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>On suppose que</p>
+<p><span class="math display">\[
+y = f(x) + \varepsilon, \qquad E(\varepsilon) = 0, \quad \operatorname{Var}(\varepsilon) = \sigma^2 \tag{30.1}
+\]</span></p>
+<p>où <span class="math inline">\(f\)</span> est inconnue. À partir de <span class="math inline">\(n\)</span> observations <span class="math inline">\((x_i, y_i)\)</span>, on construit une estimation <span class="math inline">\(\hat f\)</span>. Son <strong>erreur d’apprentissage</strong> est mesurée sur ces mêmes observations :</p>
+<p><span class="math display">\[
+\text{RMSE}_{\text{app}} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} \left( y_i - \hat f(x_i) \right)^2} \tag{30.2}
+\]</span></p>
+<p>Son <strong>erreur de test</strong> est mesurée sur <span class="math inline">\(m\)</span> observations nouvelles <span class="math inline">\((x_j^*, y_j^*)\)</span>, qui n’ont pas servi à construire <span class="math inline">\(\hat f\)</span> :</p>
+<p><span class="math display">\[
+\text{RMSE}_{\text{test}} = \sqrt{\frac{1}{m} \sum_{j=1}^{m} \left( y_j^* - \hat f(x_j^*) \right)^2} \tag{30.3}
+\]</span></p>
+</div>
+</div>
+<p>La famille de modèles employée ici est celle des polynômes de degré <span class="math inline">\(d\)</span> :</p>
+<p><span class="math display">\[
+f_d(x) = \beta_0 + \beta_1 x + \beta_2 x^2 + \dots + \beta_d x^d \tag{30.4}
+\]</span></p>
+<p>estimés par les moindres carrés (24.9). Le polynôme de degré <span class="math inline">\(d\)</span> a <span class="math inline">\(d + 1\)</span> coefficients : le degré est un <strong>hyperparamètre</strong>, qui règle la souplesse.</p>
+<div class="theoreme callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proposition 30.1 (L’erreur d’apprentissage ne peut que diminuer)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Si <span class="math inline">\(d &lt; d'\)</span>, alors <span class="math inline">\(\text{RMSE}_{\text{app}}(d') \le \text{RMSE}_{\text{app}}(d)\)</span>. Et si <span class="math inline">\(d + 1 = n\)</span>, avec des <span class="math inline">\(x_i\)</span> distincts, le polynôme passe par tous les points : <span class="math inline">\(\text{RMSE}_{\text{app}} = 0\)</span>.</p>
+</div>
+</div>
+<p><em>Démonstration.</em> Un polynôme de degré <span class="math inline">\(d\)</span> est un polynôme de degré <span class="math inline">\(d'\)</span> dont les derniers coefficients sont nuls. Le minimum de la somme des carrés sur l’ensemble le plus grand est donc inférieur ou égal au minimum sur le plus petit. Pour <span class="math inline">\(d + 1 = n\)</span>, le système de <span class="math inline">\(n\)</span> équations à <span class="math inline">\(n\)</span> inconnues <span class="math inline">\(f_d(x_i) = y_i\)</span> a une solution. <span class="math inline">\(\square\)</span></p>
+<div class="exemple callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exemple 30.1 (Le surapprentissage à la main)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Trois points : <span class="math inline">\((1 ; 2)\)</span>, <span class="math inline">\((2 ; 3)\)</span>, <span class="math inline">\((3 ; 5)\)</span>. Ajuster une droite, puis un polynôme de degré 2. Prévoir ensuite un quatrième point, observé en <span class="math inline">\((4 ; 6)\)</span>.</p>
+</div>
+</div>
+<p><strong>Résolution.</strong></p>
+<p><em>Degré 1.</em> <span class="math inline">\(\bar x = 2\)</span>, <span class="math inline">\(\bar y = 10/3\)</span>. Par (24.4) : <span class="math inline">\(\hat\beta_1 = \dfrac{(-1)(-4/3) + 0 + (1)(5/3)}{1 + 0 + 1} = \dfrac{3}{2} = 1{,}5\)</span>, et <span class="math inline">\(\hat\beta_0 = 10/3 - 1{,}5 \times 2 = 0{,}333\)</span>.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;"><span class="math inline">\(x_i\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(y_i\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\hat y_i = 0{,}333 + 1{,}5\,x_i\)</span></th>
+<th style="text-align: right;">résidu</th>
+<th style="text-align: right;">carré</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1,833</td>
+<td style="text-align: right;">0,167</td>
+<td style="text-align: right;">0,028</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3,333</td>
+<td style="text-align: right;">−0,333</td>
+<td style="text-align: right;">0,111</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">3</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">4,833</td>
+<td style="text-align: right;">0,167</td>
+<td style="text-align: right;">0,028</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><strong>Somme</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"><strong>0</strong></td>
+<td style="text-align: right;"><strong>0,167</strong></td>
+</tr>
+</tbody>
+</table>
+<p><span class="math inline">\(\text{RMSE}_{\text{app}} = \sqrt{0{,}167/3} = 0{,}236\)</span>.</p>
+<p><em>Degré 2.</em> Trois coefficients, trois points : on résout <span class="math inline">\(\beta_0 + \beta_1 x_i + \beta_2 x_i^2 = y_i\)</span>.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\beta_0 + \beta_1 + \beta_2 &amp;= 2 \\
+\beta_0 + 2\beta_1 + 4\beta_2 &amp;= 3 \\
+\beta_0 + 3\beta_1 + 9\beta_2 &amp;= 5
+\end{aligned}
+\]</span></p>
+<p>La deuxième moins la première : <span class="math inline">\(\beta_1 + 3\beta_2 = 1\)</span>. La troisième moins la deuxième : <span class="math inline">\(\beta_1 + 5\beta_2 = 2\)</span>. Donc <span class="math inline">\(\beta_2 = 0{,}5\)</span>, <span class="math inline">\(\beta_1 = -0{,}5\)</span>, <span class="math inline">\(\beta_0 = 2\)</span>. Le polynôme <span class="math inline">\(2 - 0{,}5\,x + 0{,}5\,x^2\)</span> passe par les trois points : <span class="math inline">\(\text{RMSE}_{\text{app}} = 0\)</span>.</p>
+<p><em>Le point nouveau,</em> <span class="math inline">\(x = 4\)</span>, <span class="math inline">\(y = 6\)</span> :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Modèle</th>
+<th style="text-align: right;">Prévision en <span class="math inline">\(x = 4\)</span></th>
+<th style="text-align: right;">Erreur</th>
+<th style="text-align: right;"><span class="math inline">\(\text{RMSE}_{\text{app}}\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Degré 1</td>
+<td style="text-align: right;"><span class="math inline">\(0{,}333 + 1{,}5 \times 4 = 6{,}333\)</span></td>
+<td style="text-align: right;">−0,333</td>
+<td style="text-align: right;">0,236</td>
+</tr>
+<tr class="even">
+<td>Degré 2</td>
+<td style="text-align: right;"><span class="math inline">\(2 - 2 + 8 = 8\)</span></td>
+<td style="text-align: right;">−2</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Résultat.</strong> Le modèle dont l’erreur d’apprentissage est nulle se trompe six fois plus sur le point qu’il n’a pas vu.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>erreurs <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">8</span>, <span class="dv">12</span>), <span class="cf">function</span>(degre) {</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, degre))</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">degre =</span> degre,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">apprentissage =</span> <span class="fu">rmse</span>(y, <span class="fu">fitted</span>(modele)),</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">test =</span> <span class="fu">rmse</span>(y_test, <span class="fu">predict</span>(modele, <span class="fu">data.frame</span>(<span class="at">x =</span> x_test))))</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(erreurs, <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>xp <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>); yp <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>droite   <span class="ot">&lt;-</span> <span class="fu">lm</span>(yp <span class="sc">~</span> xp)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>parabole <span class="ot">&lt;-</span> <span class="fu">lm</span>(yp <span class="sc">~</span> xp <span class="sc">+</span> <span class="fu">I</span>(xp<span class="sc">^</span><span class="dv">2</span>))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(droite)                                             <span class="co"># 0,333 et 1,5</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(Intercept)          xp 
+  0.3333333   1.5000000 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(parabole)                                           <span class="co"># 2 ; -0,5 ; 0,5</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(Intercept)          xp     I(xp^2) 
+        2.0        -0.5         0.5 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(<span class="fu">mean</span>(<span class="fu">resid</span>(droite)<span class="sc">^</span><span class="dv">2</span>))                              <span class="co"># équation (30.2) : 0,236</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.2357023</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(<span class="fu">mean</span>(<span class="fu">resid</span>(parabole)<span class="sc">^</span><span class="dv">2</span>))                            <span class="co"># 0, à la précision de la machine</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(droite,   <span class="fu">data.frame</span>(<span class="at">xp =</span> <span class="dv">4</span>))                    <span class="co"># 6,333</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>       1 
+6.333333 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(parabole, <span class="fu">data.frame</span>(<span class="at">xp =</span> <span class="dv">4</span>))                    <span class="co"># 8</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>1 
+8 </code></pre>
+</div>
+</div>
+</section>
+<section id="sur-des-données-simulées" class="level3">
+<h3 class="anchored" data-anchor-id="sur-des-données-simulées">Sur des données simulées</h3>
+<p>On simule (30.1) avec <span class="math inline">\(f(x) = 5 + 2x - 0{,}15\,x^2\)</span> et <span class="math inline">\(\sigma = 1{,}5\)</span> : <span class="math inline">\(n = 40\)</span> observations pour apprendre, <span class="math inline">\(m = 200\)</span> pour juger.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>vraie <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="dv">5</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> x <span class="sc">-</span> <span class="fl">0.15</span> <span class="sc">*</span> x<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">40</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">runif</span>(n, <span class="dv">0</span>, <span class="dv">10</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">vraie</span>(x) <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="at">sd =</span> <span class="fl">1.5</span>)                      <span class="co"># 40 observations pour apprendre</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>x_test <span class="ot">&lt;-</span> <span class="fu">runif</span>(<span class="dv">200</span>, <span class="dv">0</span>, <span class="dv">10</span>)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>y_test <span class="ot">&lt;-</span> <span class="fu">vraie</span>(x_test) <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">200</span>, <span class="at">sd =</span> <span class="fl">1.5</span>)          <span class="co"># 200 observations nouvelles</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>rmse <span class="ot">&lt;-</span> <span class="cf">function</span>(reel, prevu) <span class="fu">sqrt</span>(<span class="fu">mean</span>((reel <span class="sc">-</span> prevu)<span class="sc">^</span><span class="dv">2</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Pour les degrés <span class="math inline">\(d = 1\)</span>, 2, 3, 5, 8 et 12, on estime (30.4) sur les 40 points, puis on calcule (30.2) et (30.3).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>erreurs <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">8</span>, <span class="dv">12</span>), <span class="cf">function</span>(degre) {</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, degre))</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">degre =</span> degre,</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">apprentissage =</span> <span class="fu">rmse</span>(y, <span class="fu">fitted</span>(modele)),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">test =</span> <span class="fu">rmse</span>(y_test, <span class="fu">predict</span>(modele, <span class="fu">data.frame</span>(<span class="at">x =</span> x_test))))</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(erreurs, <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     degre apprentissage   test
 [1,]     1         1.785  1.861
@@ -1056,16 +1234,16 @@ window.Quarto = {
 </ul>
 <p>Le degré 2 est le bon, et c’est le vrai. Le degré 12 a la plus petite erreur d’apprentissage et la pire erreur de test : il a appris le bruit des 40 points.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>grille <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">seq</span>(<span class="fu">min</span>(x), <span class="fu">max</span>(x), <span class="at">length.out =</span> <span class="dv">300</span>))</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>ancien <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (degre <span class="cf">in</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">12</span>)) {</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, degre))</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(x, y, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">"grey50"</span>, <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">16</span>),</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>       <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">"Degré"</span>, degre), <span class="at">xlab =</span> <span class="st">"x"</span>, <span class="at">ylab =</span> <span class="st">"y"</span>)</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lines</span>(grille<span class="sc">$</span>x, <span class="fu">predict</span>(modele, grille), <span class="at">lwd =</span> <span class="dv">2</span>)</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">curve</span>(vraie, <span class="at">add =</span> <span class="cn">TRUE</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(ancien)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>grille <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">seq</span>(<span class="fu">min</span>(x), <span class="fu">max</span>(x), <span class="at">length.out =</span> <span class="dv">300</span>))</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>ancien <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (degre <span class="cf">in</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">12</span>)) {</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, degre))</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot</span>(x, y, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">"grey50"</span>, <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">16</span>),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>       <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">"Degré"</span>, degre), <span class="at">xlab =</span> <span class="st">"x"</span>, <span class="at">ylab =</span> <span class="st">"y"</span>)</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lines</span>(grille<span class="sc">$</span>x, <span class="fu">predict</span>(modele, grille), <span class="at">lwd =</span> <span class="dv">2</span>)</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">curve</span>(vraie, <span class="at">add =</span> <span class="cn">TRUE</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(ancien)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-surapprentissage" class="quarto-float quarto-figure quarto-figure-center anchored" alt="À gauche, une courbe lisse en cloche qui traverse le nuage. À droite, une courbe qui serpente entre les points et part vers le haut ou le bas aux extrémités.">
 <figure class="quarto-float quarto-float-fig figure">
@@ -1079,12 +1257,19 @@ Figure&nbsp;1: Un polynôme de degré 2 et un de degré 12, ajustés aux mêmes 
 </div>
 </div>
 </div>
+</section>
 <section id="biais-et-variance" class="level3">
 <h3 class="anchored" data-anchor-id="biais-et-variance">Biais et variance</h3>
 <p>L’erreur de prévision se décompose en trois parts :</p>
 <p><span class="math display">\[
 \text{Erreur} = \text{biais}^2 + \text{variance} + \text{bruit irréductible}
 \]</span></p>
+<p>Plus précisément, en un point <span class="math inline">\(x_0\)</span>, pour une observation nouvelle <span class="math inline">\(y_0 = f(x_0) + \varepsilon_0\)</span>, l’espérance étant prise sur tous les échantillons d’apprentissage possibles :</p>
+<p><span class="math display">\[
+E\left[ \left( y_0 - \hat f(x_0) \right)^2 \right] = \underbrace{\left( E[\hat f(x_0)] - f(x_0) \right)^2}_{\text{biais}^2} + \underbrace{\operatorname{Var}\left( \hat f(x_0) \right)}_{\text{variance}} + \underbrace{\sigma^2}_{\text{bruit}} \tag{30.5}
+\]</span></p>
+<p><em>Démonstration.</em> On écrit <span class="math inline">\(y_0 - \hat f = \varepsilon_0 + (f - E\hat f) + (E\hat f - \hat f)\)</span>, en omettant <span class="math inline">\(x_0\)</span>. Les trois termes sont non corrélés deux à deux : <span class="math inline">\(\varepsilon_0\)</span> est indépendant de l’échantillon d’apprentissage, et <span class="math inline">\(f - E\hat f\)</span> est une constante. L’espérance du carré de la somme est donc la somme des espérances des carrés. <span class="math inline">\(\square\)</span></p>
+<p>Avec <span class="math inline">\(\sigma = 1{,}5\)</span>, le terme de bruit vaut <span class="math inline">\(\sigma^2 = 2{,}25\)</span> : aucune erreur de test ne peut descendre durablement sous <span class="math inline">\(\sqrt{2{,}25} = 1{,}5\)</span>.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 25%">
@@ -1127,21 +1312,23 @@ Figure&nbsp;1: Un polynôme de degré 2 et un de degré 12, ajustés aux mêmes 
 <section id="séparer-apprentissage-et-test" class="level2">
 <h2 class="anchored" data-anchor-id="séparer-apprentissage-et-test">Séparer apprentissage et test</h2>
 <p>Avec des données réelles, on n’a pas 200 observations nouvelles. On en <strong>met de côté</strong>.</p>
+<p>En symboles : on tire au hasard un ensemble <span class="math inline">\(A\)</span> de <span class="math inline">\(n_A = 0{,}7\,n\)</span> indices ; <span class="math inline">\(\hat f\)</span> est estimée sur <span class="math inline">\(A\)</span>, et (30.3) est calculée sur les <span class="math inline">\(m = n - n_A\)</span> observations restantes. Avec <span class="math inline">\(n = 400\)</span> dossiers : <span class="math inline">\(n_A = 280\)</span> et <span class="math inline">\(m = 120\)</span>.</p>
+<p>La variable construite est le taux d’effort du chapitre 28 : la mensualité rapportée au revenu, <span class="math inline">\(e_i = (M_i / D_i) / R_i\)</span>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>credits <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/credits.csv"</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>credits<span class="sc">$</span>effort <span class="ot">&lt;-</span> (credits<span class="sc">$</span>montant <span class="sc">/</span> credits<span class="sc">$</span>duree) <span class="sc">/</span> credits<span class="sc">$</span>revenu</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>lignes_apprentissage <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">nrow</span>(credits), <span class="at">size =</span> <span class="fl">0.7</span> <span class="sc">*</span> <span class="fu">nrow</span>(credits))   <span class="co"># 70 % au hasard</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>apprentissage <span class="ot">&lt;-</span> credits[lignes_apprentissage, ]</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>test          <span class="ot">&lt;-</span> credits[<span class="sc">-</span>lignes_apprentissage, ]</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">apprentissage =</span> <span class="fu">nrow</span>(apprentissage), <span class="at">test =</span> <span class="fu">nrow</span>(test))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>credits <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/credits.csv"</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>credits<span class="sc">$</span>effort <span class="ot">&lt;-</span> (credits<span class="sc">$</span>montant <span class="sc">/</span> credits<span class="sc">$</span>duree) <span class="sc">/</span> credits<span class="sc">$</span>revenu</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>lignes_apprentissage <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">nrow</span>(credits), <span class="at">size =</span> <span class="fl">0.7</span> <span class="sc">*</span> <span class="fu">nrow</span>(credits))   <span class="co"># 70 % au hasard</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>apprentissage <span class="ot">&lt;-</span> credits[lignes_apprentissage, ]</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>test          <span class="ot">&lt;-</span> credits[<span class="sc">-</span>lignes_apprentissage, ]</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">apprentissage =</span> <span class="fu">nrow</span>(apprentissage), <span class="at">test =</span> <span class="fu">nrow</span>(test))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>apprentissage          test 
           280           120 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">defaut_apprentissage =</span> <span class="fu">mean</span>(apprentissage<span class="sc">$</span>defaut), <span class="at">defaut_test =</span> <span class="fu">mean</span>(test<span class="sc">$</span>defaut))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">defaut_apprentissage =</span> <span class="fu">mean</span>(apprentissage<span class="sc">$</span>defaut), <span class="at">defaut_test =</span> <span class="fu">mean</span>(test<span class="sc">$</span>defaut))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>defaut_apprentissage          defaut_test 
            0.1857143            0.2000000 </code></pre>
@@ -1154,10 +1341,11 @@ Figure&nbsp;1: Un polynôme de degré 2 et un de degré 12, ajustés aux mêmes 
 <li>L’échantillon de test ne sert <strong>qu’une fois</strong>, à la fin. Choisir un modèle d’après son erreur de test, c’est apprendre sur le test.</li>
 <li>Tout ce qui est estimé, moyennes, coefficients, réglages, l’est sur l’apprentissage seul.</li>
 </ol>
+<p>Le modèle est le logit (28.3), estimé sur <span class="math inline">\(A\)</span> seulement ; pour chaque dossier de test, on calcule la probabilité prévue <span class="math inline">\(\hat p_j = \Lambda(x_j^{*\prime} \hat\beta)\)</span>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> apprentissage, <span class="at">family =</span> binomial)</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>proba_test <span class="ot">&lt;-</span> <span class="fu">predict</span>(logit, <span class="at">newdata =</span> test, <span class="at">type =</span> <span class="st">"response"</span>)</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">round</span>(proba_test, <span class="dv">3</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> apprentissage, <span class="at">family =</span> binomial)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>proba_test <span class="ot">&lt;-</span> <span class="fu">predict</span>(logit, <span class="at">newdata =</span> test, <span class="at">type =</span> <span class="st">"response"</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">round</span>(proba_test, <span class="dv">3</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>    5     7    10    11    16    20 
 0.019 0.396 0.252 0.277 0.357 0.333 </code></pre>
@@ -1178,14 +1366,122 @@ Figure&nbsp;1: Un polynôme de degré 2 et un de degré 12, ajustés aux mêmes 
 <li>Chaque observation a ainsi été prévue par un modèle qui ne l’avait pas vue.</li>
 <li>Calculer l’erreur sur l’ensemble de ces prévisions.</li>
 </ol>
+<div class="definition callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Définition 30.2 (Erreur de validation croisée à <span class="math inline">\(K\)</span> plis)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Soit <span class="math inline">\(P_1, \dots, P_K\)</span> une partition au hasard de <span class="math inline">\(\{1, \dots, n\}\)</span> en <span class="math inline">\(K\)</span> plis de tailles voisines, et <span class="math inline">\(\hat f^{(-j)}\)</span> le modèle estimé <strong>sans</strong> les observations du pli <span class="math inline">\(j\)</span>. L’erreur de validation croisée est</p>
+<p><span class="math display">\[
+\text{CV}_K = \sqrt{\frac{1}{n} \sum_{j=1}^{K} \sum_{i \in P_j} \left( y_i - \hat f^{(-j)}(x_i) \right)^2} \tag{30.6}
+\]</span></p>
+</div>
+</div>
 </section>
-<section id="à-la-main" class="level3">
-<h3 class="anchored" data-anchor-id="à-la-main">À la main</h3>
+<section id="à-la-main-sur-trois-valeurs" class="level3">
+<h3 class="anchored" data-anchor-id="à-la-main-sur-trois-valeurs">À la main, sur trois valeurs</h3>
+<div class="exemple callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exemple 30.2 (Une validation croisée à la main)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Trois observations : <span class="math inline">\(y = 2\)</span>, 3, 5. Le modèle est le plus simple qui soit : prévoir par la moyenne. Calculer l’erreur d’apprentissage et l’erreur de validation croisée avec <span class="math inline">\(K = 3\)</span> plis d’une observation.</p>
+</div>
+</div>
+<p><strong>Résolution.</strong></p>
+<p><em>Apprentissage.</em> La moyenne est <span class="math inline">\(10/3 = 3{,}333\)</span> ; écarts −1,333 ; −0,333 ; 1,667 ; carrés 1,778 ; 0,111 ; 2,778 ; somme 4,667. <span class="math inline">\(\text{RMSE}_{\text{app}} = \sqrt{4{,}667/3} = 1{,}247\)</span>.</p>
+<p><em>Validation croisée.</em></p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Pli retiré</th>
+<th style="text-align: right;">Moyenne des deux autres</th>
+<th style="text-align: right;">Erreur</th>
+<th style="text-align: right;">Carré</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(y = 2\)</span></td>
+<td style="text-align: right;"><span class="math inline">\((3 + 5)/2 = 4\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(2 - 4 = -2\)</span></td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(y = 3\)</span></td>
+<td style="text-align: right;"><span class="math inline">\((2 + 5)/2 = 3{,}5\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(3 - 3{,}5 = -0{,}5\)</span></td>
+<td style="text-align: right;">0,25</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(y = 5\)</span></td>
+<td style="text-align: right;"><span class="math inline">\((2 + 3)/2 = 2{,}5\)</span></td>
+<td style="text-align: right;"><span class="math inline">\(5 - 2{,}5 = 2{,}5\)</span></td>
+<td style="text-align: right;">6,25</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><strong>Somme</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"><strong>10,5</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Résultat.</strong> Par (30.6) : <span class="math inline">\(\text{CV}_3 = \sqrt{10{,}5/3} = 1{,}871\)</span>, contre 1,247 à l’apprentissage. Même pour une simple moyenne, l’erreur mesurée sur les données déjà vues est trop flatteuse.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="dv">5</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>pli <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span>k, <span class="at">length.out =</span> n))         <span class="co"># chaque observation reçoit un numéro de pli</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(pli)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>v <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(<span class="fu">mean</span>((v <span class="sc">-</span> <span class="fu">mean</span>(v))<span class="sc">^</span><span class="dv">2</span>))                              <span class="co"># équation (30.2) : 1,247</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1.247219</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>prevu_cv <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">3</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (j <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>) prevu_cv[j] <span class="ot">&lt;-</span> <span class="fu">mean</span>(v[<span class="sc">-</span>j])                <span class="co"># la moyenne sans l'observation j</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>prevu_cv                                                 <span class="co"># 4 ; 3,5 ; 2,5</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 4.0 3.5 2.5</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(<span class="fu">mean</span>((v <span class="sc">-</span> prevu_cv)<span class="sc">^</span><span class="dv">2</span>))                             <span class="co"># équation (30.6) : 1,871</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 1.870829</code></pre>
+</div>
+</div>
+</section>
+<section id="la-boucle-étape-par-étape" class="level3">
+<h3 class="anchored" data-anchor-id="la-boucle-étape-par-étape">La boucle, étape par étape</h3>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : validation croisée à <span class="math inline">\(K\)</span> plis
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Donner à chaque observation un numéro de pli, de 1 à <span class="math inline">\(K\)</span>, au hasard, les plis ayant la même taille à une unité près.</li>
+<li>Créer un vecteur vide de <span class="math inline">\(n\)</span> prévisions.</li>
+<li>Pour <span class="math inline">\(j = 1, \dots, K\)</span> : estimer le modèle sur les observations dont le pli n’est pas <span class="math inline">\(j\)</span> ; prévoir les observations du pli <span class="math inline">\(j\)</span> ; ranger ces prévisions à leur place.</li>
+<li>Calculer (30.6) entre les <span class="math inline">\(y_i\)</span> et les <span class="math inline">\(n\)</span> prévisions.</li>
+</ol>
+</div>
+</div>
+<p>Avec <span class="math inline">\(n = 40\)</span> et <span class="math inline">\(K = 5\)</span> : cinq plis de 8 observations ; chaque modèle est estimé sur 32.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>pli <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span>k, <span class="at">length.out =</span> n))         <span class="co"># chaque observation reçoit un numéro de pli</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(pli)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>pli
 1 2 3 4 5 
@@ -1194,17 +1490,17 @@ Figure&nbsp;1: Un polynôme de degré 2 et un de degré 12, ajustés aux mêmes 
 </div>
 <p><code>rep(1:k, length.out = n)</code> répète les numéros 1 à 5 jusqu’à <span class="math inline">\(n\)</span> ; <code>sample()</code> les mélange.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>validation_croisee <span class="ot">&lt;-</span> <span class="cf">function</span>(degre) {</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  prevu <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (j <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>k) {</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    hors_pli <span class="ot">&lt;-</span> pli <span class="sc">!=</span> j</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, degre), <span class="at">subset =</span> hors_pli)         <span class="co"># estimer sans le pli j</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    prevu[<span class="sc">!</span>hors_pli] <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele, <span class="fu">data.frame</span>(<span class="at">x =</span> x[<span class="sc">!</span>hors_pli]))   <span class="co"># prévoir le pli j</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rmse</span>(y, prevu)</span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>degres <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">8</span>)</span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">degre =</span> degres, <span class="at">validation_croisee =</span> <span class="fu">sapply</span>(degres, validation_croisee)), <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>validation_croisee <span class="ot">&lt;-</span> <span class="cf">function</span>(degre) {</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>  prevu <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (j <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>k) {</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>    hors_pli <span class="ot">&lt;-</span> pli <span class="sc">!=</span> j</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>    modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, degre), <span class="at">subset =</span> hors_pli)         <span class="co"># estimer sans le pli j</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>    prevu[<span class="sc">!</span>hors_pli] <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele, <span class="fu">data.frame</span>(<span class="at">x =</span> x[<span class="sc">!</span>hors_pli]))   <span class="co"># prévoir le pli j</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rmse</span>(y, prevu)</span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>degres <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">8</span>)</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">degre =</span> degres, <span class="at">validation_croisee =</span> <span class="fu">sapply</span>(degres, validation_croisee)), <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                    [,1]  [,2]  [,3]  [,4]  [,5]
 degre              1.000 2.000 3.000 5.000 8.000
@@ -1291,12 +1587,68 @@ validation_croisee 1.858 1.402 1.532 1.692 2.128</code></pre>
 </tr>
 </tbody>
 </table>
+<p>En formules numérotées, pour <span class="math inline">\(m\)</span> observations de test <span class="math inline">\(y_j\)</span> et leurs prévisions <span class="math inline">\(\hat y_j\)</span> :</p>
+<p><span class="math display">\[
+\text{MAE} = \frac{1}{m} \sum_{j} \left| y_j - \hat y_j \right| \tag{30.7}
+\]</span></p>
+<p><span class="math display">\[
+\text{MAPE} = \frac{100}{m} \sum_{j} \left| \frac{y_j - \hat y_j}{y_j} \right| \tag{30.8}
+\]</span></p>
+<p><span class="math display">\[
+R^2_{\text{test}} = 1 - \frac{\sum_{j} (y_j - \hat y_j)^2}{\sum_{j} (y_j - \bar y)^2} \tag{30.9}
+\]</span></p>
+<p>et le RMSE est (30.3).</p>
+<p>À la main, pour <span class="math inline">\(y = (10, 20, 30)\)</span> et <span class="math inline">\(\hat y = (12, 18, 33)\)</span> : les erreurs sont −2, 2, −3.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Métrique</th>
+<th>Calcul</th>
+<th style="text-align: right;">Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>RMSE (30.3)</td>
+<td><span class="math inline">\(\sqrt{(4 + 4 + 9)/3} = \sqrt{5{,}667}\)</span></td>
+<td style="text-align: right;">2,380</td>
+</tr>
+<tr class="even">
+<td>MAE (30.7)</td>
+<td><span class="math inline">\((2 + 2 + 3)/3\)</span></td>
+<td style="text-align: right;">2,333</td>
+</tr>
+<tr class="odd">
+<td>MAPE (30.8)</td>
+<td><span class="math inline">\(\frac{100}{3}(0{,}2 + 0{,}1 + 0{,}1)\)</span></td>
+<td style="text-align: right;">13,3 %</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(R^2\)</span> (30.9)</td>
+<td><span class="math inline">\(1 - 17/200\)</span>, car <span class="math inline">\(\sum (y_j - 20)^2 = 200\)</span></td>
+<td style="text-align: right;">0,915</td>
+</tr>
+</tbody>
+</table>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>modele_2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, <span class="dv">2</span>))</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>prevu <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele_2, <span class="fu">data.frame</span>(<span class="at">x =</span> x_test))</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">rmse =</span> <span class="fu">rmse</span>(y_test, prevu),</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mae =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(y_test <span class="sc">-</span> prevu)),</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">r2 =</span> <span class="dv">1</span> <span class="sc">-</span> <span class="fu">sum</span>((y_test <span class="sc">-</span> prevu)<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> <span class="fu">sum</span>((y_test <span class="sc">-</span> <span class="fu">mean</span>(y_test))<span class="sc">^</span><span class="dv">2</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>reel_ex  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>prevu_ex <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">18</span>, <span class="dv">33</span>)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">rmse =</span> <span class="fu">sqrt</span>(<span class="fu">mean</span>((reel_ex <span class="sc">-</span> prevu_ex)<span class="sc">^</span><span class="dv">2</span>)),                       <span class="co"># (30.3) : 2,380</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mae  =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(reel_ex <span class="sc">-</span> prevu_ex)),                            <span class="co"># (30.7) : 2,333</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">mape =</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(<span class="fu">abs</span>((reel_ex <span class="sc">-</span> prevu_ex) <span class="sc">/</span> reel_ex)),          <span class="co"># (30.8) : 13,3</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">r2   =</span> <span class="dv">1</span> <span class="sc">-</span> <span class="fu">sum</span>((reel_ex <span class="sc">-</span> prevu_ex)<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> <span class="fu">sum</span>((reel_ex <span class="sc">-</span> <span class="fu">mean</span>(reel_ex))<span class="sc">^</span><span class="dv">2</span>))   <span class="co"># (30.9) : 0,915</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     rmse       mae      mape        r2 
+ 2.380476  2.333333 13.333333  0.915000 </code></pre>
+</div>
+</div>
+<p>Sur les 200 observations de test simulées, avec le polynôme de degré 2 :</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>modele_2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> <span class="fu">poly</span>(x, <span class="dv">2</span>))</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>prevu <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele_2, <span class="fu">data.frame</span>(<span class="at">x =</span> x_test))</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">rmse =</span> <span class="fu">rmse</span>(y_test, prevu),</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mae =</span> <span class="fu">mean</span>(<span class="fu">abs</span>(y_test <span class="sc">-</span> prevu)),</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">r2 =</span> <span class="dv">1</span> <span class="sc">-</span> <span class="fu">sum</span>((y_test <span class="sc">-</span> prevu)<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> <span class="fu">sum</span>((y_test <span class="sc">-</span> <span class="fu">mean</span>(y_test))<span class="sc">^</span><span class="dv">2</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     rmse       mae        r2 
 1.4151251 1.1547532 0.6413159 </code></pre>
@@ -1306,9 +1658,57 @@ validation_croisee 1.858 1.402 1.532 1.692 2.128</code></pre>
 <section id="en-classification" class="level3">
 <h3 class="anchored" data-anchor-id="en-classification">En classification</h3>
 <p>Le chapitre 28 a présenté le tableau de classement, la sensibilité et la spécificité, qui dépendent d’un <strong>seuil</strong>.</p>
+<div class="definition callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Définition 30.3 (Tableau de classement et métriques)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pour un seuil <span class="math inline">\(s\)</span>, on prévoit un défaut si <span class="math inline">\(\hat p_j \ge s\)</span>. Les <span class="math inline">\(m\)</span> observations de test se répartissent en quatre cases :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th style="text-align: center;">Prévu : défaut</th>
+<th style="text-align: center;">Prévu : sain</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Réel : défaut</strong></td>
+<td style="text-align: center;">VP (vrais positifs)</td>
+<td style="text-align: center;">FN (faux négatifs)</td>
+</tr>
+<tr class="even">
+<td><strong>Réel : sain</strong></td>
+<td style="text-align: center;">FP (faux positifs)</td>
+<td style="text-align: center;">VN (vrais négatifs)</td>
+</tr>
+</tbody>
+</table>
+<p><span class="math display">\[
+\begin{aligned}
+\text{sensibilité} &amp;= \frac{VP}{VP + FN}, &amp;\qquad \text{spécificité} &amp;= \frac{VN}{VN + FP}, \\
+\text{précision} &amp;= \frac{VP}{VP + FP}, &amp;\qquad \text{taux de bon classement} &amp;= \frac{VP + VN}{m}
+\end{aligned} \tag{30.10}
+\]</span></p>
+</div>
+</div>
+<p>À la main, sur dix dossiers : <span class="math inline">\(VP = 3\)</span>, <span class="math inline">\(FN = 1\)</span>, <span class="math inline">\(FP = 2\)</span>, <span class="math inline">\(VN = 4\)</span>.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{sensibilité} &amp;= \frac{3}{4} = 0{,}75, &amp;\qquad \text{spécificité} &amp;= \frac{4}{6} = 0{,}667, \\
+\text{précision} &amp;= \frac{3}{5} = 0{,}6, &amp;\qquad \text{taux de bon classement} &amp;= \frac{7}{10} = 0{,}7
+\end{aligned}
+\]</span></p>
+<p>Sur l’échantillon de test, avec le seuil <span class="math inline">\(s = 0{,}20\)</span> :</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>prevu_defaut <span class="ot">&lt;-</span> proba_test <span class="sc">&gt;</span> <span class="fl">0.20</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="at">reel =</span> test<span class="sc">$</span>defaut, <span class="at">prevu =</span> prevu_defaut)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>prevu_defaut <span class="ot">&lt;-</span> proba_test <span class="sc">&gt;</span> <span class="fl">0.20</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="at">reel =</span> test<span class="sc">$</span>defaut, <span class="at">prevu =</span> prevu_defaut)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>    prevu
 reel FALSE TRUE
@@ -1346,16 +1746,110 @@ reel FALSE TRUE
 <section id="laire-sous-la-courbe-roc" class="level3">
 <h3 class="anchored" data-anchor-id="laire-sous-la-courbe-roc">L’aire sous la courbe ROC</h3>
 <p>Pour juger un score <strong>sans choisir de seuil</strong>, on trace la sensibilité contre le taux de fausses alertes, <span class="math inline">\(1 -\)</span> spécificité, pour tous les seuils : c’est la courbe ROC.</p>
+<div class="definition callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Définition 30.4 (Courbe ROC, aire sous la courbe)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Pour chaque seuil <span class="math inline">\(s\)</span>, on calcule par (30.10) le point</p>
+<p><span class="math display">\[
+\left( 1 - \text{spécificité}(s) \; ; \; \text{sensibilité}(s) \right) \tag{30.11}
+\]</span></p>
+<p>La <strong>courbe ROC</strong> relie ces points quand <span class="math inline">\(s\)</span> descend de 1 à 0 : elle va de <span class="math inline">\((0 ; 0)\)</span> à <span class="math inline">\((1 ; 1)\)</span>. L’<strong>AUC</strong> est l’aire sous cette courbe.</p>
+</div>
+</div>
+<div class="theoreme callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proposition 30.2 (Deux expressions de l’AUC)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Soit <span class="math inline">\(n_1\)</span> positifs, de scores <span class="math inline">\(s_i\)</span>, et <span class="math inline">\(n_0\)</span> négatifs, de scores <span class="math inline">\(s_k\)</span>, sans ex æquo. L’AUC est la proportion des <span class="math inline">\(n_1 n_0\)</span> paires (positif, négatif) bien ordonnées :</p>
+<p><span class="math display">\[
+\text{AUC} = \frac{1}{n_1 n_0} \sum_{i \,:\, y_i = 1} \; \sum_{k \,:\, y_k = 0} \mathbb{1}\{ s_i &gt; s_k \} \tag{30.12}
+\]</span></p>
+<p>Si <span class="math inline">\(R_1\)</span> est la somme des rangs des positifs parmi tous les scores rangés par ordre croissant :</p>
+<p><span class="math display">\[
+\text{AUC} = \frac{R_1 - n_1 (n_1 + 1)/2}{n_1 n_0} \tag{30.13}
+\]</span></p>
+</div>
+</div>
+<p><em>Démonstration de (30.13).</em> Le rang d’un positif est un, plus le nombre de scores qui lui sont inférieurs : des négatifs, et des positifs. En sommant sur les positifs, les négatifs inférieurs donnent le nombre de paires bien ordonnées ; les positifs inférieurs et le « un » donnent <span class="math inline">\(1 + 2 + \dots + n_1 = n_1(n_1 + 1)/2\)</span>. <span class="math inline">\(\square\)</span></p>
+<div class="exemple callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exemple 30.3 (Une AUC à la main, de trois façons)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Quatre dossiers : scores 0,10 et 0,40 pour deux dossiers sains ; 0,35 et 0,80 pour deux défauts.</p>
+</div>
+</div>
+<p><strong>Résolution.</strong></p>
+<p><em>Par les paires</em> (30.12) : <span class="math inline">\(0{,}35 &gt; 0{,}10\)</span> oui ; <span class="math inline">\(0{,}35 &gt; 0{,}40\)</span> non ; <span class="math inline">\(0{,}80 &gt; 0{,}10\)</span> oui ; <span class="math inline">\(0{,}80 &gt; 0{,}40\)</span> oui. Trois paires sur quatre : 0,75.</p>
+<p><em>Par les rangs</em> (30.13) : les scores rangés sont 0,10 ; 0,35 ; 0,40 ; 0,80, de rangs 1 à 4. Les défauts ont les rangs 2 et 4 : <span class="math inline">\(R_1 = 6\)</span>. <span class="math inline">\(\text{AUC} = (6 - 2 \times 3/2)/(2 \times 2) = 3/4 = 0{,}75\)</span>.</p>
+<p><em>Par la courbe</em> (30.11) :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Seuil</th>
+<th>Prévus en défaut</th>
+<th style="text-align: center;">Fausses alertes</th>
+<th style="text-align: center;">Sensibilité</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">0,80</td>
+<td>0,80</td>
+<td style="text-align: center;">0/2 = 0</td>
+<td style="text-align: center;">1/2 = 0,5</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">0,40</td>
+<td>0,80 ; 0,40</td>
+<td style="text-align: center;">1/2 = 0,5</td>
+<td style="text-align: center;">0,5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">0,35</td>
+<td>0,80 ; 0,40 ; 0,35</td>
+<td style="text-align: center;">0,5</td>
+<td style="text-align: center;">2/2 = 1</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">0,10</td>
+<td>tous</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+</tr>
+</tbody>
+</table>
+<p>La courbe monte à 0,5, avance jusqu’à l’abscisse 0,5, monte à 1, avance jusqu’à 1. L’aire est <span class="math inline">\(0{,}5 \times 0{,}5 + 0{,}5 \times 1 = 0{,}75\)</span>.</p>
+<p><strong>Résultat.</strong> Les trois calculs donnent 0,75.</p>
+<p>Sur l’échantillon de test, on applique (30.11) à tous les seuils observés.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>seuils <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">c</span>(<span class="dv">0</span>, proba_test, <span class="dv">1</span>)), <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>roc <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(seuils, <span class="cf">function</span>(s) {</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  prevu <span class="ot">&lt;-</span> proba_test <span class="sc">&gt;=</span> s</span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">fausses_alertes =</span> <span class="fu">sum</span>(prevu <span class="sc">&amp;</span> test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">0</span>) <span class="sc">/</span> <span class="fu">sum</span>(test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">0</span>),</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">sensibilite     =</span> <span class="fu">sum</span>(prevu <span class="sc">&amp;</span> test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="fu">sum</span>(test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">1</span>))</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(roc[, <span class="st">"fausses_alertes"</span>], roc[, <span class="st">"sensibilite"</span>], <span class="at">type =</span> <span class="st">"s"</span>, <span class="at">lwd =</span> <span class="dv">2</span>, <span class="at">asp =</span> <span class="dv">1</span>,</span>
-<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Courbe ROC"</span>, <span class="at">xlab =</span> <span class="st">"Taux de fausses alertes"</span>, <span class="at">ylab =</span> <span class="st">"Sensibilité"</span>)</span>
-<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>seuils <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">c</span>(<span class="dv">0</span>, proba_test, <span class="dv">1</span>)), <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>roc <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(seuils, <span class="cf">function</span>(s) {</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>  prevu <span class="ot">&lt;-</span> proba_test <span class="sc">&gt;=</span> s</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">fausses_alertes =</span> <span class="fu">sum</span>(prevu <span class="sc">&amp;</span> test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">0</span>) <span class="sc">/</span> <span class="fu">sum</span>(test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">0</span>),</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">sensibilite     =</span> <span class="fu">sum</span>(prevu <span class="sc">&amp;</span> test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="fu">sum</span>(test<span class="sc">$</span>defaut <span class="sc">==</span> <span class="dv">1</span>))</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(roc[, <span class="st">"fausses_alertes"</span>], roc[, <span class="st">"sensibilite"</span>], <span class="at">type =</span> <span class="st">"s"</span>, <span class="at">lwd =</span> <span class="dv">2</span>, <span class="at">asp =</span> <span class="dv">1</span>,</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Courbe ROC"</span>, <span class="at">xlab =</span> <span class="st">"Taux de fausses alertes"</span>, <span class="at">ylab =</span> <span class="st">"Sensibilité"</span>)</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-roc" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Courbe en escalier au-dessus de la diagonale, qui monte vite puis s'aplatit vers le coin supérieur droit.">
 <figure class="quarto-float quarto-float-fig figure">
@@ -1370,17 +1864,36 @@ Figure&nbsp;2: Courbe ROC du logit sur l’échantillon de test. Données fictiv
 </div>
 </div>
 <p>La diagonale est un score sans information. L’<strong>aire sous la courbe</strong>, ou AUC, résume la courbe : 0,5 pour un score au hasard, 1 pour un score parfait. Elle a une lecture directe : c’est la probabilité qu’un dossier en défaut, tiré au hasard, ait un score plus élevé qu’un dossier sain tiré au hasard. D’où un calcul par les rangs.</p>
+<p>La fonction implémente (30.13).</p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : AUC par les rangs
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Calculer le rang de chaque score.</li>
+<li>Compter <span class="math inline">\(n_1\)</span> et <span class="math inline">\(n_0\)</span>.</li>
+<li>Sommer les rangs des positifs : <span class="math inline">\(R_1\)</span>.</li>
+<li>Renvoyer <span class="math inline">\((R_1 - n_1(n_1 + 1)/2)/(n_1 n_0)\)</span>.</li>
+</ol>
+</div>
+</div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>auc <span class="ot">&lt;-</span> <span class="cf">function</span>(score, y) {</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>  rang <span class="ot">&lt;-</span> <span class="fu">rank</span>(score)</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  n1 <span class="ot">&lt;-</span> <span class="fu">sum</span>(y <span class="sc">==</span> <span class="dv">1</span>); n0 <span class="ot">&lt;-</span> <span class="fu">sum</span>(y <span class="sc">==</span> <span class="dv">0</span>)</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  (<span class="fu">sum</span>(rang[y <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">-</span> n1 <span class="sc">*</span> (n1 <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> (n1 <span class="sc">*</span> n0)</span>
-<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="fu">auc</span>(<span class="fu">c</span>(<span class="fl">0.1</span>, <span class="fl">0.4</span>, <span class="fl">0.35</span>, <span class="fl">0.8</span>), <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>))      <span class="co"># test : 3 paires sur 4 bien ordonnées = 0,75</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>auc <span class="ot">&lt;-</span> <span class="cf">function</span>(score, y) {</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>  rang <span class="ot">&lt;-</span> <span class="fu">rank</span>(score)</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a>  n1 <span class="ot">&lt;-</span> <span class="fu">sum</span>(y <span class="sc">==</span> <span class="dv">1</span>); n0 <span class="ot">&lt;-</span> <span class="fu">sum</span>(y <span class="sc">==</span> <span class="dv">0</span>)</span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>  (<span class="fu">sum</span>(rang[y <span class="sc">==</span> <span class="dv">1</span>]) <span class="sc">-</span> n1 <span class="sc">*</span> (n1 <span class="sc">+</span> <span class="dv">1</span>) <span class="sc">/</span> <span class="dv">2</span>) <span class="sc">/</span> (n1 <span class="sc">*</span> n0)</span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a><span class="fu">auc</span>(<span class="fu">c</span>(<span class="fl">0.1</span>, <span class="fl">0.4</span>, <span class="fl">0.35</span>, <span class="fl">0.8</span>), <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>))      <span class="co"># test : 3 paires sur 4 bien ordonnées = 0,75</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.75</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">auc</span>(proba_test, test<span class="sc">$</span>defaut)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">auc</span>(proba_test, test<span class="sc">$</span>defaut)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.8181424</code></pre>
 </div>
@@ -1389,27 +1902,29 @@ Figure&nbsp;2: Courbe ROC du logit sur l’échantillon de test. Données fictiv
 </section>
 <section id="apprentissage-contre-test" class="level3">
 <h3 class="anchored" data-anchor-id="apprentissage-contre-test">Apprentissage contre test</h3>
+<p>On calcule (30.13) deux fois : sur les 280 dossiers d’apprentissage, avec les probabilités ajustées ; sur les 120 dossiers de test, avec les probabilités prévues.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">apprentissage =</span> <span class="fu">auc</span>(<span class="fu">fitted</span>(logit), apprentissage<span class="sc">$</span>defaut),</span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">test =</span> <span class="fu">auc</span>(proba_test, test<span class="sc">$</span>defaut))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">apprentissage =</span> <span class="fu">auc</span>(<span class="fu">fitted</span>(logit), apprentissage<span class="sc">$</span>defaut),</span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">test =</span> <span class="fu">auc</span>(proba_test, test<span class="sc">$</span>defaut))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>apprentissage          test 
     0.7803644     0.8181424 </code></pre>
 </div>
 </div>
 <p>Ici, l’AUC de test est <strong>supérieure</strong> à celle d’apprentissage. Ce n’est pas la règle : c’est l’aléa d’un échantillon de test de 120 dossiers, dont 24 défauts. Une mesure sur si peu d’événements est imprécise ; la validation croisée donne une image plus stable.</p>
+<p>C’est l’algorithme de validation croisée de ce chapitre, avec <span class="math inline">\(K = 5\)</span>, le logit pour modèle, et l’AUC (30.13) à la place du RMSE : chaque dossier reçoit le score d’un modèle qui ne l’a pas vu, puis on calcule l’AUC des 400 scores.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>pli_credit <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(credits)))</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>score <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(credits))</span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (j <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) {</span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>  modele <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident,</span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">data =</span> credits[pli_credit <span class="sc">!=</span> j, ], <span class="at">family =</span> binomial)</span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>  score[pli_credit <span class="sc">==</span> j] <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele, credits[pli_credit <span class="sc">==</span> j, ], <span class="at">type =</span> <span class="st">"response"</span>)</span>
-<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>complet <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> credits, <span class="at">family =</span> binomial)</span>
-<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">sur_les_donnees_d_estimation =</span> <span class="fu">auc</span>(<span class="fu">fitted</span>(complet), credits<span class="sc">$</span>defaut),</span>
-<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">validation_croisee =</span> <span class="fu">auc</span>(score, credits<span class="sc">$</span>defaut))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>pli_credit <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(credits)))</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>score <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(credits))</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (j <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) {</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>  modele <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident,</span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>                <span class="at">data =</span> credits[pli_credit <span class="sc">!=</span> j, ], <span class="at">family =</span> binomial)</span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>  score[pli_credit <span class="sc">==</span> j] <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele, credits[pli_credit <span class="sc">==</span> j, ], <span class="at">type =</span> <span class="st">"response"</span>)</span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a>complet <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> credits, <span class="at">family =</span> binomial)</span>
+<span id="cb46-10"><a href="#cb46-10" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">sur_les_donnees_d_estimation =</span> <span class="fu">auc</span>(<span class="fu">fitted</span>(complet), credits<span class="sc">$</span>defaut),</span>
+<span id="cb46-11"><a href="#cb46-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">validation_croisee =</span> <span class="fu">auc</span>(score, credits<span class="sc">$</span>defaut))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>sur_les_donnees_d_estimation           validation_croisee 
                    0.7952404                    0.7794022 </code></pre>
@@ -1467,25 +1982,51 @@ Figure&nbsp;2: Courbe ROC du logit sur l’échantillon de test. Données fictiv
 <section id="application-économique-que-vaut-vraiment-le-modèle-de-risque" class="level2">
 <h2 class="anchored" data-anchor-id="application-économique-que-vaut-vraiment-le-modèle-de-risque">Application économique : que vaut vraiment le modèle de risque ?</h2>
 <p><strong>Problème.</strong> Comparer trois modèles de risque de plus en plus riches, et dire lequel retenir.</p>
+<p><strong>Formulation.</strong> Trois logits (28.3), d’indices linéaires de plus en plus riches :</p>
+<p><span class="math display">\[
+\begin{aligned}
+M_1 &amp;: \; \beta_0 + \beta_1\, e \\
+M_2 &amp;: \; \beta_0 + \beta_1\, e + \beta_2\, a + \beta_3\, I \\
+M_3 &amp;: \; M_2 + \text{carrés de } e \text{ et } a, \; \text{revenu, durée, montant, et } e \times I
+\end{aligned}
+\]</span></p>
+<p>où <span class="math inline">\(e\)</span> est le taux d’effort, <span class="math inline">\(a\)</span> l’ancienneté et <span class="math inline">\(I\)</span> l’indicatrice d’incident : 2, 4 et 10 coefficients. Pour chacun, on calcule l’AUC (30.13) sur les données d’estimation, puis en validation croisée à 5 plis. Par la proposition 30.1, transposée au logit, la première ne peut qu’augmenter de <span class="math inline">\(M_1\)</span> à <span class="math inline">\(M_3\)</span> ; seule la seconde renseigne.</p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : comparer des modèles
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Ranger les formules dans une liste nommée.</li>
+<li>Écrire une fonction qui, pour une formule : calcule les scores en validation croisée ; estime le modèle sur toutes les données ; renvoie le nombre de coefficients et les deux AUC.</li>
+<li>L’appliquer à chaque formule ; présenter un tableau, une ligne par modèle.</li>
+</ol>
+</div>
+</div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>formules <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"effort seul"</span>           <span class="ot">=</span> defaut <span class="sc">~</span> effort,</span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"trois variables"</span>       <span class="ot">=</span> defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident,</span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"toutes, avec carrés"</span>   <span class="ot">=</span> defaut <span class="sc">~</span> effort <span class="sc">+</span> <span class="fu">I</span>(effort<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> anciennete <span class="sc">+</span> <span class="fu">I</span>(anciennete<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>                              incident <span class="sc">+</span> revenu <span class="sc">+</span> duree <span class="sc">+</span> montant <span class="sc">+</span> effort<span class="sc">:</span>incident</span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>evaluer <span class="ot">&lt;-</span> <span class="cf">function</span>(formule) {</span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>  score <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(credits))</span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (j <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) {</span>
-<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>    modele <span class="ot">&lt;-</span> <span class="fu">glm</span>(formule, <span class="at">data =</span> credits[pli_credit <span class="sc">!=</span> j, ], <span class="at">family =</span> binomial)</span>
-<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>    score[pli_credit <span class="sc">==</span> j] <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele, credits[pli_credit <span class="sc">==</span> j, ], <span class="at">type =</span> <span class="st">"response"</span>)</span>
-<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">coefficients =</span> <span class="fu">length</span>(<span class="fu">coef</span>(<span class="fu">glm</span>(formule, <span class="at">data =</span> credits, <span class="at">family =</span> binomial))),</span>
-<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">auc_estimation =</span> <span class="fu">auc</span>(<span class="fu">fitted</span>(<span class="fu">glm</span>(formule, <span class="at">data =</span> credits, <span class="at">family =</span> binomial)), credits<span class="sc">$</span>defaut),</span>
-<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">auc_validation_croisee =</span> <span class="fu">auc</span>(score, credits<span class="sc">$</span>defaut))</span>
-<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">t</span>(<span class="fu">sapply</span>(formules, evaluer)), <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a>formules <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"effort seul"</span>           <span class="ot">=</span> defaut <span class="sc">~</span> effort,</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"trois variables"</span>       <span class="ot">=</span> defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident,</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"toutes, avec carrés"</span>   <span class="ot">=</span> defaut <span class="sc">~</span> effort <span class="sc">+</span> <span class="fu">I</span>(effort<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> anciennete <span class="sc">+</span> <span class="fu">I</span>(anciennete<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>                              incident <span class="sc">+</span> revenu <span class="sc">+</span> duree <span class="sc">+</span> montant <span class="sc">+</span> effort<span class="sc">:</span>incident</span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a>evaluer <span class="ot">&lt;-</span> <span class="cf">function</span>(formule) {</span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a>  score <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">nrow</span>(credits))</span>
+<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (j <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) {</span>
+<span id="cb48-11"><a href="#cb48-11" aria-hidden="true" tabindex="-1"></a>    modele <span class="ot">&lt;-</span> <span class="fu">glm</span>(formule, <span class="at">data =</span> credits[pli_credit <span class="sc">!=</span> j, ], <span class="at">family =</span> binomial)</span>
+<span id="cb48-12"><a href="#cb48-12" aria-hidden="true" tabindex="-1"></a>    score[pli_credit <span class="sc">==</span> j] <span class="ot">&lt;-</span> <span class="fu">predict</span>(modele, credits[pli_credit <span class="sc">==</span> j, ], <span class="at">type =</span> <span class="st">"response"</span>)</span>
+<span id="cb48-13"><a href="#cb48-13" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb48-14"><a href="#cb48-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">coefficients =</span> <span class="fu">length</span>(<span class="fu">coef</span>(<span class="fu">glm</span>(formule, <span class="at">data =</span> credits, <span class="at">family =</span> binomial))),</span>
+<span id="cb48-15"><a href="#cb48-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">auc_estimation =</span> <span class="fu">auc</span>(<span class="fu">fitted</span>(<span class="fu">glm</span>(formule, <span class="at">data =</span> credits, <span class="at">family =</span> binomial)), credits<span class="sc">$</span>defaut),</span>
+<span id="cb48-16"><a href="#cb48-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">auc_validation_croisee =</span> <span class="fu">auc</span>(score, credits<span class="sc">$</span>defaut))</span>
+<span id="cb48-17"><a href="#cb48-17" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb48-18"><a href="#cb48-18" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">t</span>(<span class="fu">sapply</span>(formules, evaluer)), <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>                    coefficients auc_estimation auc_validation_croisee
 effort seul                    2          0.716                  0.705
