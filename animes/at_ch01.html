@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algèbre linéaire : indices, équilibre, chaînes de Markov, portefeuille — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Algèbre linéaire : indices, équilibre, chaînes de Markov, portefeuille</h1><div class="sous">Chapitre 1 · Ateliers</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>La question</li>
+<li>Un indice de prix est un produit scalaire</li>
+<li>Un équilibre de marché est un système linéaire</li>
+<li>Une chaîne de Markov</li>
+<li>Cholesky et le portefeuille</li>
+<li>La décomposition en valeurs singulières</li>
+<li>Le conditionnement</li>
+<li>Ce qu’il faut retenir</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La question">
+<h2>La question</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À quoi sert l’algèbre linéaire à un économiste ?</p>
+</div>
+<div class="etape">
+<p>Tout se fait avec R de base : <code>%*%</code>,
+<code>crossprod()</code>, <code>solve()</code>, <code>eigen()</code>,
+<code>chol()</code>, <code>svd()</code>, <code>kappa()</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un indice de prix est un produit scalaire">
+<h2>Un indice de prix est un produit scalaire (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un panier est un vecteur de quantités
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>,
+les prix un vecteur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>.
+La dépense est le produit scalaire
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mi>⊤</mi></msup><mi>q</mi></mrow><annotation encoding="application/x-tex">p^\top q</annotation></semantics></math>.
+Les deux indices classiques comparent la dépense à deux dates, pour un
+panier fixé :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mfrac><mrow><msubsup><mi>p</mi><mn>1</mn><mi>⊤</mi></msubsup><msub><mi>q</mi><mn>0</mn></msub></mrow><mrow><msubsup><mi>p</mi><mn>0</mn><mi>⊤</mi></msubsup><msub><mi>q</mi><mn>0</mn></msub></mrow></mfrac><mspace width="0.222em"></mspace><mtext mathvariant="normal">(Laspeyres, panier de base)</mtext><mo>,</mo><mspace width="2.0em"></mspace><mi>P</mi><mo>=</mo><mfrac><mrow><msubsup><mi>p</mi><mn>1</mn><mi>⊤</mi></msubsup><msub><mi>q</mi><mn>1</mn></msub></mrow><mrow><msubsup><mi>p</mi><mn>0</mn><mi>⊤</mi></msubsup><msub><mi>q</mi><mn>1</mn></msub></mrow></mfrac><mspace width="0.222em"></mspace><mtext mathvariant="normal">(Paasche, panier courant)</mtext><mo>,</mo><mspace width="2.0em"></mspace><mi>F</mi><mo>=</mo><msqrt><mrow><mi>L</mi><mspace width="0.167em"></mspace><mi>P</mi></mrow></msqrt><mspace width="0.222em"></mspace><mtext mathvariant="normal">(Fisher)</mtext><mi>.</mi></mrow><annotation encoding="application/x-tex">L = \frac{p_1^\top q_0}{p_0^\top q_0} \ \text{(Laspeyres, panier de base)}, \qquad P = \frac{p_1^\top q_1}{p_0^\top q_1} \ \text{(Paasche, panier courant)}, \qquad F = \sqrt{L\,P} \ \text{(Fisher)}.</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Les prix et les quantités de l’exemple sont fictifs.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un indice de prix est un produit scalaire">
+<h2>Un indice de prix est un produit scalaire (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>biens <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;semoule&quot;</span>, <span class="st">&quot;lait&quot;</span>, <span class="st">&quot;huile&quot;</span>, <span class="st">&quot;sucre&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>p0 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">50</span>, <span class="dv">25</span>, <span class="dv">250</span>, <span class="dv">90</span>);  p1 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">60</span>, <span class="dv">25</span>, <span class="dv">320</span>, <span class="dv">95</span>)      <span class="co"># prix, années 0 et 1</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>q0 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">4</span>, <span class="dv">6</span>);     q1 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">22</span>, <span class="dv">32</span>, <span class="dv">3</span>, <span class="dv">6</span>)         <span class="co"># quantités</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>Las <span class="ot">&lt;-</span> <span class="fu">sum</span>(p1 <span class="sc">*</span> q0) <span class="sc">/</span> <span class="fu">sum</span>(p0 <span class="sc">*</span> q0)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>Paa <span class="ot">&lt;-</span> <span class="fu">sum</span>(p1 <span class="sc">*</span> q1) <span class="sc">/</span> <span class="fu">sum</span>(p0 <span class="sc">*</span> q1)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">Laspeyres =</span> Las, <span class="at">Paasche =</span> Paa, <span class="at">Fisher =</span> <span class="fu">sqrt</span>(Las <span class="sc">*</span> Paa))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.1">
+<pre><code>Laspeyres   Paasche    Fisher 
+  1.15502   1.14420   1.14960 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un indice de prix est un produit scalaire">
+<h2>Un indice de prix est un produit scalaire (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>p</mi><mn>0</mn><mi>⊤</mi></msubsup><msub><mi>q</mi><mn>0</mn></msub><mo>=</mo><mn>50</mn><mo>×</mo><mn>20</mn><mo>+</mo><mn>25</mn><mo>×</mo><mn>30</mn><mo>+</mo><mn>250</mn><mo>×</mo><mn>4</mn><mo>+</mo><mn>90</mn><mo>×</mo><mn>6</mn><mo>=</mo><mn>3</mn><mspace width="0.167em"></mspace><mn>290</mn></mrow><annotation encoding="application/x-tex">p_0^\top q_0 = 50 \times 20 + 25 \times 30 + 250 \times 4 + 90 \times 6 = 3\,290</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>p</mi><mn>1</mn><mi>⊤</mi></msubsup><msub><mi>q</mi><mn>0</mn></msub><mo>=</mo><mn>3</mn><mspace width="0.167em"></mspace><mn>800</mn></mrow><annotation encoding="application/x-tex">p_1^\top q_0 = 3\,800</annotation></semantics></math>,
+d’où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mn>3</mn><mspace width="0.167em"></mspace><mn>800</mn><mi>/</mi><mn>3</mn><mspace width="0.167em"></mspace><mn>290</mn><mo>=</mo></mrow><annotation encoding="application/x-tex">L = 3\,800 / 3\,290 =</annotation></semantics></math>
+1.1550.</p>
+</div>
+<div class="etape">
+<p>L’indice de Paasche est plus bas : les ménages ont acheté moins
+d’huile, le bien dont le prix a le plus augmenté. C’est l’effet de
+substitution. L’indice de Laspeyres l’ignore et surestime la hausse du
+coût de la vie.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>Un équilibre de marché est un système linéaire</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Trois biens liés. La demande et l’offre sont linéaires :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>q</mi><mi>d</mi></msup><mo>=</mo><mi>a</mi><mo>−</mo><mi>B</mi><mi>p</mi><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>q</mi><mi>s</mi></msup><mo>=</mo><mi>c</mi><mo>+</mo><mrow><mi mathvariant="normal">diag</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>p</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">q^d = a - Bp, \qquad q^s = c + \operatorname{diag}(d)\, p .</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Hors de la diagonale de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>,
+les signes sont négatifs : quand le prix d’un bien monte, la demande des
+deux autres augmente, les biens sont substituables. L’équilibre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>q</mi><mi>d</mi></msup><mo>=</mo><msup><mi>q</mi><mi>s</mi></msup></mrow><annotation encoding="application/x-tex">q^d = q^s</annotation></semantics></math>
+s’écrit</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>B</mi><mo>+</mo><mrow><mi mathvariant="normal">diag</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>p</mi><mo>=</mo><mi>a</mi><mo>−</mo><mi>c</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\bigl(B + \operatorname{diag}(d)\bigr)\, p = a - c ,</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>un système de la forme
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">Mx = b</annotation></semantics></math>.
+Les coefficients sont fictifs.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>La méthode de Gauss, écrite à la main (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On annule, colonne par colonne, les termes sous la diagonale ; puis
+on remonte, de la dernière inconnue à la première. Le pivot partiel
+choisit dans la colonne la plus grande valeur absolue : il évite de
+diviser par un nombre minuscule.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>La méthode de Gauss, écrite à la main (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>gauss <span class="ot">&lt;-</span> <span class="cf">function</span>(A, b) {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(b)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">seq_len</span>(n <span class="sc">-</span> <span class="dv">1</span>)) {</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    p <span class="ot">&lt;-</span> k <span class="sc">-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">which.max</span>(<span class="fu">abs</span>(A[k<span class="sc">:</span>n, k]))             <span class="co"># pivot partiel</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (p <span class="sc">!=</span> k) { A[<span class="fu">c</span>(k, p), ] <span class="ot">&lt;-</span> A[<span class="fu">c</span>(p, k), ]; b[<span class="fu">c</span>(k, p)] <span class="ot">&lt;-</span> b[<span class="fu">c</span>(p, k)] }</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (i <span class="cf">in</span> (k <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span>n) {</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>      m <span class="ot">&lt;-</span> A[i, k] <span class="sc">/</span> A[k, k]</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>      A[i, k<span class="sc">:</span>n] <span class="ot">&lt;-</span> A[i, k<span class="sc">:</span>n] <span class="sc">-</span> m <span class="sc">*</span> A[k, k<span class="sc">:</span>n]           <span class="co"># élimination</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>      b[i] <span class="ot">&lt;-</span> b[i] <span class="sc">-</span> m <span class="sc">*</span> b[k]</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> n<span class="sc">:</span><span class="dv">1</span>) {                                      <span class="co"># remontée</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    reste <span class="ot">&lt;-</span> <span class="cf">if</span> (i <span class="sc">&lt;</span> n) <span class="fu">sum</span>(A[i, (i <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span>n] <span class="sc">*</span> x[(i <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span>n]) <span class="cf">else</span> <span class="dv">0</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    x[i] <span class="ot">&lt;-</span> (b[i] <span class="sc">-</span> reste) <span class="sc">/</span> A[i, i]</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>  x</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>La méthode de Gauss, écrite à la main (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.2 (suite)" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>Les prix d’équilibre (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">80</span>, <span class="dv">120</span>);  cc <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">5</span>, <span class="dv">20</span>);  d <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">1.5</span>, <span class="fl">0.5</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>B <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>( <span class="fl">2.0</span>, <span class="sc">-</span><span class="fl">0.5</span>, <span class="sc">-</span><span class="fl">0.3</span>),</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>           <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.4</span>,  <span class="fl">1.5</span>, <span class="sc">-</span><span class="fl">0.2</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>           <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.2</span>, <span class="sc">-</span><span class="fl">0.3</span>,  <span class="fl">2.5</span>))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>M <span class="ot">&lt;-</span> B <span class="sc">+</span> <span class="fu">diag</span>(d)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">gauss</span>(M, a <span class="sc">-</span> cc)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(p, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.3">
+<pre><code>[1] 39.403 32.870 39.247</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>Les prix d’équilibre (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(p, <span class="fu">solve</span>(M, a <span class="sc">-</span> cc))            <span class="co"># même réponse que solve()</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.4">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">as.vector</span>(a <span class="sc">-</span> B <span class="sc">%*%</span> p), <span class="dv">3</span>)          <span class="co"># quantités échangées</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.5">
+<pre><code>[1] 49.403 54.305 39.624</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Notre fonction et <code>solve()</code> donnent les mêmes prix.
+<code>solve()</code> appelle la bibliothèque LAPACK : la même méthode,
+en beaucoup plus rapide.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>Un choc de demande (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La demande du bien 1 augmente de 10 à tout prix.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>dp <span class="ot">&lt;-</span> <span class="fu">solve</span>(M, <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">0</span>, <span class="dv">0</span>))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(dp, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.6">
+<pre><code>[1] 3.441 0.477 0.277</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">solve</span>(M)[, <span class="dv">1</span>], <span class="dv">4</span>)                   <span class="co"># première colonne de l&#39;inverse</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.7">
+<pre><code>[1] 0.3441 0.0477 0.0277</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Un équilibre de marché est un système linéaire">
+<h2>Un choc de demande (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le prix du bien 1 monte de 3.44, et ceux des biens 2 et 3 montent
+aussi : la demande se reporte sur les substituts. Le modèle est
+linéaire, la réponse à un choc est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>M</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><annotation encoding="application/x-tex">M^{-1}</annotation></semantics></math>
+fois le choc.</p>
+</div>
+<div class="etape">
+<div class="encadre tip" data-title="Résoudre sans inverser">
+<p>Pour résoudre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>x</mi><mo>=</mo><mi>b</mi></mrow><annotation encoding="application/x-tex">Mx = b</annotation></semantics></math>,
+écrivez <code>solve(M, b)</code> et non <code>solve(M) %*% b</code> :
+c’est plus rapide et plus précis. On ne calcule l’inverse que si l’on
+veut la lire, comme ici.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>Une chaîne de Markov (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Chaque année, un travailleur est dans l’un de trois états : emploi
+formel, emploi informel, chômage.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">P_{ij}</annotation></semantics></math>
+est la probabilité de passer de l’état
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+à l’état
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+en un an ; chaque ligne somme à 1. Les probabilités sont fictives, d’un
+ordre de grandeur plausible.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>π</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><mi>⊤</mi></msubsup><mo>=</mo><msubsup><mi>π</mi><mi>t</mi><mi>⊤</mi></msubsup><mi>P</mi><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mi>π</mi><mi>t</mi><mi>⊤</mi></msubsup><mo>=</mo><msubsup><mi>π</mi><mn>0</mn><mi>⊤</mi></msubsup><msup><mi>P</mi><mrow><mspace width="0.167em"></mspace><mi>t</mi></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">\pi_{t+1}^\top = \pi_t^\top P, \qquad \pi_t^\top = \pi_0^\top P^{\,t} .</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>Une chaîne de Markov (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>etats <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;formel&quot;</span>, <span class="st">&quot;informel&quot;</span>, <span class="st">&quot;chômage&quot;</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>P <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="fl">0.90</span>, <span class="fl">0.06</span>, <span class="fl">0.04</span>),</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>           <span class="fu">c</span>(<span class="fl">0.10</span>, <span class="fl">0.80</span>, <span class="fl">0.10</span>),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>           <span class="fu">c</span>(<span class="fl">0.15</span>, <span class="fl">0.25</span>, <span class="fl">0.60</span>))</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dimnames</span>(P) <span class="ot">&lt;-</span> <span class="fu">list</span>(etats, etats)</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="fu">rowSums</span>(P)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.8">
+<pre><code>  formel informel  chômage 
+       1        1        1 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>Une chaîne de Markov (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>puissance <span class="ot">&lt;-</span> <span class="cf">function</span>(P, t) { R <span class="ot">&lt;-</span> <span class="fu">diag</span>(<span class="fu">nrow</span>(P)); <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(t)) R <span class="ot">&lt;-</span> R <span class="sc">%*%</span> P; R }</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>pi0 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>)                                   <span class="co"># un chômeur aujourd&#39;hui</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">t</span>(<span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>), <span class="cf">function</span>(t) <span class="fu">round</span>(pi0 <span class="sc">%*%</span> <span class="fu">puissance</span>(P, t), <span class="dv">3</span>)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.9">
+<pre><code>      [,1]  [,2]  [,3]
+[1,] 0.150 0.250 0.600
+[2,] 0.250 0.359 0.391
+[3,] 0.407 0.405 0.188
+[4,] 0.496 0.359 0.145</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Chaque ligne donne la loi de l’état d’un chômeur d’aujourd’hui, après
+1, 2, 5 et 10 ans. Après dix ans, sa situation ne dépend presque plus du
+point de départ.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>La loi stationnaire (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La loi stationnaire vérifie
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>π</mi><mi>⊤</mi></msup><mi>P</mi><mo>=</mo><msup><mi>π</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\pi^\top P = \pi^\top</annotation></semantics></math>
+: c’est un vecteur propre de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>P</mi><mi>⊤</mi></msup><annotation encoding="application/x-tex">P^\top</annotation></semantics></math>,
+pour la valeur propre 1. Un vecteur propre est défini à l’échelle près ;
+on le divise par sa somme pour obtenir une loi.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>e <span class="ot">&lt;-</span> <span class="fu">eigen</span>(<span class="fu">t</span>(P))</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="fu">which.min</span>(<span class="fu">abs</span>(e<span class="sc">$</span>values <span class="sc">-</span> <span class="dv">1</span>))</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>pi_inf <span class="ot">&lt;-</span> <span class="fu">Re</span>(e<span class="sc">$</span>vectors[, k]); pi_inf <span class="ot">&lt;-</span> pi_inf <span class="sc">/</span> <span class="fu">sum</span>(pi_inf)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(pi_inf, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.10">
+<pre><code>[1] 0.5340 0.3301 0.1359</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>La loi stationnaire (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fu">as.vector</span>(pi_inf <span class="sc">%*%</span> P), pi_inf)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.11">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">puissance</span>(P, <span class="dv">100</span>)[<span class="dv">1</span>, ], <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.12">
+<pre><code>  formel informel  chômage 
+  0.5340   0.3301   0.1359 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>La loi stationnaire (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le vecteur propre et la puissance 100 donnent la même loi : 53 % dans
+le formel, 33 % dans l’informel, 14 % au chômage.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>Durée et vitesse (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> P[<span class="st">&quot;chômage&quot;</span>, <span class="st">&quot;chômage&quot;</span>])                  <span class="co"># durée moyenne du chômage, en années</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.13">
+<pre><code>[1] 2.5</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>lam <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">Mod</span>(e<span class="sc">$</span>values), <span class="at">decreasing =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(lam, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.14">
+<pre><code>[1] 1.0000 0.7896 0.5104</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une chaîne de Markov">
+<h2>Durée et vitesse (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">log</span>(<span class="fl">0.5</span>) <span class="sc">/</span> <span class="fu">log</span>(lam[<span class="dv">2</span>])                              <span class="co"># demi-vie de l&#39;écart à la loi stationnaire</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.15">
+<pre><code>[1] 2.93489</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On reste au chômage avec la probabilité 0,6 chaque année : la durée
+suit une loi géométrique, de moyenne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>6</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">1/(1 - 0{,}6) = 2{,}5</annotation></semantics></math>
+ans. La deuxième valeur propre fixe la vitesse de convergence : l’écart
+à la loi stationnaire est divisé par deux tous les 2.9 ans environ.</p>
+</div>
+</section>
+<section class="diapo" data-section="Cholesky et le portefeuille">
+<h2>Cholesky et le portefeuille (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une matrice de covariance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Σ</mi><annotation encoding="application/x-tex">\Sigma</annotation></semantics></math>
+symétrique définie positive s’écrit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Σ</mi><mo>=</mo><mi>L</mi><msup><mi>L</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\Sigma = LL^\top</annotation></semantics></math>
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+triangulaire inférieure. Si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+est un vecteur de bruits indépendants de variance 1, alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">Lz</annotation></semantics></math>
+a pour covariance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Σ</mi><annotation encoding="application/x-tex">\Sigma</annotation></semantics></math>
+: c’est la façon de simuler des rendements corrélés.</p>
+</div>
+<div class="etape">
+<p>Deux actifs fictifs : volatilités 20 % et 30 %, corrélation 0,2.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>Sigma <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="fl">0.04</span>, <span class="fl">0.012</span>), <span class="fu">c</span>(<span class="fl">0.012</span>, <span class="fl">0.09</span>))</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>Lc <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">chol</span>(Sigma))               <span class="co"># chol() rend la triangulaire supérieure : on transpose</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(Lc, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.16">
+<pre><code>     [,1]   [,2]
+[1,] 0.20 0.0000
+[2,] 0.06 0.2939</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Cholesky et le portefeuille">
+<h2>Cholesky et le portefeuille (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>z <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">200000</span>), <span class="at">ncol =</span> <span class="dv">2</span>)      <span class="co"># bruits indépendants</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> z <span class="sc">%*%</span> <span class="fu">t</span>(Lc)                           <span class="co"># rendements corrélés</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cov</span>(r), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.17">
+<pre><code>       [,1]   [,2]
+[1,] 0.0403 0.0121
+[2,] 0.0121 0.0899</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Cholesky et le portefeuille">
+<h2>Cholesky et le portefeuille (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cor</span>(r)[<span class="dv">1</span>, <span class="dv">2</span>], <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.18">
+<pre><code>[1] 0.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La covariance simulée retrouve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Σ</mi><annotation encoding="application/x-tex">\Sigma</annotation></semantics></math>,
+à l’erreur d’échantillonnage près.</p>
+</div>
+<div class="etape">
+<p>La variance d’un portefeuille de poids
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+est la forme quadratique
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>w</mi><mi>⊤</mi></msup><mi mathvariant="normal">Σ</mi><mi>w</mi></mrow><annotation encoding="application/x-tex">w^\top \Sigma w</annotation></semantics></math>.
+Le portefeuille de variance minimale est</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>w</mi><mo>*</mo></msup><mo>=</mo><mfrac><mrow><msup><mi mathvariant="normal">Σ</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><mn mathvariant="bold">𝟏</mn></mrow><mrow><msup><mn mathvariant="bold">𝟏</mn><mi>⊤</mi></msup><msup><mi mathvariant="normal">Σ</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><mn mathvariant="bold">𝟏</mn></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">w^* = \frac{\Sigma^{-1} \mathbf{1}}{\mathbf{1}^\top \Sigma^{-1} \mathbf{1}} .</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Cholesky et le portefeuille">
+<h2>Cholesky et le portefeuille (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">solve</span>(Sigma, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>)); w <span class="ot">&lt;-</span> w <span class="sc">/</span> <span class="fu">sum</span>(w)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(w, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.19">
+<pre><code>[1] 0.7358 0.2642</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(<span class="fu">drop</span>(<span class="fu">t</span>(w) <span class="sc">%*%</span> Sigma <span class="sc">%*%</span> w))           <span class="co"># volatilité du portefeuille</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.20">
+<pre><code>[1] 0.180565</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Cholesky et le portefeuille">
+<h2>Cholesky et le portefeuille (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sqrt</span>(Sigma[<span class="dv">1</span>, <span class="dv">1</span>])                          <span class="co"># volatilité de l&#39;actif 1 seul</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.21">
+<pre><code>[1] 0.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Mélanger les deux actifs donne moins de risque (18.1 %) que le plus
+sûr des deux (20 %). C’est la diversification.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La décomposition en valeurs singulières">
+<h2>La décomposition en valeurs singulières (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Toute matrice s’écrit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><msub><mo>∑</mo><mi>j</mi></msub><msub><mi>σ</mi><mi>j</mi></msub><msub><mi>u</mi><mi>j</mi></msub><msubsup><mi>v</mi><mi>j</mi><mi>⊤</mi></msubsup></mrow><annotation encoding="application/x-tex">X = \sum_j \sigma_j u_j v_j^\top</annotation></semantics></math>.
+En ne gardant que les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+plus grandes valeurs singulières, on obtient la meilleure approximation
+de rang
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+(théorème d’Eckart et Young) ; la part d’information perdue est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mrow><mi>j</mi><mo>&gt;</mo><mi>k</mi></mrow></msub><msubsup><mi>σ</mi><mi>j</mi><mn>2</mn></msubsup><mi>/</mi><msub><mo>∑</mo><mi>j</mi></msub><msubsup><mi>σ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sum_{j&gt;k} \sigma_j^2 / \sum_j \sigma_j^2</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>Le fichier <code>chiffres.csv</code> contient 1 797 chiffres
+manuscrits de 8 × 8 pixels (Alpaydin et Kaynak, 1998, UCI Machine
+Learning Repository) : une colonne pour le chiffre, 64 pour les
+pixels.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>ch <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;ateliers/donnees/chiffres.csv&quot;</span>)</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>X  <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(ch[, <span class="sc">-</span><span class="dv">1</span>])</span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(X)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.22">
+<pre><code>[1] 1797   64</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="La décomposition en valeurs singulières">
+<h2>La décomposition en valeurs singulières (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>moy <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(X)</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>Xc <span class="ot">&lt;-</span> <span class="fu">sweep</span>(X, <span class="dv">2</span>, moy)                     <span class="co"># on centre</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>s  <span class="ot">&lt;-</span> <span class="fu">svd</span>(Xc)</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>part <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(s<span class="sc">$</span>d<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> <span class="fu">sum</span>(s<span class="sc">$</span>d<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> part[<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">20</span>)], <span class="dv">1</span>)      <span class="co"># % de l&#39;inertie aux rangs 2, 5, 10 et 20</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.23">
+<pre><code>[1] 28.5 54.5 73.8 89.4</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Dix directions sur 64 gardent environ trois quarts de
+l’information.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La décomposition en valeurs singulières">
+<h2>La décomposition en valeurs singulières (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>op <span class="ot">&lt;-</span> <span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.3</span>, <span class="fl">1.6</span>, <span class="fl">0.3</span>))</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">10</span>, <span class="dv">64</span>)) {</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>  Xk <span class="ot">&lt;-</span> s<span class="sc">$</span>u[, <span class="dv">1</span><span class="sc">:</span>k, drop <span class="ot">=</span> <span class="cn">FALSE</span>] <span class="sc">%*%</span> (s<span class="sc">$</span>d[<span class="dv">1</span><span class="sc">:</span>k] <span class="sc">*</span> <span class="fu">t</span>(s<span class="sc">$</span>v[, <span class="dv">1</span><span class="sc">:</span>k, <span class="at">drop =</span> <span class="cn">FALSE</span>]))</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>  img <span class="ot">&lt;-</span> <span class="fu">matrix</span>(Xk[<span class="dv">1</span>, ] <span class="sc">+</span> moy, <span class="dv">8</span>, <span class="dv">8</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">image</span>(<span class="fu">t</span>(img[<span class="dv">8</span><span class="sc">:</span><span class="dv">1</span>, ]), <span class="at">col =</span> <span class="fu">gray</span>(<span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="at">length.out =</span> <span class="dv">32</span>)), <span class="at">axes =</span> <span class="cn">FALSE</span>, <span class="at">main =</span> <span class="fu">paste</span>(<span class="st">&quot;rang&quot;</span>, k))</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(op)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="La décomposition en valeurs singulières">
+<h2>La décomposition en valeurs singulières (4/4)</h2>
+<div class="trait"></div>
+<div class="etape zoom">
+<div class="centre">
+<p><img src="data:image/png;base64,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"
+style="height:56.0%" /></p>
+</div>
+<div class="legende">
+<p>Le premier chiffre du fichier, reconstruit aux rangs 2, 5, 10 et 64.
+Source : données UCI, calculs de l’auteur.</p>
+</div>
+</div>
+<div class="etape">
+<p>Au rang 10, le zéro est déjà lisible. Au rang 64, c’est l’image
+exacte.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le conditionnement">
+<h2>Le conditionnement (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une matrice presque singulière amplifie les erreurs d’arrondi. Le
+nombre de conditionnement
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+mesure cette amplification : on perd environ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">log</mi><mo>&#8289;</mo></mrow><mn>10</mn></msub><mi>κ</mi></mrow><annotation encoding="application/x-tex">\log_{10} \kappa</annotation></semantics></math>
+chiffres sur les 16 d’un nombre en double précision. La matrice de
+Hilbert,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>+</mo><mi>j</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">h_{ij} = 1/(i + j - 1)</annotation></semantics></math>,
+est l’exemple classique.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le conditionnement">
+<h2>Le conditionnement (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.25" lang="R">
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (n <span class="cf">in</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">12</span>)) {</span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  H <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">outer</span>(<span class="dv">1</span><span class="sc">:</span>n, <span class="dv">1</span><span class="sc">:</span>n, <span class="cf">function</span>(i, j) i <span class="sc">+</span> j <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span>, n)</span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  x_calc <span class="ot">&lt;-</span> <span class="fu">solve</span>(H, H <span class="sc">%*%</span> x, <span class="at">tol =</span> <span class="dv">0</span>)       <span class="co"># tol = 0 : on force le calcul</span></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;n = %2d | conditionnement = %.1e | erreur = %.1e</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a>              n, <span class="fu">kappa</span>(H, <span class="at">exact =</span> <span class="cn">TRUE</span>), <span class="fu">max</span>(<span class="fu">abs</span>(x_calc <span class="sc">-</span> x))))</span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.25">
+<pre><code>n =  4 | conditionnement = 1.6e+04 | erreur = 6.6e-14
+n =  8 | conditionnement = 1.5e+10 | erreur = 1.2e-07
+n = 12 | conditionnement = 1.8e+16 | erreur = 2.9e-01</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le conditionnement">
+<h2>Le conditionnement (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">n = 12</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>≈</mo><msup><mn>10</mn><mn>16</mn></msup></mrow><annotation encoding="application/x-tex">\kappa \approx 10^{16}</annotation></semantics></math>
+: on perd tous les chiffres exacts. Par défaut, <code>solve()</code>
+refuse d’ailleurs ce système et signale une matrice numériquement
+singulière ; on a forcé le calcul avec <code>tol = 0</code> pour voir
+l’erreur.</p>
+</div>
+<div class="etape">
+<p>Pour l’économiste, trois situations produisent des matrices mal
+conditionnées : une régression polynomiale de degré élevé (colonnes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>,</mo><msup><mi>x</mi><mn>2</mn></msup><mo>,</mo><msup><mi>x</mi><mn>3</mn></msup><mo>,</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">x, x^2, x^3, \ldots</annotation></semantics></math>
+presque colinéaires), des variables très corrélées, des unités très
+différentes.</p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qu’il faut retenir">
+<h2>Ce qu’il faut retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Problème</th>
+<th>Objet</th>
+<th>En R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dépense, indice de prix</td>
+<td>produit scalaire</td>
+<td><code>sum(p * q)</code></td>
+</tr>
+<tr>
+<td>Équilibre de plusieurs marchés</td>
+<td>système linéaire</td>
+<td><code>solve(M, b)</code></td>
+</tr>
+<tr>
+<td>Transitions entre états</td>
+<td>puissance de matrice</td>
+<td><code>%*%</code> répété</td>
+</tr>
+<tr>
+<td>Loi stationnaire</td>
+<td>vecteur propre de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>P</mi><mi>⊤</mi></msup><annotation encoding="application/x-tex">P^\top</annotation></semantics></math></td>
+<td><code>eigen(t(P))</code></td>
+</tr>
+<tr>
+<td>Simuler des variables corrélées</td>
+<td>Cholesky</td>
+<td><code>t(chol(Sigma))</code></td>
+</tr>
+<tr>
+<td>Résumer un tableau</td>
+<td>SVD</td>
+<td><code>svd(X)</code></td>
+</tr>
+<tr>
+<td>Fiabilité d’un calcul</td>
+<td>conditionnement</td>
+<td><code>kappa(A, exact = TRUE)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (en console). Avec
+<code>u &lt;- c(1, 2, 3)</code> et
+<code>M &lt;- rbind(c(1, 0, 2), c(0, 1, 1))</code>, prévoyez puis
+vérifiez : <code>sum(u * u)</code>, <code>u * u</code>,
+<code>M %*% u</code>, <code>dim(M %*% t(M))</code>,
+<code>t(M) %*% M</code>, <code>qr(t(M) %*% M)$rank</code>.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (indices). Un panier de cinq biens
+(semoule, lait, huile, sucre, viande), en valeurs fictives :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>0</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>50</mn><mo>,</mo><mn>25</mn><mo>,</mo><mn>250</mn><mo>,</mo><mn>90</mn><mo>,</mo><mn>120</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p_0 = (50, 25, 250, 90, 120)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>60</mn><mo>,</mo><mn>26</mn><mo>,</mo><mn>320</mn><mo>,</mo><mn>95</mn><mo>,</mo><mn>150</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">p_1 = (60, 26, 320, 95, 150)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mn>0</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>20</mn><mo>,</mo><mn>30</mn><mo>,</mo><mn>4</mn><mo>,</mo><mn>6</mn><mo>,</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">q_0 = (20, 30, 4, 6, 3)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mn>1</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>22</mn><mo>,</mo><mn>31</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>6</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">q_1 = (22, 31, 3, 6, 2)</annotation></semantics></math>.
+Calculez les indices de Laspeyres, de Paasche et de Fisher. Quels biens
+expliquent l’écart entre Laspeyres et Paasche ?</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (quatre marchés). On ajoute un quatrième
+bien :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>100</mn><mo>,</mo><mn>80</mn><mo>,</mo><mn>120</mn><mo>,</mo><mn>60</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">a = (100, 80, 120, 60)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo>,</mo><mn>5</mn><mo>,</mo><mn>20</mn><mo>,</mo><mn>8</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">c = (10, 5, 20, 8)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>1.5</mn><mo>,</mo><mn>0.5</mn><mo>,</mo><mn>1.2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">d = (1, 1.5, 0.5, 1.2)</annotation></semantics></math>
+et</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.5</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.3</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.2</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.4</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1.5</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.2</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.2</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.3</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>2.5</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.4</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.1</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.2</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0.3</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1.8</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">B = \begin{pmatrix} 2 &amp; -0.5 &amp; -0.3 &amp; -0.2 \\ -0.4 &amp; 1.5 &amp; -0.2 &amp; -0.1 \\ -0.2 &amp; -0.3 &amp; 2.5 &amp; -0.4 \\ -0.1 &amp; -0.2 &amp; -0.3 &amp; 1.8 \end{pmatrix}.</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Calculez les prix d’équilibre avec <code>gauss()</code>, puis avec
+<code>solve()</code>. Les deux résultats sont-ils égaux ?</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 4</strong> (mobilité sur le marché du travail).
+Quatre états : formel, informel, chômage, inactivité. La matrice de
+transition annuelle (fictive) est</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0.85</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.08</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.04</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.03</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.10</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.75</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.10</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.05</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.15</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.25</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.55</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.05</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.05</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.05</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.10</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.80</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">P = \begin{pmatrix} 0.85 &amp; 0.08 &amp; 0.04 &amp; 0.03 \\ 0.10 &amp; 0.75 &amp; 0.10 &amp; 0.05 \\ 0.15 &amp; 0.25 &amp; 0.55 &amp; 0.05 \\ 0.05 &amp; 0.05 &amp; 0.10 &amp; 0.80 \end{pmatrix}.</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Donnez la loi stationnaire, la loi d’un chômeur dans cinq ans, la
+durée moyenne d’un épisode de chômage et le module de la deuxième valeur
+propre.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 5</strong> (frontière efficiente). Trois actifs
+fictifs, de rendements espérés
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>0.06</mn><mo>,</mo><mn>0.09</mn><mo>,</mo><mn>0.12</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu = (0.06, 0.09, 0.12)</annotation></semantics></math>
+et de covariance</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Σ</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0.04</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.006</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.004</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.006</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.0625</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.015</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0.004</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.015</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0.1225</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\Sigma = \begin{pmatrix} 0.04 &amp; 0.006 &amp; 0.004 \\ 0.006 &amp; 0.0625 &amp; 0.015 \\ 0.004 &amp; 0.015 &amp; 0.1225 \end{pmatrix}.</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Calculez le portefeuille de variance minimale, sa volatilité et son
+rendement. Puis, pour un rendement visé de 9 %, minimisez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>w</mi><mi>⊤</mi></msup><mi mathvariant="normal">Σ</mi><mi>w</mi></mrow><annotation encoding="application/x-tex">w^\top \Sigma w</annotation></semantics></math>
+sous
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>μ</mi><mi>⊤</mi></msup><mi>w</mi><mo>=</mo><mn>0.09</mn></mrow><annotation encoding="application/x-tex">\mu^\top w = 0.09</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn mathvariant="bold">𝟏</mn><mi>⊤</mi></msup><mi>w</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\mathbf{1}^\top w = 1</annotation></semantics></math>
+: les conditions du premier ordre forment un système linéaire de cinq
+équations.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 6</strong> (régression polynomiale). Avec
+<code>x &lt;- seq(0, 1, length.out = 20)</code>, calculez le
+conditionnement de la matrice de colonnes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mi>d</mi></msup><mo>,</mo><mi>…</mi><mo>,</mo><mi>x</mi><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x^d, \ldots, x, 1</annotation></semantics></math>
+pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>3</mn><mo>,</mo><mn>6</mn><mo>,</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">d = 3, 6, 9</annotation></semantics></math>.
+Recommencez après avoir centré et réduit <code>x</code>. Que
+concluez-vous ?</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Ateliers · chapitre 1</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
