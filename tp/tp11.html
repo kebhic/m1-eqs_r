@@ -597,6 +597,14 @@ window.Quarto = {
 <li>De quoi dépend le <strong>montant</strong> emprunté ? Une régression linéaire, à diagnostiquer.</li>
 <li>De quoi dépend le <strong>défaut</strong> ? Un logit.</li>
 </ol>
+<p><strong>Les deux modèles.</strong> Pour le dossier <span class="math inline">\(i\)</span>, de montant <span class="math inline">\(M_i\)</span>, de revenu <span class="math inline">\(R_i\)</span>, de durée <span class="math inline">\(n_i\)</span>, d’effort <span class="math inline">\(e_i\)</span>, d’ancienneté <span class="math inline">\(a_i\)</span> et d’incident <span class="math inline">\(z_i\)</span> :</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{A.} \quad &amp; M_i = \beta_0 + \beta_1 R_i + \beta_2 n_i + u_i \\
+\text{B.} \quad &amp; P(\text{défaut}_i = 1) = \Lambda(\gamma_0 + \gamma_1 e_i + \gamma_2 a_i + \gamma_3 z_i), \qquad \Lambda(t) = \frac{1}{1 + e^{-t}}
+\end{aligned} \tag{11.1}
+\]</span></p>
+<p>Le <strong>taux d’effort</strong> est la part du revenu mensuel que prend le remboursement du capital : <span class="math inline">\(e_i = \dfrac{M_i/n_i}{R_i}\)</span>. <strong>À la main</strong>, pour le premier dossier, 670 milliers de DA sur 24 mois pour un revenu de 97 : <span class="math inline">\(e = (670/24)/97 = 27{,}92/97 = 0{,}288\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(lmtest)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sandwich)</span>
@@ -624,6 +632,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="partie-a-une-régression-à-diagnostiquer-45-min">Partie A — Une régression à diagnostiquer (45 min)</h2>
 <section id="étape-1-estimer" class="level3">
 <h3 class="anchored" data-anchor-id="étape-1-estimer">Étape 1 — Estimer</h3>
+<p>On estime (11.1.A) par les moindres carrés, <span class="math inline">\(\hat\beta = (X^\top X)^{-1} X^\top M\)</span>, où la ligne <span class="math inline">\(i\)</span> de <span class="math inline">\(X\)</span> est <span class="math inline">\((1, R_i, n_i)\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>montant <span class="ot">&lt;-</span> <span class="fu">lm</span>(montant <span class="sc">~</span> revenu <span class="sc">+</span> duree, <span class="at">data =</span> credits)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(montant)<span class="sc">$</span>coefficients, <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -638,6 +647,7 @@ duree          39.727      2.296  17.305        0</code></pre>
 </section>
 <section id="étape-2-regarder-les-résidus" class="level3">
 <h3 class="anchored" data-anchor-id="étape-2-regarder-les-résidus">Étape 2 — Regarder les résidus</h3>
+<p>On trace <span class="math inline">\(\hat u_i = M_i - \hat M_i\)</span> contre <span class="math inline">\(\hat M_i\)</span>. Si <span class="math inline">\(\operatorname{Var}(u_i)\)</span> est constante, la bande de points a partout la même hauteur.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">fitted</span>(montant), <span class="fu">residuals</span>(montant), <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">"grey40"</span>,</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">main =</span> <span class="st">"Résidus et valeurs ajustées"</span>,</span>
@@ -655,6 +665,15 @@ duree          39.727      2.296  17.305        0</code></pre>
 </section>
 <section id="étape-3-tester-puis-corriger" class="level3">
 <h3 class="anchored" data-anchor-id="étape-3-tester-puis-corriger">Étape 3 — Tester, puis corriger</h3>
+<p><strong>Le test de Breusch-Pagan.</strong> On régresse <span class="math inline">\(\hat u_i^2\)</span> sur les variables, et l’on calcule</p>
+<p><span class="math display">\[
+LM = n R^2_{\text{aux}} \sim \chi^2(2) \quad \text{sous } H_0 : \operatorname{Var}(u_i) = \sigma^2 \tag{11.2}
+\]</span></p>
+<p><strong>À la main</strong> : <span class="math inline">\(R^2_{\text{aux}} = 0{,}2583\)</span>, donc <span class="math inline">\(LM = 400 \times 0{,}2583 = 103{,}3\)</span>, très au-delà du seuil de 5,99.</p>
+<p><strong>La correction.</strong> Les coefficients restent ; seule leur matrice de variance change :</p>
+<p><span class="math display">\[
+\hat V_{HC1} = \frac{n}{n - k}\, (X^\top X)^{-1} \Big( \sum_i \hat u_i^2\, x_i x_i^\top \Big) (X^\top X)^{-1} \tag{11.3}
+\]</span></p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bptest</span>(montant)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -680,6 +699,13 @@ duree            39.727      2.296      2.387   1.040</code></pre>
 <section id="étape-4-une-autre-forme" class="level3">
 <h3 class="anchored" data-anchor-id="étape-4-une-autre-forme">Étape 4 — Une autre forme</h3>
 <p>Le montant emprunté est à peu près proportionnel au revenu et à la durée. En logarithmes, une relation proportionnelle devient additive.</p>
+<p><span class="math display">\[
+\begin{aligned}
+M_i = e_i\, R_i\, n_i \;&amp;\Longrightarrow\; \ln M_i = \ln R_i + \ln n_i + \ln e_i \\
+\text{on estime} \;&amp;\phantom{\Longrightarrow}\; \ln M_i = \alpha + \varepsilon_R \ln R_i + \varepsilon_n \ln n_i + v_i
+\end{aligned} \tag{11.4}
+\]</span></p>
+<p>La première égalité est la définition du taux d’effort. Si l’effort ne dépend ni du revenu ni de la durée, on attend <span class="math inline">\(\varepsilon_R = \varepsilon_n = 1\)</span>, et une erreur <span class="math inline">\(v_i\)</span> de variance constante.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>log_montant <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(montant) <span class="sc">~</span> <span class="fu">log</span>(revenu) <span class="sc">+</span> <span class="fu">log</span>(duree), <span class="at">data =</span> credits)</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(log_montant)<span class="sc">$</span>coefficients, <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -701,6 +727,7 @@ log(duree)     1.116      0.052  21.441        0</code></pre>
 <li>Que valent les deux élasticités ? Sont-elles proches de 1 ? Testez-le pour le revenu.</li>
 <li>Lequel des deux modèles passe les tests ? Peut-on comparer leurs <span class="math inline">\(R^2\)</span> ?</li>
 </ol>
+<p><span class="math inline">\(H_0 : \varepsilon_R = 1\)</span>. <strong>À la main</strong> : <span class="math inline">\(t = (0{,}9991 - 1)/0{,}0407 = -0{,}02\)</span> : on est au plus près de <span class="math inline">\(H_0\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>tab <span class="ot">&lt;-</span> <span class="fu">summary</span>(log_montant)<span class="sc">$</span>coefficients</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>t_un <span class="ot">&lt;-</span> (tab[<span class="st">"log(revenu)"</span>, <span class="st">"Estimate"</span>] <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">/</span> tab[<span class="st">"log(revenu)"</span>, <span class="st">"Std. Error"</span>]</span>
@@ -714,6 +741,11 @@ log(duree)     1.116      0.052  21.441        0</code></pre>
 <section id="étape-5-une-variable-qualitative" class="level3">
 <h3 class="anchored" data-anchor-id="étape-5-une-variable-qualitative">Étape 5 — Une variable qualitative</h3>
 <p>La durée ne prend que quatre valeurs. Faut-il la traiter comme une quantité ou comme une catégorie ?</p>
+<p><strong>Le modèle.</strong> Quatre durées donnent trois indicatrices ; la durée absente, 24 mois, est la référence :</p>
+<p><span class="math display">\[
+\ln M_i = \alpha + \varepsilon_R \ln R_i + \delta_{36} D^{36}_i + \delta_{48} D^{48}_i + \delta_{60} D^{60}_i + v_i \tag{11.5}
+\]</span></p>
+<p><strong>À la main</strong>, ce que l’on attend si le montant est proportionnel à la durée : <span class="math inline">\(\delta_{36} = \ln(36/24) = 0{,}405\)</span>, <span class="math inline">\(\delta_{48} = \ln 2 = 0{,}693\)</span> et <span class="math inline">\(\delta_{60} = \ln 2{,}5 = 0{,}916\)</span>. Le test de Fisher porte sur <span class="math inline">\(H_0 : \delta_{36} = \delta_{48} = \delta_{60} = 0\)</span> ; avec 3 et 395 degrés de liberté, le seuil est 2,63.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>categories <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(montant) <span class="sc">~</span> <span class="fu">log</span>(revenu) <span class="sc">+</span> duree_f, <span class="at">data =</span> credits)</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(categories)<span class="sc">$</span>coefficients, <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -745,6 +777,42 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 <h2 class="anchored" data-anchor-id="partie-b-un-logit-45-min">Partie B — Un logit (45 min)</h2>
 <section id="étape-6-décrire" class="level3">
 <h3 class="anchored" data-anchor-id="étape-6-décrire">Étape 6 — Décrire</h3>
+<p><strong>À la main</strong>, avec le tableau croisé des 400 dossiers :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th style="text-align: right;">Sain</th>
+<th style="text-align: right;">Défaut</th>
+<th style="text-align: right;">Total</th>
+<th style="text-align: right;">Fréquence du défaut</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sans incident</td>
+<td style="text-align: right;">276</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">328</td>
+<td style="text-align: right;"><span class="math inline">\(52/328 = 15{,}9\,\%\)</span></td>
+</tr>
+<tr class="even">
+<td>Avec incident</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;"><span class="math inline">\(24/72 = 33{,}3\,\%\)</span></td>
+</tr>
+<tr class="odd">
+<td>Ensemble</td>
+<td style="text-align: right;">324</td>
+<td style="text-align: right;">76</td>
+<td style="text-align: right;">400</td>
+<td style="text-align: right;"><span class="math inline">\(76/400 = 19{,}0\,\%\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>La <strong>cote</strong> est <span class="math inline">\(P/(1 - P)\)</span> : <span class="math inline">\(24/48 = 0{,}5\)</span> avec incident et <span class="math inline">\(52/276 = 0{,}188\)</span> sans. Le rapport de cotes brut est <span class="math inline">\(0{,}5/0{,}188 = 2{,}65\)</span>. Le logit donnera ce rapport à effort et ancienneté égaux.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(credits<span class="sc">$</span>defaut)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -764,6 +832,18 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 </section>
 <section id="étape-7-estimer-et-interpréter" class="level3">
 <h3 class="anchored" data-anchor-id="étape-7-estimer-et-interpréter">Étape 7 — Estimer et interpréter</h3>
+<p><strong>Les formules :</strong></p>
+<p><span class="math display">\[
+\begin{aligned}
+\ln \frac{P_i}{1 - P_i} &amp;= \gamma_0 + \gamma_1 e_i + \gamma_2 a_i + \gamma_3 z_i \\
+\text{rapport de cotes} &amp;= e^{\gamma_j}, \qquad \text{effet moyen} = \gamma_j \times \frac{1}{n} \sum_i P_i (1 - P_i)
+\end{aligned} \tag{11.6}
+\]</span></p>
+<p>Les <span class="math inline">\(\gamma\)</span> maximisent <span class="math inline">\(\sum_i [y_i \ln P_i + (1 - y_i) \ln(1 - P_i)]\)</span>. <strong>À la main</strong>, avec les coefficients estimés <span class="math inline">\(1{,}550\)</span> (incident) et <span class="math inline">\(-0{,}0758\)</span> (ancienneté), et la moyenne de <span class="math inline">\(P(1 - P)\)</span>, égale à <span class="math inline">\(0{,}1248\)</span> :</p>
+<p><span class="math display">\[
+e^{1{,}550} = 4{,}71, \qquad -0{,}0758 \times 0{,}1248 = -0{,}0095
+\]</span></p>
+<p>(Pour l’incident, qui vaut 0 ou 1, l’effet moyen n’est qu’une approximation.)</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident, <span class="at">data =</span> credits, <span class="at">family =</span> binomial)</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(logit)<span class="sc">$</span>coefficients, <span class="dv">4</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -795,6 +875,13 @@ incident      1.5500     0.3498  4.4309    0e+00</code></pre>
 </section>
 <section id="étape-8-prévoir" class="level3">
 <h3 class="anchored" data-anchor-id="étape-8-prévoir">Étape 8 — Prévoir</h3>
+<p><strong>À la main</strong>, pour le premier dossier, <span class="math inline">\(e = 0{,}20\)</span>, <span class="math inline">\(a = 15\)</span>, <span class="math inline">\(z = 0\)</span> :</p>
+<p><span class="math display">\[
+\begin{aligned}
+t &amp;= -4{,}340 + 8{,}986 \times 0{,}20 - 0{,}0758 \times 15 = -4{,}340 + 1{,}797 - 1{,}137 = -3{,}680 \\
+P &amp;= \frac{1}{1 + e^{3{,}680}} = \frac{1}{40{,}6} = 0{,}025
+\end{aligned}
+\]</span></p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>dossiers <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">effort =</span> <span class="fu">c</span>(<span class="fl">0.20</span>, <span class="fl">0.35</span>, <span class="fl">0.50</span>), <span class="at">anciennete =</span> <span class="fu">c</span>(<span class="dv">15</span>, <span class="dv">8</span>, <span class="dv">1</span>), <span class="at">incident =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>))</span>
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cbind</span>(dossiers, <span class="at">probabilite =</span> <span class="fu">round</span>(<span class="fu">predict</span>(logit, dossiers, <span class="at">type =</span> <span class="st">"response"</span>), <span class="dv">3</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -809,6 +896,34 @@ incident      1.5500     0.3498  4.4309    0e+00</code></pre>
 </section>
 <section id="étape-9-juger" class="level3">
 <h3 class="anchored" data-anchor-id="étape-9-juger">Étape 9 — Juger</h3>
+<p><strong>Les définitions</strong>, pour un seuil <span class="math inline">\(s\)</span> ; on prévoit un défaut si <span class="math inline">\(P_i &gt; s\)</span> :</p>
+<p><span class="math display">\[
+\text{sensibilité} = \frac{\#\{\text{défauts détectés}\}}{\#\{\text{défauts}\}}, \qquad
+\text{spécificité} = \frac{\#\{\text{bons dossiers acceptés}\}}{\#\{\text{bons dossiers}\}} \tag{11.7}
+\]</span></p>
+<p><strong>À la main</strong>, au seuil de 0,5 :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th style="text-align: right;">Sain</th>
+<th style="text-align: right;">Défaut</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Prévu sain</td>
+<td style="text-align: right;">314</td>
+<td style="text-align: right;">63</td>
+</tr>
+<tr class="even">
+<td>Prévu défaut</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">13</td>
+</tr>
+</tbody>
+</table>
+<p>Bon classement <span class="math inline">\((314 + 13)/400 = 81{,}8\,\%\)</span> ; sensibilité <span class="math inline">\(13/76 = 17{,}1\,\%\)</span> ; spécificité <span class="math inline">\(314/324 = 96{,}9\,\%\)</span>. La règle naïve, « personne ne fait défaut », classe bien <span class="math inline">\(324/400 = 81\,\%\)</span> des dossiers.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>classer <span class="ot">&lt;-</span> <span class="cf">function</span>(seuil) {</span>
 <span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>  prevu <span class="ot">&lt;-</span> p <span class="sc">&gt;</span> seuil</span>
@@ -839,6 +954,11 @@ incident      1.5500     0.3498  4.4309    0e+00</code></pre>
 <section id="étape-10-un-test" class="level3">
 <h3 class="anchored" data-anchor-id="étape-10-un-test">Étape 10 — Un test</h3>
 <p>Le revenu apporte-t-il quelque chose de plus ?</p>
+<p><strong>Le test du rapport de vraisemblance :</strong></p>
+<p><span class="math display">\[
+LR = 2\,(\ln L_1 - \ln L_0) = D_0 - D_1 \sim \chi^2(q) \tag{11.8}
+\]</span></p>
+<p>où <span class="math inline">\(D = -2 \ln L\)</span> est la déviance. <strong>À la main</strong> : <span class="math inline">\(D_0 - D_1 = 0{,}08\)</span>, très au-dessous du seuil de 3,84 pour un degré de liberté.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>avec_revenu <span class="ot">&lt;-</span> <span class="fu">glm</span>(defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident <span class="sc">+</span> revenu, <span class="at">data =</span> credits, <span class="at">family =</span> binomial)</span>
 <span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(logit, avec_revenu, <span class="at">test =</span> <span class="st">"Chisq"</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>

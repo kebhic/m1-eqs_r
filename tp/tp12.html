@@ -117,6 +117,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;family=Fira+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Fira+Sans+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -574,6 +603,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Parmi quatre modèles de notation des dossiers, lequel retenir, et que vaut-il ?</li>
 </ol>
 <p>Dans les deux cas, la règle est la même : <strong>on juge sur ce que le modèle n’a pas vu.</strong></p>
+<p><strong>Trois mesures.</strong> Avec <span class="math inline">\(y_t\)</span> la valeur observée, <span class="math inline">\(\hat y_t\)</span> la prévision, et <span class="math inline">\(H\)</span> dates de test :</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{RMSE} &amp;= \sqrt{\frac{1}{H} \sum_t (y_t - \hat y_t)^2}, \qquad \text{MAPE} = \frac{100}{H} \sum_t \frac{|y_t - \hat y_t|}{y_t} \\
+\text{AUC} &amp;= \frac{\sum_{y_i = 1} \text{rang}_i - n_1 (n_1 + 1)/2}{n_1 n_0}
+\end{aligned} \tag{12.1}
+\]</span></p>
+<p><strong>À la main.</strong> On observe 100 et 200, on avait prévu 110 et 190 : <span class="math inline">\(\text{RMSE} = \sqrt{(100 + 100)/2} = 10\)</span> et <span class="math inline">\(\text{MAPE} = (10\,\% + 5\,\%)/2 = 7{,}5\,\%\)</span>. Pour l’AUC, quatre dossiers de scores <span class="math inline">\(0{,}8\)</span> ; <span class="math inline">\(0{,}6\)</span> ; <span class="math inline">\(0{,}4\)</span> ; <span class="math inline">\(0{,}1\)</span>, dont le premier et le troisième ont fait défaut : leurs rangs sont 4 et 2, donc <span class="math inline">\(\text{AUC} = (6 - 3)/(2 \times 2) = 0{,}75\)</span>. Trois paires sur quatre sont bien ordonnées.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rpart)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(randomForest)</span>
@@ -591,6 +628,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="étape-1-regarder" class="level3">
 <h3 class="anchored" data-anchor-id="étape-1-regarder">Étape 1 — Regarder</h3>
 <p>Tracez la série, puis son logarithme. Que voit-on ? Laquelle des deux a une saison d’amplitude à peu près constante ?</p>
+<p><strong>Pourquoi le logarithme ?</strong> Si la série est un <strong>produit</strong>, <span class="math inline">\(Y_t = T_t \times S_t \times \varepsilon_t\)</span> (tendance, saison, hasard), l’amplitude de la saison grandit avec la tendance. Le logarithme en fait une somme : <span class="math inline">\(\ln Y_t = \ln T_t + \ln S_t + \ln \varepsilon_t\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>gaz <span class="ot">&lt;-</span> UKgas</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">1</span>))</span>
@@ -613,6 +651,24 @@ Figure&nbsp;1: Consommation trimestrielle de gaz au Royaume-Uni, 1960-1986. Sour
 <section id="étape-2-décomposer" class="level3">
 <h3 class="anchored" data-anchor-id="étape-2-décomposer">Étape 2 — Décomposer</h3>
 <p>Décomposez le logarithme et donnez les coefficients saisonniers en pourcentage.</p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : décomposer une série trimestrielle
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Tendance : la moyenne mobile centrée sur quatre trimestres, <span class="math inline">\(\hat T_t = \frac{1}{4} \big( \frac{1}{2} x_{t-2} + x_{t-1} + x_t + x_{t+1} + \frac{1}{2} x_{t+2} \big)\)</span>, avec <span class="math inline">\(x_t = \ln Y_t\)</span>.</li>
+<li>Saison : pour chaque trimestre, la moyenne des écarts <span class="math inline">\(x_t - \hat T_t\)</span> ; on retire leur moyenne pour que leur somme soit nulle.</li>
+<li>Lire un coefficient <span class="math inline">\(s\)</span> en pourcentage : <span class="math inline">\(100\,(e^{s} - 1)\)</span>.</li>
+</ol>
+</div>
+</div>
+<p><strong>À la main</strong>, sur l’année 1978, 669,2 ; 421,0 ; 216,1 ; 509,1 : la moyenne est <span class="math inline">\(453{,}9\)</span>. Le premier trimestre est à <span class="math inline">\(669{,}2/453{,}9 - 1 = +47\,\%\)</span>, le troisième à <span class="math inline">\(216{,}1/453{,}9 - 1 = -52\,\%\)</span>. La décomposition fait la moyenne de ces écarts sur toute la période.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">decompose</span>(<span class="fu">log</span>(gaz))</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>((<span class="fu">exp</span>(d<span class="sc">$</span>figure) <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -624,6 +680,7 @@ Figure&nbsp;1: Consommation trimestrielle de gaz au Royaume-Uni, 1960-1986. Sour
 <section id="étape-3-séparer-dans-le-temps" class="level3">
 <h3 class="anchored" data-anchor-id="étape-3-séparer-dans-le-temps">Étape 3 — Séparer dans le temps</h3>
 <p>Apprentissage : de 1960 à 1982. Test : de 1983 à 1986.</p>
+<p><strong>À la main</strong> : de 1960 à 1982, <span class="math inline">\(23 \times 4 = 92\)</span> trimestres d’apprentissage ; de 1983 à 1986, <span class="math inline">\(4 \times 4 = 16\)</span> trimestres de test. Le test est <strong>après</strong> l’apprentissage : on ne tire pas au hasard dans une série.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>app  <span class="ot">&lt;-</span> <span class="fu">window</span>(<span class="fu">log</span>(gaz), <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1982</span>, <span class="dv">4</span>))</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>reel <span class="ot">&lt;-</span> <span class="fu">window</span>(gaz, <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1983</span>, <span class="dv">1</span>))</span>
@@ -640,6 +697,12 @@ Figure&nbsp;1: Consommation trimestrielle de gaz au Royaume-Uni, 1960-1986. Sour
 <li><strong>Naïve saisonnière</strong> : chaque trimestre vaudra ce qu’il valait en 1982.</li>
 <li><strong>Naïve avec tendance</strong> : la même, augmentée chaque année de la croissance annuelle moyenne des cinq dernières années connues.</li>
 </ul>
+<p><strong>Les formules</strong>, pour l’année <span class="math inline">\(1982 + a\)</span> et le trimestre <span class="math inline">\(q\)</span> :</p>
+<p><span class="math display">\[
+\hat Y^{\text{naïve}}_{a, q} = Y_{1982, q}, \qquad
+\hat Y^{\text{tendance}}_{a, q} = Y_{1982, q} \times c^{\,a}, \qquad c = \left( \frac{\text{total de 1982}}{\text{total de 1977}} \right)^{1/5} \tag{12.2}
+\]</span></p>
+<p><strong>À la main</strong> : les totaux annuels sont <span class="math inline">\(1\,652{,}1\)</span> en 1977 et <span class="math inline">\(2\,266{,}8\)</span> en 1982, donc <span class="math inline">\(c = 1{,}3721^{0{,}2} = 1{,}0653\)</span>, soit 6,5 % par an. Pour le premier trimestre de 1983 : la règle naïve prévoit <span class="math inline">\(925{,}3\)</span>, la seconde <span class="math inline">\(925{,}3 \times 1{,}0653 = 985{,}7\)</span> ; on a observé <span class="math inline">\(917{,}3\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>derniere_annee <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">exp</span>(<span class="fu">tail</span>(app, <span class="dv">4</span>)))</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>naive <span class="ot">&lt;-</span> <span class="fu">rep</span>(derniere_annee, h <span class="sc">/</span> <span class="dv">4</span>)</span>
@@ -656,6 +719,11 @@ Figure&nbsp;1: Consommation trimestrielle de gaz au Royaume-Uni, 1960-1986. Sour
 <section id="étape-5-un-modèle" class="level3">
 <h3 class="anchored" data-anchor-id="étape-5-un-modèle">Étape 5 — Un modèle</h3>
 <p>Estimez le modèle saisonnier du chapitre 29, adapté à une série trimestrielle, et prévoyez les seize trimestres.</p>
+<p><strong>Le modèle</strong>, pour <span class="math inline">\(x_t = \ln Y_t\)</span> : on prend la différence d’un trimestre à l’autre, puis d’une année à l’autre, et l’on corrige par les erreurs passées.</p>
+<p><span class="math display">\[
+(x_t - x_{t-1}) - (x_{t-4} - x_{t-5}) = \varepsilon_t + \theta_1 \varepsilon_{t-1} + \Theta_1 \varepsilon_{t-4} + \theta_1 \Theta_1 \varepsilon_{t-5} \tag{12.3}
+\]</span></p>
+<p>Trois paramètres : <span class="math inline">\(\theta_1\)</span>, <span class="math inline">\(\Theta_1\)</span> et la variance de <span class="math inline">\(\varepsilon\)</span>. La prévision de <span class="math inline">\(Y\)</span> est <span class="math inline">\(e^{\hat x_t}\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>modele <span class="ot">&lt;-</span> <span class="fu">arima</span>(app, <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="at">seasonal =</span> <span class="fu">list</span>(<span class="at">order =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="at">period =</span> <span class="dv">4</span>))</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>modele</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -677,6 +745,7 @@ sigma^2 estimated as 0.01191:  log likelihood = 68.05,  aic = -130.11</code></pr
 </section>
 <section id="étape-6-comparer" class="level3">
 <h3 class="anchored" data-anchor-id="étape-6-comparer">Étape 6 — Comparer</h3>
+<p>On calcule (12.1) sur les seize trimestres. L’intervalle à 95 % est <span class="math inline">\(\exp(\hat x_t \pm 1{,}96\, \hat\sigma_t)\)</span> ; la <strong>couverture</strong> est la part des observations qui y tombent. Le test de Ljung et Box porte sur les autocorrélations des résidus : <span class="math inline">\(Q = n(n + 2) \sum_{k=1}^{8} \hat\rho_k^2/(n - k)\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">naive =</span> <span class="fu">c</span>(<span class="at">rmse =</span> <span class="fu">rmse</span>(reel, naive), <span class="at">mape =</span> <span class="fu">mape</span>(reel, naive)),</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>            <span class="at">naive_tendance =</span> <span class="fu">c</span>(<span class="fu">rmse</span>(reel, naive_tendance), <span class="fu">mape</span>(reel, naive_tendance)),</span>
@@ -725,6 +794,7 @@ Figure&nbsp;2: Prévision de 1983 à 1986 et intervalle à 95 %. Source : jeu de
 <h2 class="anchored" data-anchor-id="partie-b-choisir-un-modèle-de-notation-50-min">Partie B — Choisir un modèle de notation (50 min)</h2>
 <section id="étape-7-mettre-le-test-de-côté" class="level3">
 <h3 class="anchored" data-anchor-id="étape-7-mettre-le-test-de-côté">Étape 7 — Mettre le test de côté</h3>
+<p><strong>Le découpage</strong> : 300 dossiers tirés au hasard pour l’apprentissage, 100 pour le test. <strong>À la main</strong> : avec 19 % de défauts, on attend environ 57 défauts dans l’apprentissage et 19 dans le test ; le hasard du tirage peut déplacer ces nombres.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>credits <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/credits.csv"</span>)</span>
 <span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>credits<span class="sc">$</span>effort <span class="ot">&lt;-</span> (credits<span class="sc">$</span>montant <span class="sc">/</span> credits<span class="sc">$</span>duree) <span class="sc">/</span> credits<span class="sc">$</span>revenu</span>
@@ -745,6 +815,32 @@ Figure&nbsp;2: Prévision de 1983 à 1986 et intervalle à 95 %. Source : jeu de
 <section id="étape-8-comparer-quatre-modèles-par-validation-croisée" class="level3">
 <h3 class="anchored" data-anchor-id="étape-8-comparer-quatre-modèles-par-validation-croisée">Étape 8 — Comparer quatre modèles par validation croisée</h3>
 <p>Sur l’apprentissage seul, à 5 plis : un logit à trois variables ; un logit à six variables ; un arbre ; une forêt.</p>
+<p><strong>Les quatre modèles</strong>, avec <span class="math inline">\(x\)</span> les variables du dossier :</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{logits :} \quad &amp; \hat P = \Lambda(\hat\gamma_0 + x^\top \hat\gamma) \quad \text{(3 ou 6 variables)} \\
+\text{arbre :} \quad &amp; \hat P = \text{part des défauts dans la feuille où tombe } x \\
+\text{forêt :} \quad &amp; \hat P = \text{part des 300 arbres qui votent « défaut »}
+\end{aligned} \tag{12.4}
+\]</span></p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : comparer par validation croisée
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Partager les 300 dossiers en cinq plis de 60.</li>
+<li>Pour chaque pli <span class="math inline">\(j\)</span> : estimer les quatre modèles sur les 240 autres dossiers ; prévoir le pli <span class="math inline">\(j\)</span>.</li>
+<li>Chaque dossier a maintenant quatre scores, donnés par des modèles qui ne l’ont pas vu.</li>
+<li>Calculer l’AUC (12.1) de chaque modèle.</li>
+</ol>
+</div>
+</div>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>pli <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">length.out =</span> <span class="dv">300</span>))</span>
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>f3 <span class="ot">&lt;-</span> defaut <span class="sc">~</span> effort <span class="sc">+</span> anciennete <span class="sc">+</span> incident</span>
@@ -770,6 +866,7 @@ Figure&nbsp;2: Prévision de 1983 à 1986 et intervalle à 95 %. Source : jeu de
 </section>
 <section id="étape-9-juger-le-modèle-retenu-une-fois" class="level3">
 <h3 class="anchored" data-anchor-id="étape-9-juger-le-modèle-retenu-une-fois">Étape 9 — Juger le modèle retenu, une fois</h3>
+<p>On estime le modèle retenu sur les 300 dossiers, puis on calcule l’AUC sur les 100 dossiers du test. L’intervalle vient du bootstrap : on tire 100 dossiers avec remise, on recalcule l’AUC, mille fois.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>retenu <span class="ot">&lt;-</span> <span class="fu">glm</span>(f3, <span class="at">data =</span> apprentissage, <span class="at">family =</span> binomial)</span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(retenu)<span class="sc">$</span>coefficients, <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -797,6 +894,10 @@ incident       1.219      0.428   2.847    0.004</code></pre>
 <section id="étape-10-choisir-un-seuil" class="level3">
 <h3 class="anchored" data-anchor-id="étape-10-choisir-un-seuil">Étape 10 — Choisir un seuil</h3>
 <p>Un défaut non détecté coûte dix fois plus qu’un bon dossier refusé. Calculez, pour plusieurs seuils, la sensibilité, la spécificité et le coût total.</p>
+<p><span class="math display">\[
+\text{coût}(s) = 10 \times \#\{\text{défauts non détectés}\} + 1 \times \#\{\text{bons dossiers refusés}\} \tag{12.5}
+\]</span></p>
+<p><strong>À la main.</strong> Le test contient 24 défauts et 76 bons dossiers. Au seuil de 0,10, la sensibilité est <span class="math inline">\(0{,}96\)</span> : un défaut est manqué ; la spécificité est <span class="math inline">\(0{,}42\)</span> : 44 bons dossiers sont refusés. Le coût est <span class="math inline">\(10 \times 1 + 44 = 54\)</span>. En théorie, si les probabilités sont justes, on refuse quand <span class="math inline">\(10\, P &gt; 1 - P\)</span>, donc au-dessus de <span class="math inline">\(1/11 = 0{,}09\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>bilan <span class="ot">&lt;-</span> <span class="cf">function</span>(seuil) {</span>
 <span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  alerte <span class="ot">&lt;-</span> p_test <span class="sc">&gt;=</span> seuil</span>
@@ -847,6 +948,7 @@ incident       1.219      0.428   2.847    0.004</code></pre>
 <summary>
 Éléments de réponse
 </summary>
+<p><strong>À la main</strong>, pour la question 1 : les totaux annuels sont <span class="math inline">\(1\,125{,}4\)</span> en 1973 et <span class="math inline">\(1\,815{,}4\)</span> en 1978, donc <span class="math inline">\(c = 1{,}6131^{0{,}2} = 1{,}100\)</span>, soit 10 % par an. De 1978 à 1982, la croissance réelle n’a été que de <span class="math inline">\((2\,266{,}8/1\,815{,}4)^{1/4} - 1 = 5{,}7\,\%\)</span> par an : la règle avec tendance doit surestimer.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>app2  <span class="ot">&lt;-</span> <span class="fu">window</span>(<span class="fu">log</span>(gaz), <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1978</span>, <span class="dv">4</span>))</span>
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>reel2 <span class="ot">&lt;-</span> <span class="fu">window</span>(gaz, <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1979</span>, <span class="dv">1</span>), <span class="at">end =</span> <span class="fu">c</span>(<span class="dv">1982</span>, <span class="dv">4</span>))</span>
