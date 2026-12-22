@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T2 · Du tableau des ressources et des emplois au tableau carré — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>T2 · Du tableau des ressources et des emplois au tableau carré</h1><div class="sous">Chapitre 2 · Le tableau</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Le problème</li>
+<li>La théorie</li>
+<li>Le calcul à la main</li>
+<li>Le programme</li>
+<li>Et les tableaux de l’Algérie ?</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le problème">
+<h2>Le problème</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une usine d’acier vend de l’acier. Elle vend aussi l’électricité
+qu’elle produit en trop. <strong>Une branche peut fabriquer plusieurs
+produits.</strong> Et l’électricité vient de plusieurs branches. Alors,
+que veut dire « la ligne électricité » d’un tableau ?</p>
+</div>
+<div class="etape">
+<p>Le statisticien construit d’abord deux tableaux
+<strong>rectangulaires</strong> : qui fabrique quoi, et qui utilise
+quoi. L’économiste a besoin d’un tableau <strong>carré</strong>. Le
+passage de l’un à l’autre demande une hypothèse. Cette fiche montre
+laquelle, et combien elle change le résultat.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>La théorie (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition (tableau des ressources et des emplois, TRE)">
+<ul>
+<li>Le tableau des <strong>ressources</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+a une ligne par branche et une colonne par produit.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">v_{ij}</annotation></semantics></math>
+est la valeur du produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+fabriqué par la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.</li>
+<li>Le tableau des <strong>emplois</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+a une ligne par produit et une colonne par branche.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">u_{ij}</annotation></semantics></math>
+est la valeur du produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+utilisé par la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.</li>
+</ul>
+</div>
+</div>
+<div class="etape">
+<p>Il y a donc <strong>deux</strong> vecteurs de production :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>V</mi><mn mathvariant="bold">𝟏</mn><mspace width="0.278em"></mspace><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (par branche)</mtext></mrow><mo>,</mo><mspace width="2.0em"></mspace><mi>q</mi><mo>=</mo><msup><mi>V</mi><mi>⊤</mi></msup><mn mathvariant="bold">𝟏</mn><mspace width="0.278em"></mspace><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (par produit)</mtext></mrow><mo>,</mo><mspace width="2.0em"></mspace><msup><mn mathvariant="bold">𝟏</mn><mi>⊤</mi></msup><mi>x</mi><mo>=</mo><msup><mn mathvariant="bold">𝟏</mn><mi>⊤</mi></msup><mi>q</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T2.1)</mtext></mrow><annotation encoding="application/x-tex">
+x = V \mathbf 1 \;\text{ (par branche)}, \qquad q = V^\top \mathbf 1 \;\text{ (par produit)}, \qquad \mathbf 1^\top x = \mathbf 1^\top q \qquad \text{(T2.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Les totaux sont égaux, car les deux additionnent toutes les cases de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>.
+Mais les composantes sont différentes.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>La théorie (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La <strong>production secondaire</strong> est ce qui se trouve hors
+de la diagonale de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>.
+Sa part est :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></munder><msub><mi>v</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></munder><msub><mi>v</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T2.2)</mtext></mrow><annotation encoding="application/x-tex">
+s = \frac{\sum_{i \neq j} v_{ij}}{\sum_{i,j} v_{ij}} \qquad \text{(T2.2)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Trois matrices de parts</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On note
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>x</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat x</annotation></semantics></math>
+la matrice diagonale qui porte
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+sur sa diagonale.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mi>U</mi><msup><mover><mi>x</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>C</mi><mo>=</mo><msup><mi>V</mi><mi>⊤</mi></msup><msup><mover><mi>x</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>D</mi><mo>=</mo><mi>V</mi><msup><mover><mi>q</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T2.3)</mtext></mrow><annotation encoding="application/x-tex">
+B = U \hat x^{-1}, \qquad C = V^\top \hat x^{-1}, \qquad D = V \hat q^{-1} \qquad \text{(T2.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">b_{ij}</annotation></semantics></math>
+: le produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+utilisé pour une unité de production de la <strong>branche</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+;</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">c_{ij}</annotation></semantics></math>
+: la part du produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+dans la production de la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+;</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">d_{ij}</annotation></semantics></math>
+: la part de la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+dans le marché du produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.</li>
+</ul>
+</div>
+<div class="etape">
+<p>Les colonnes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+et de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+font 1 : ce sont des répartitions.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Les modèles de conversion (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Modèle</th>
+<th>Hypothèse</th>
+<th>Tableau obtenu</th>
+<th>Formule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Un produit est fabriqué de la même façon partout</td>
+<td>produit × produit</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mi>B</mi><msup><mi>C</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">A = B C^{-1}</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>B</td>
+<td>Une branche utilise la même technique pour tous ses produits</td>
+<td>produit × produit</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mi>B</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">A = B D</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>C</td>
+<td>Une branche vend tous ses produits aux mêmes clients</td>
+<td>branche × branche</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mi>D</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">A = D B</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>A</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>A</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>=</mo><mi>B</mi><msup><mi>C</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>A</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>B</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>=</mo><mi>B</mi><mi>D</mi><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>A</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>=</mo><mi>D</mi><mi>B</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T2.4)</mtext></mrow><annotation encoding="application/x-tex">
+A^{(A)} = B C^{-1}, \qquad A^{(B)} = B D, \qquad A^{(C)} = D B \qquad \text{(T2.4)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Les modèles de conversion (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>D’où vient le modèle A ?</strong> Chaque produit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+a une recette unique, la colonne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mrow><mi>⋅</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">a_{\cdot k}</annotation></semantics></math>.
+La branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+fabrique les produits dans les proportions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>k</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">c_{kj}</annotation></semantics></math>.
+Ses achats par unité sont donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mo>∑</mo><mi>k</mi></msub><msub><mi>a</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><msub><mi>c</mi><mrow><mi>k</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">b_{ij} = \sum_k a_{ik} c_{kj}</annotation></semantics></math>,
+c’est-à-dire
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mi>A</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">B = A C</annotation></semantics></math>.
+On multiplie à droite par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>C</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><annotation encoding="application/x-tex">C^{-1}</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>Le manuel des Nations unies décrit aussi un quatrième modèle, «
+ventes fixes par produit », très utilisé (United Nations, 2018).</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une économie <strong>fictive</strong> a trois branches et trois
+produits.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+: la branche fabrique</th>
+<th style="text-align: right;">Acier</th>
+<th style="text-align: right;">Électricité</th>
+<th style="text-align: right;">Services</th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sidérurgie</td>
+<td style="text-align: right;">120</td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;"><strong>200</strong></td>
+</tr>
+<tr>
+<td>Énergie</td>
+<td style="text-align: right;">70</td>
+<td style="text-align: right;">170</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;"><strong>300</strong></td>
+</tr>
+<tr>
+<td>Services</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">70</td>
+<td style="text-align: right;">250</td>
+<td style="text-align: right;"><strong>320</strong></td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math></td>
+<td style="text-align: right;"><strong>190</strong></td>
+<td style="text-align: right;"><strong>320</strong></td>
+<td style="text-align: right;"><strong>310</strong></td>
+<td style="text-align: right;"><strong>820</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+: la branche utilise</th>
+<th style="text-align: right;">Sidérurgie</th>
+<th style="text-align: right;">Énergie</th>
+<th style="text-align: right;">Services</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acier</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr>
+<td>Électricité</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">40</td>
+</tr>
+<tr>
+<td>Services</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">70</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><strong>Étape 1. La production secondaire</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>80</mn><mo>+</mo><mn>70</mn><mo>+</mo><mn>60</mn><mo>+</mo><mn>70</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>820</mn><mo>=</mo><mn>280</mn><mi>/</mi><mn>820</mn><mo>=</mo><mn>34</mn><mo>,</mo><mn>1</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">(80 + 70 + 60 + 70)/820 = 280/820 = 34{,}1\,\%</annotation></semantics></math>.
+Plus du tiers.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Étape 2. La matrice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>.</strong>
+On divise chaque colonne de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+par la production de la branche :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>40</mn><mi>/</mi><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>30</mn><mi>/</mi><mn>300</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>20</mn><mi>/</mi><mn>320</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>50</mn><mi>/</mi><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>60</mn><mi>/</mi><mn>300</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>40</mn><mi>/</mi><mn>320</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>20</mn><mi>/</mi><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>50</mn><mi>/</mi><mn>300</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>70</mn><mi>/</mi><mn>320</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>100</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>0625</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>250</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>125</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>100</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>167</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>219</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+B = \begin{pmatrix} 40/200 &amp; 30/300 &amp; 20/320 \\ 50/200 &amp; 60/300 &amp; 40/320 \\ 20/200 &amp; 50/300 &amp; 70/320 \end{pmatrix}
+= \begin{pmatrix} 0{,}200 &amp; 0{,}100 &amp; 0{,}0625 \\ 0{,}250 &amp; 0{,}200 &amp; 0{,}125 \\ 0{,}100 &amp; 0{,}167 &amp; 0{,}219 \end{pmatrix}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>Étape 3. La matrice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>.</strong>
+On transpose
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>,
+puis on divise chaque colonne par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>120</mn><mi>/</mi><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>70</mn><mi>/</mi><mn>300</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>80</mn><mi>/</mi><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>170</mn><mi>/</mi><mn>300</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>70</mn><mi>/</mi><mn>320</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>60</mn><mi>/</mi><mn>300</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>250</mn><mi>/</mi><mn>320</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>600</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>233</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>400</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>567</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>219</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>200</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>781</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+C = \begin{pmatrix} 120/200 &amp; 70/300 &amp; 0 \\ 80/200 &amp; 170/300 &amp; 70/320 \\ 0 &amp; 60/300 &amp; 250/320 \end{pmatrix}
+= \begin{pmatrix} 0{,}600 &amp; 0{,}233 &amp; 0 \\ 0{,}400 &amp; 0{,}567 &amp; 0{,}219 \\ 0 &amp; 0{,}200 &amp; 0{,}781 \end{pmatrix}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Étape 4. La matrice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>.</strong>
+On divise chaque colonne de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>j</mi></msub><annotation encoding="application/x-tex">q_j</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>120</mn><mi>/</mi><mn>190</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>80</mn><mi>/</mi><mn>320</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>70</mn><mi>/</mi><mn>190</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>170</mn><mi>/</mi><mn>320</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>60</mn><mi>/</mi><mn>310</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>70</mn><mi>/</mi><mn>320</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>250</mn><mi>/</mi><mn>310</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>632</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>250</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>368</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>531</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>194</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>219</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>806</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+D = \begin{pmatrix} 120/190 &amp; 80/320 &amp; 0 \\ 70/190 &amp; 170/320 &amp; 60/310 \\ 0 &amp; 70/320 &amp; 250/310 \end{pmatrix}
+= \begin{pmatrix} 0{,}632 &amp; 0{,}250 &amp; 0 \\ 0{,}368 &amp; 0{,}531 &amp; 0{,}194 \\ 0 &amp; 0{,}219 &amp; 0{,}806 \end{pmatrix}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>Étape 5. Peut-on inverser
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+?</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mi mathvariant="normal">det</mi><mo>&#8289;</mo></mrow><mi>C</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>0</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>5667</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>7812</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>2188</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mn>0</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2333</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>7812</mn><mo>−</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>0</mn><mo>,</mo><mn>6</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>3990</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>4</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>1823</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>2394</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>0729</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>1665</mn><mo>≠</mo><mn>0</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\det C &amp;= 0{,}6\,(0{,}5667 \times 0{,}7812 - 0{,}2188 \times 0{,}2) - 0{,}4\,(0{,}2333 \times 0{,}7812 - 0) \\
+&amp;= 0{,}6 \times 0{,}3990 - 0{,}4 \times 0{,}1823 = 0{,}2394 - 0{,}0729 = 0{,}1665 \neq 0
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Oui : le modèle A est applicable.</p>
+</div>
+<div class="etape">
+<p><strong>Étape 6. Un coefficient du modèle B</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>11</mn></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>632</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>368</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>0625</mn><mo>×</mo><mn>0</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>163</mn></mrow><annotation encoding="application/x-tex">a_{11} = 0{,}2 \times 0{,}632 + 0{,}1 \times 0{,}368 + 0{,}0625 \times 0 = 0{,}163</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning"
+data-title="Un calcul fait à la main se vérifie">
+<p>Le coefficient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mn>11</mn></msub><annotation encoding="application/x-tex">a_{11}</annotation></semantics></math>
+du modèle B vaut 0,163. R le confirmera à l’étape suivante. Gardez ce
+réflexe : un seul coefficient calculé à la main suffit souvent à
+découvrir une matrice transposée par erreur.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>sweep(M, 2, x, "/")</code> divise la colonne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+de <code>M</code> par <code>x[j]</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>prod <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Acier&quot;</span>, <span class="st">&quot;Elec&quot;</span>, <span class="st">&quot;Serv&quot;</span>); bran <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Siderurgie&quot;</span>, <span class="st">&quot;Energie&quot;</span>, <span class="st">&quot;Services&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>V <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">120</span>, <span class="dv">80</span>, <span class="dv">0</span>,  <span class="dv">70</span>, <span class="dv">170</span>, <span class="dv">60</span>,  <span class="dv">0</span>, <span class="dv">70</span>, <span class="dv">250</span>), <span class="dv">3</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>, <span class="at">dimnames =</span> <span class="fu">list</span>(bran, prod))</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>U <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">40</span>, <span class="dv">30</span>, <span class="dv">20</span>,  <span class="dv">50</span>, <span class="dv">60</span>, <span class="dv">40</span>,  <span class="dv">20</span>, <span class="dv">50</span>, <span class="dv">70</span>), <span class="dv">3</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>, <span class="at">dimnames =</span> <span class="fu">list</span>(prod, bran))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(V); q <span class="ot">&lt;-</span> <span class="fu">colSums</span>(V)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">x =</span> x, <span class="at">q =</span> q)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.1">
+<pre><code>  Siderurgie Energie Services
+x        200     300      320
+q        190     320      310</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">total_x =</span> <span class="fu">sum</span>(x), <span class="at">total_q =</span> <span class="fu">sum</span>(q), <span class="at">secondaire =</span> (<span class="fu">sum</span>(V) <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">diag</span>(V))) <span class="sc">/</span> <span class="fu">sum</span>(V))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.2">
+<pre><code>   total_x    total_q secondaire 
+820.000000 820.000000   0.341463 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>B <span class="ot">&lt;-</span> <span class="fu">sweep</span>(U, <span class="dv">2</span>, x, <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>C <span class="ot">&lt;-</span> <span class="fu">sweep</span>(<span class="fu">t</span>(V), <span class="dv">2</span>, x, <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">sweep</span>(V, <span class="dv">2</span>, q, <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(C); <span class="fu">colSums</span>(D)                 <span class="co"># des répartitions : tout vaut 1</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.3">
+<pre><code>Siderurgie    Energie   Services 
+         1          1          1 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.3">
+<pre><code>Acier  Elec  Serv 
+    1     1     1 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.4" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">det</span>(C)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.4">
+<pre><code>[1] 0.166458</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.5" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>modeles <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">A =</span> B <span class="sc">%*%</span> <span class="fu">solve</span>(C), <span class="at">B =</span> B <span class="sc">%*%</span> D, <span class="at">C =</span> D <span class="sc">%*%</span> B, <span class="at">naif =</span> B)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(modeles<span class="sc">$</span>A, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.5">
+<pre><code>       Acier   Elec   Serv
+Acier 0.3217 0.0175 0.0751
+Elec  0.2838 0.1993 0.1042
+Serv  0.0319 0.2021 0.2234</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.6" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(modeles<span class="sc">$</span>B, <span class="dv">4</span>)                    <span class="co"># a_11 = 0,163 : le calcul à la main</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.6">
+<pre><code>       Acier   Elec   Serv
+Acier 0.1632 0.1168 0.0698
+Elec  0.2316 0.1961 0.1395
+Serv  0.1246 0.1614 0.2087</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le dernier modèle, « naïf », traite
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+comme un tableau carré. C’est l’erreur du débutant : il divise du
+<strong>produit</strong> par de la <strong>branche</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Comparer les modèles (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pour chaque matrice, on calcule les multiplicateurs, c’est-à-dire les
+sommes de colonnes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>A</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">(I - A)^{-1}</annotation></semantics></math>
+(fiche T5).</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.7" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>multiplicateurs <span class="ot">&lt;-</span> <span class="cf">function</span>(A) <span class="fu">colSums</span>(<span class="fu">solve</span>(<span class="fu">diag</span>(<span class="dv">3</span>) <span class="sc">-</span> A))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>M <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(modeles, multiplicateurs)); <span class="fu">colnames</span>(M) <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(M, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.7">
+<pre><code>          1      2      3
+A    2.2835 1.7386 1.7417
+B    1.9808 1.8873 1.7710
+C    2.0451 1.8707 1.7471
+naif 2.0522 1.8697 1.7433</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Comparer les modèles (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.8" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> (M[<span class="st">&quot;naif&quot;</span>, ] <span class="sc">/</span> M[<span class="st">&quot;A&quot;</span>, ] <span class="sc">-</span> <span class="dv">1</span>), <span class="dv">1</span>)       <span class="co"># erreur du calcul naïf, en %</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.8">
+<pre><code>    1     2     3 
+-10.1   7.5   0.1 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.9" lang="R">
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(modeles, <span class="cf">function</span>(A) <span class="fu">max</span>(<span class="fu">Mod</span>(<span class="fu">eigen</span>(A)<span class="sc">$</span>values)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.9">
+<pre><code>       A        B        C     naif 
+0.465198 0.464393 0.464393 0.464288 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Lecture.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Comparer les modèles (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Le calcul naïf se trompe de 10 % sur la première branche.
+<strong>Rien ne le signale</strong> : la matrice a l’air normale.</li>
+<li>Il échange aussi le rang des branches 2 et 3.</li>
+<li>Les modèles B et C ont la même plus grande valeur propre. C’est une
+propriété :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mi>D</mi></mrow><annotation encoding="application/x-tex">BD</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">DB</annotation></semantics></math>
+ont toujours les mêmes valeurs propres non nulles.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Et les tableaux de l’Algérie ?">
+<h2>Et les tableaux de l’Algérie ?</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les fichiers de l’ONS que nous utilisons sont <strong>déjà
+carrés</strong> : 19 branches en lignes, les mêmes en colonnes.
+Quelqu’un a donc déjà choisi une hypothèse de conversion. Les fichiers
+ne disent pas laquelle. On l’écrit dans les limites de l’étude.</p>
+</div>
+<div class="etape">
+<div class="encadre important" data-title="Un coefficient négatif">
+<p>Le modèle A peut donner des coefficients <strong>négatifs</strong>,
+quand la production secondaire est forte et que les techniques sont très
+différentes. Un tel coefficient n’a pas de sens : produire plus ne peut
+pas libérer un intrant. Les instituts corrigent alors le tableau.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (à la main). Deux branches, deux produits
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>90</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>10</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>100</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V = \begin{pmatrix} 90 &amp; 10 \\ 0 &amp; 100 \end{pmatrix}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>20</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>30</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>10</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>20</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U = \begin{pmatrix} 20 &amp; 30 \\ 10 &amp; 20 \end{pmatrix}</annotation></semantics></math>.
+Calculez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>,
+la part secondaire,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>.
+Puis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mi>B</mi><msup><mi>C</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">A = BC^{-1}</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>100</mn><mo>,</mo><mn>100</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x = (100, 100)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>90</mn><mo>,</mo><mn>110</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">q = (90, 110)</annotation></semantics></math>,
+part secondaire
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mi>/</mi><mn>200</mn><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">10/200 = 5\,\%</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>3</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mi>C</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>9</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>C</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>=</mo><mfrac><mn>1</mn><mrow><mn>0</mn><mo>,</mo><mn>9</mn></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>0</mn><mo>,</mo><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>9</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+B = \begin{pmatrix} 0{,}2 &amp; 0{,}3 \\ 0{,}1 &amp; 0{,}2 \end{pmatrix}, \qquad
+C = \begin{pmatrix} 0{,}9 &amp; 0 \\ 0{,}1 &amp; 1 \end{pmatrix}, \qquad
+C^{-1} = \frac{1}{0{,}9} \begin{pmatrix} 1 &amp; 0 \\ -0{,}1 &amp; 0{,}9 \end{pmatrix}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>0</mn><mo>,</mo><mn>9</mn></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>03</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>27</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>02</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>18</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>189</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>300</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>089</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>200</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+A = \frac{1}{0{,}9} \begin{pmatrix} 0{,}2 - 0{,}03 &amp; 0{,}27 \\ 0{,}1 - 0{,}02 &amp; 0{,}18 \end{pmatrix} = \begin{pmatrix} 0{,}189 &amp; 0{,}300 \\ 0{,}089 &amp; 0{,}200 \end{pmatrix}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.10" lang="R">
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>V2 <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">90</span>, <span class="dv">10</span>), <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">100</span>)); U2 <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">30</span>), <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>))</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>x2 <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(V2)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sweep</span>(U2, <span class="dv">2</span>, x2, <span class="st">&quot;/&quot;</span>) <span class="sc">%*%</span> <span class="fu">solve</span>(<span class="fu">sweep</span>(<span class="fu">t</span>(V2), <span class="dv">2</span>, x2, <span class="st">&quot;/&quot;</span>)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.10">
+<pre><code>      [,1] [,2]
+[1,] 0.189  0.3
+[2,] 0.089  0.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (programmer). Fabriquez un coefficient
+négatif. Gardez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+de l’exercice 1 avec 40 à la place de 10 et 60 à la place de 90. Prenez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>50</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>10</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>20</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U = \begin{pmatrix} 2 &amp; 50 \\ 10 &amp; 20 \end{pmatrix}</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À la main.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>6</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>4</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C = \begin{pmatrix} 0{,}6 &amp; 0 \\ 0{,}4 &amp; 1 \end{pmatrix}</annotation></semantics></math>.
+La recette de l’acier vérifie
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><msub><mi>a</mi><mn>11</mn></msub><mo>+</mo><mn>0</mn><mo>,</mo><mn>4</mn><mspace width="0.167em"></mspace><msub><mi>a</mi><mn>12</mn></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>02</mn></mrow><annotation encoding="application/x-tex">0{,}6\, a_{11} + 0{,}4\, a_{12} = 0{,}02</annotation></semantics></math>,
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>12</mn></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">a_{12} = 0{,}5</annotation></semantics></math>.
+Donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>11</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>02</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>20</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>0</mn><mo>,</mo><mn>6</mn><mo>=</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">a_{11} = (0{,}02 - 0{,}20)/0{,}6 = -0{,}30</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.11" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>V3 <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">60</span>, <span class="dv">40</span>), <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">100</span>)); U3 <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">50</span>), <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>)); x3 <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(V3)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sweep</span>(U3, <span class="dv">2</span>, x3, <span class="st">&quot;/&quot;</span>) <span class="sc">%*%</span> <span class="fu">solve</span>(<span class="fu">sweep</span>(<span class="fu">t</span>(V3), <span class="dv">2</span>, x3, <span class="st">&quot;/&quot;</span>)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.11">
+<pre><code>       [,1] [,2]
+[1,] -0.300  0.5
+[2,]  0.033  0.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’hypothèse « même technique partout » est refusée par les données :
+la branche 1 utilise trop peu de produit 1 pour fabriquer 40 de produit
+2 avec la recette de la branche 2.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Analyse input-output · fiche T2</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

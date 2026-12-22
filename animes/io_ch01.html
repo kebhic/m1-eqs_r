@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T1 · Lire un tableau entrées-sorties — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>T1 · Lire un tableau entrées-sorties</h1><div class="sous">Chapitre 1 · Le tableau</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Le problème</li>
+<li>La théorie</li>
+<li>Le calcul à la main</li>
+<li>Le programme</li>
+<li>Les données réelles : l’Algérie en 2023</li>
+<li>Contrôler 35 tableaux avec une boucle</li>
+<li>Ce qu’il faut retenir</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le problème">
+<h2>Le problème</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une usine de sacs achète du papier. La papeterie achète de
+l’électricité. La centrale achète du gaz. L’installation de gaz achète
+des machines, et l’usine de machines achète de l’électricité.</p>
+</div>
+<div class="etape">
+<p>Ce tableau s’appelle le <strong>tableau entrées-sorties</strong>
+(TES). Wassily Leontief l’a utilisé le premier comme un outil de calcul
+(Leontief, 1936). Avant de calculer, on apprend à le lire et à le
+contrôler.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>La théorie (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition (tableau entrées-sorties)">
+<p>C’est un tableau en valeur, sur une période donnée. La case de la
+ligne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+et de la colonne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+contient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">z_{ij}</annotation></semantics></math>
+: ce que la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+a vendu à la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>,
+pour ses consommations intermédiaires.</p>
+</div>
+</div>
+<div class="etape">
+<p>Chaque case se lit de deux façons.</p>
+</div>
+<div class="etape">
+<ul>
+<li><strong>En ligne</strong> : à qui la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+vend-elle ? Ce sont ses débouchés.</li>
+<li><strong>En colonne</strong> : à qui la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+achète-t-elle ? C’est sa structure de coûts.</li>
+</ul>
+</div>
+<div class="etape">
+<p>Le tableau complet a quatre blocs, appelés quadrants.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>La théorie (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Branches utilisatrices</th>
+<th>Emplois finals</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Branches</strong></td>
+<td>I :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>,
+taille
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>×</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">n \times n</annotation></semantics></math>.
+Échanges entre branches</td>
+<td>II :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>,
+taille
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>×</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">n \times m</annotation></semantics></math>.
+Consommation, investissement, stocks, exportations</td>
+</tr>
+<tr>
+<td><strong>Entrées primaires</strong></td>
+<td>III :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>,
+taille
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>×</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">k \times n</annotation></semantics></math>.
+Salaires, impôts, excédent brut</td>
+<td>IV : presque toujours vide</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Seul le quadrant I est carré. C’est lui qui servira au calcul
+matriciel.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Les trois identités (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On note
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+la production de la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>i</mi></msub><annotation encoding="application/x-tex">f_i</annotation></semantics></math>
+la somme de ses emplois finals et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>j</mi></msub><annotation encoding="application/x-tex">v_j</annotation></semantics></math>
+la valeur ajoutée de la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">en ligne :</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>x</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>f</mi><mi>i</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">en colonne :</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>x</mi><mi>j</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>v</mi><mi>j</mi></msub></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T1.1)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{en ligne :} \quad &amp; x_i = \sum_{j=1}^{n} z_{ij} + f_i \\
+\text{en colonne :} \quad &amp; x_j = \sum_{i=1}^{n} z_{ij} + v_j
+\end{aligned} \qquad \text{(T1.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="encadre note theoreme"
+data-title="Proposition (identité macroéconomique)">
+<p>La somme des emplois finals est égale à la somme des valeurs ajoutées
+:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>f</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>v</mi><mi>j</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T1.2)</mtext></mrow><annotation encoding="application/x-tex">
+\sum_{i=1}^{n} f_i = \sum_{j=1}^{n} v_j \qquad \text{(T1.2)}
+</annotation></semantics></math></p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Les trois identités (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><em>Démonstration.</em> On additionne la première ligne de (T1.1) sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+et la seconde sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
+Les membres de gauche sont égaux : c’est la production totale. Les
+doubles sommes sont égales aussi : c’est la somme de toutes les cases de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>.
+Il reste
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><msub><mi>f</mi><mi>i</mi></msub><mo>=</mo><mo>∑</mo><msub><mi>v</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\sum f_i = \sum v_j</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>▫</mi><annotation encoding="application/x-tex">\square</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>Le sens économique.</strong> Ce qui est produit et n’est pas
+consommé par la production est disponible pour un usage final. Ce
+disponible paie exactement les revenus.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Avec des matrices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn mathvariant="bold">𝟏</mn><annotation encoding="application/x-tex">\mathbf 1</annotation></semantics></math>
+le vecteur dont toutes les composantes valent 1. Alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mn mathvariant="bold">𝟏</mn></mrow><annotation encoding="application/x-tex">Z \mathbf 1</annotation></semantics></math>
+donne les sommes de lignes, et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Z</mi><mi>⊤</mi></msup><mn mathvariant="bold">𝟏</mn></mrow><annotation encoding="application/x-tex">Z^\top \mathbf 1</annotation></semantics></math>
+les sommes de colonnes :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>Z</mi><mn mathvariant="bold">𝟏</mn><mo>+</mo><mi>f</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>x</mi><mo>=</mo><msup><mi>Z</mi><mi>⊤</mi></msup><mn mathvariant="bold">𝟏</mn><mo>+</mo><mi>v</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T1.3)</mtext></mrow><annotation encoding="application/x-tex">
+x = Z \mathbf 1 + f, \qquad x = Z^\top \mathbf 1 + v \qquad \text{(T1.3)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Voici une économie <strong>fictive</strong> à trois branches, en
+unités monétaires.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Agr.</th>
+<th style="text-align: right;">Ind.</th>
+<th style="text-align: right;">Ser.</th>
+<th style="text-align: right;">CF m.</th>
+<th style="text-align: right;">CF a.</th>
+<th style="text-align: right;">FBCF</th>
+<th style="text-align: right;">Sto.</th>
+<th style="text-align: right;">Exp.</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agriculture</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;"><strong>200</strong></td>
+</tr>
+<tr>
+<td>Industrie</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">70</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">−5</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;"><strong>300</strong></td>
+</tr>
+<tr>
+<td>Services</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;"><strong>250</strong></td>
+</tr>
+<tr>
+<td>Salaires</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">70</td>
+<td style="text-align: right;">80</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">195</td>
+</tr>
+<tr>
+<td>Excédent brut</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">105</td>
+</tr>
+<tr>
+<td>Impôts nets</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr>
+<td><strong>Production</strong></td>
+<td style="text-align: right;"><strong>200</strong></td>
+<td style="text-align: right;"><strong>300</strong></td>
+<td style="text-align: right;"><strong>250</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>CF m. et CF a. sont la consommation finale des ménages et des
+administrations. Sto. désigne les stocks, Exp. les exportations. FBCF
+est la formation brute de capital fixe, c’est-à-dire
+l’investissement.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Étape 1. L’identité de ligne.</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">Agriculture</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">(</mo><mn>40</mn><mo>+</mo><mn>30</mn><mo>+</mo><mn>50</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>60</mn><mo>+</mo><mn>0</mn><mo>+</mo><mn>5</mn><mo>+</mo><mn>5</mn><mo>+</mo><mn>10</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>120</mn><mo>+</mo><mn>80</mn><mo>=</mo><mn>200</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">Industrie</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">(</mo><mn>60</mn><mo>+</mo><mn>60</mn><mo>+</mo><mn>25</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>70</mn><mo>+</mo><mn>10</mn><mo>+</mo><mn>45</mn><mo>−</mo><mn>5</mn><mo>+</mo><mn>35</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>145</mn><mo>+</mo><mn>155</mn><mo>=</mo><mn>300</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">Services</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">(</mo><mn>20</mn><mo>+</mo><mn>90</mn><mo>+</mo><mn>50</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>50</mn><mo>+</mo><mn>30</mn><mo>+</mo><mn>5</mn><mo>+</mo><mn>0</mn><mo>+</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>160</mn><mo>+</mo><mn>90</mn><mo>=</mo><mn>250</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{Agriculture} : \quad &amp; (40 + 30 + 50) + (60 + 0 + 5 + 5 + 10) = 120 + 80 = 200 \\
+\text{Industrie} : \quad &amp; (60 + 60 + 25) + (70 + 10 + 45 - 5 + 35) = 145 + 155 = 300 \\
+\text{Services} : \quad &amp; (20 + 90 + 50) + (50 + 30 + 5 + 0 + 5) = 160 + 90 = 250
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>Étape 2. L’identité de colonne.</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">Agriculture</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">(</mo><mn>40</mn><mo>+</mo><mn>60</mn><mo>+</mo><mn>20</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>45</mn><mo>+</mo><mn>30</mn><mo>+</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>120</mn><mo>+</mo><mn>80</mn><mo>=</mo><mn>200</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">Industrie</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">(</mo><mn>30</mn><mo>+</mo><mn>60</mn><mo>+</mo><mn>90</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>70</mn><mo>+</mo><mn>40</mn><mo>+</mo><mn>10</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>180</mn><mo>+</mo><mn>120</mn><mo>=</mo><mn>300</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">Services</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">(</mo><mn>50</mn><mo>+</mo><mn>25</mn><mo>+</mo><mn>50</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>80</mn><mo>+</mo><mn>35</mn><mo>+</mo><mn>10</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>125</mn><mo>+</mo><mn>125</mn><mo>=</mo><mn>250</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{Agriculture} : \quad &amp; (40 + 60 + 20) + (45 + 30 + 5) = 120 + 80 = 200 \\
+\text{Industrie} : \quad &amp; (30 + 60 + 90) + (70 + 40 + 10) = 180 + 120 = 300 \\
+\text{Services} : \quad &amp; (50 + 25 + 50) + (80 + 35 + 10) = 125 + 125 = 250
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>Étape 3. L’identité macroéconomique.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>80</mn><mo>+</mo><mn>155</mn><mo>+</mo><mn>90</mn><mo>=</mo><mn>325</mn></mrow><annotation encoding="application/x-tex">80 + 155 + 90 = 325</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>80</mn><mo>+</mo><mn>120</mn><mo>+</mo><mn>125</mn><mo>=</mo><mn>325</mn></mrow><annotation encoding="application/x-tex">80 + 120 + 125 = 325</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Étape 4. Le PIB par trois approches.</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">production</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mn>80</mn><mo>+</mo><mn>120</mn><mo>+</mo><mn>125</mn><mo>=</mo><mn>325</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">dépense</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><munder><munder><mn>180</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">ménages</mtext></munder><mo>+</mo><munder><munder><mn>40</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">adm.</mtext></munder><mo>+</mo><munder><munder><mn>55</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">FBCF</mtext></munder><mo>+</mo><munder><munder><mn>0</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">stocks</mtext></munder><mo>+</mo><munder><munder><mn>50</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">export.</mtext></munder><mo>=</mo><mn>325</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">revenu</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><munder><munder><mn>195</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">salaires</mtext></munder><mo>+</mo><munder><munder><mn>105</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">excédent</mtext></munder><mo>+</mo><munder><munder><mn>25</mn><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">impôts</mtext></munder><mo>=</mo><mn>325</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{production} : \quad &amp; 80 + 120 + 125 = 325 \\
+\text{dépense} : \quad &amp; \underbrace{180}_{\text{ménages}} + \underbrace{40}_{\text{adm.}} + \underbrace{55}_{\text{FBCF}} + \underbrace{0}_{\text{stocks}} + \underbrace{50}_{\text{export.}} = 325 \\
+\text{revenu} : \quad &amp; \underbrace{195}_{\text{salaires}} + \underbrace{105}_{\text{excédent}} + \underbrace{25}_{\text{impôts}} = 325
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="encadre warning"
+data-title="On n&#39;additionne jamais les productions">
+<p>La production totale est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>200</mn><mo>+</mo><mn>300</mn><mo>+</mo><mn>250</mn><mo>=</mo><mn>750</mn></mrow><annotation encoding="application/x-tex">200 + 300 + 250 = 750</annotation></semantics></math>.
+Ce nombre compte plusieurs fois la même valeur. L’écart avec le PIB est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>750</mn><mo>−</mo><mn>325</mn><mo>=</mo><mn>425</mn></mrow><annotation encoding="application/x-tex">750 - 325 = 425</annotation></semantics></math>.
+C’est exactement la somme des échanges intermédiaires :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mo>+</mo><mn>180</mn><mo>+</mo><mn>125</mn><mo>=</mo><mn>425</mn></mrow><annotation encoding="application/x-tex">120 + 180 + 125 = 425</annotation></semantics></math>.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre tip methode"
+data-title="Algorithme : contrôler un tableau">
+<ol type="1">
+<li>Lire le fichier. Extraire
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.</li>
+<li>Calculer les sommes de lignes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>,
+ajouter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>,
+comparer à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.</li>
+<li>Calculer les sommes de colonnes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>,
+ajouter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>,
+comparer à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>.</li>
+<li>Comparer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><msub><mi>f</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\sum f_i</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><msub><mi>v</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\sum v_j</annotation></semantics></math>.</li>
+<li>Un écart plus grand que l’arrondi signale une erreur.</li>
+</ol>
+</div>
+</div>
+<div class="etape">
+<p>En R, une somme de lignes s’écrit <code>rowSums()</code>, une somme
+de colonnes <code>colSums()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>T <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;io/donnees/eco3_lecture.csv&quot;</span>, <span class="at">row.names =</span> <span class="dv">1</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>br <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;AGR&quot;</span>, <span class="st">&quot;IND&quot;</span>, <span class="st">&quot;SER&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(T[br, br])                                        <span class="co"># quadrant I</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>F <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(T[br, <span class="fu">c</span>(<span class="st">&quot;CF_MEN&quot;</span>, <span class="st">&quot;CF_ADM&quot;</span>, <span class="st">&quot;FBCF&quot;</span>, <span class="st">&quot;VSTOCK&quot;</span>, <span class="st">&quot;EXPORT&quot;</span>)])   <span class="co"># quadrant II</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>W <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(T[<span class="fu">c</span>(<span class="st">&quot;RS&quot;</span>, <span class="st">&quot;EBE&quot;</span>, <span class="st">&quot;IMPOTS&quot;</span>), br])                  <span class="co"># quadrant III</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">unlist</span>(T[<span class="st">&quot;PB&quot;</span>, br])</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(F)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>v <span class="ot">&lt;-</span> <span class="fu">colSums</span>(W)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">ligne =</span> <span class="fu">rowSums</span>(Z) <span class="sc">+</span> f <span class="sc">-</span> x, <span class="at">colonne =</span> <span class="fu">colSums</span>(Z) <span class="sc">+</span> v <span class="sc">-</span> x)  <span class="co"># (T1.1) : tout doit être nul</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.1">
+<pre><code>        AGR IND SER
+ligne     0   0   0
+colonne   0   0   0</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les trois approches du PIB :</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">production =</span> <span class="fu">sum</span>(v), <span class="at">depense =</span> <span class="fu">sum</span>(f), <span class="at">revenu =</span> <span class="fu">sum</span>(W))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.2">
+<pre><code>production    depense     revenu 
+       325        325        325 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(F)                       <span class="co"># les composantes de la dépense</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.3">
+<pre><code>CF_MEN CF_ADM   FBCF VSTOCK EXPORT 
+   180     40     55      0     50 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Le programme (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rowSums</span>(W)                       <span class="co"># les composantes du revenu</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.4">
+<pre><code>    RS    EBE IMPOTS 
+   195    105     25 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">production_totale =</span> <span class="fu">sum</span>(x), <span class="at">double_compte =</span> <span class="fu">sum</span>(Z))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.5">
+<pre><code>production_totale     double_compte 
+              750               425 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On retrouve 325 trois fois, et le double compte de 425.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Les données réelles : l’Algérie en 2023</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’Office National des Statistiques (ONS) publie un TES à 19 branches.
+Le fichier <code>tes_dz_2023.csv</code> contient le quadrant I, les
+emplois finals, la valeur ajoutée et les ressources. L’unité est le
+<strong>million de dinars courants</strong>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Un tableau avec ressources (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le tableau algérien dit aussi <strong>d’où viennent</strong> les
+produits. Pour chaque produit, le total des ressources est :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>E</mi><msub><mi>S</mi><mi>i</mi></msub><mo>=</mo><mi>P</mi><msub><mi>B</mi><mi>i</mi></msub><mo>+</mo><mi>I</mi><mi>M</mi><msub><mi>P</mi><mi>i</mi></msub><mo>+</mo><mi>T</mi><mi>V</mi><msub><mi>A</mi><mi>i</mi></msub><mo>+</mo><mi>D</mi><mi>T</mi><msub><mi>I</mi><mi>i</mi></msub><mo>+</mo><mi>M</mi><msub><mi>C</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T1.4)</mtext></mrow><annotation encoding="application/x-tex">
+RES_i = PB_i + IMP_i + TVA_i + DTI_i + MC_i \qquad \text{(T1.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">PB</annotation></semantics></math>
+est la production,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mi>M</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">IMP</annotation></semantics></math>
+les importations,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>T</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">DTI</annotation></semantics></math>
+les droits et taxes à l’importation et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>C</mi></mrow><annotation encoding="application/x-tex">MC</annotation></semantics></math>
+les marges commerciales. L’identité de ligne porte alors sur les
+ressources :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>E</mi><msub><mi>S</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>f</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T1.5)</mtext></mrow><annotation encoding="application/x-tex">
+RES_i = \sum_j z_{ij} + f_i \qquad \text{(T1.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le PIB aux prix du marché ajoute les impôts sur les produits. En
+dépense, on retire les importations :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>I</mi><mi>B</mi><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>v</mi><mi>j</mi></msub><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">(</mo><mi>T</mi><mi>V</mi><msub><mi>A</mi><mi>i</mi></msub><mo>+</mo><mi>D</mi><mi>T</mi><msub><mi>I</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>f</mi><mi>i</mi></msub><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><mi>I</mi><mi>M</mi><msub><mi>P</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T1.6)</mtext></mrow><annotation encoding="application/x-tex">
+PIB = \sum_j v_j + \sum_i (TVA_i + DTI_i) = \sum_i f_i - \sum_i IMP_i \qquad \text{(T1.6)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Un tableau avec ressources (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À la main</strong>, avec les totaux de 2023, en milliards de
+dinars :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">production</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mn>22</mn><mspace width="0.167em"></mspace><mn>840</mn><mo>,</mo><mn>2</mn><mo>+</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>586</mn><mo>,</mo><mn>9</mn><mo>+</mo><mn>354</mn><mo>,</mo><mn>1</mn><mo>=</mo><mn>24</mn><mspace width="0.167em"></mspace><mn>781</mn><mo>,</mo><mn>2</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">dépense</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mn>31</mn><mspace width="0.167em"></mspace><mn>500</mn><mo>,</mo><mn>0</mn><mo>−</mo><mn>6</mn><mspace width="0.167em"></mspace><mn>718</mn><mo>,</mo><mn>8</mn><mo>=</mo><mn>24</mn><mspace width="0.167em"></mspace><mn>781</mn><mo>,</mo><mn>2</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">revenu</mtext><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mspace width="0.167em"></mspace><mn>419</mn><mo>,</mo><mn>7</mn><mo>+</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>972</mn><mo>,</mo><mn>4</mn><mo>+</mo><mn>17</mn><mspace width="0.167em"></mspace><mn>448</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>586</mn><mo>,</mo><mn>9</mn><mo>+</mo><mn>354</mn><mo>,</mo><mn>1</mn><mo>=</mo><mn>24</mn><mspace width="0.167em"></mspace><mn>781</mn><mo>,</mo><mn>2</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{production} : \quad &amp; 22\,840{,}2 + 1\,586{,}9 + 354{,}1 = 24\,781{,}2 \\
+\text{dépense} : \quad &amp; 31\,500{,}0 - 6\,718{,}8 = 24\,781{,}2 \\
+\text{revenu} : \quad &amp; (3\,419{,}7 + 1\,972{,}4 + 17\,448{,}1) + 1\,586{,}9 + 354{,}1 = 24\,781{,}2
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;io/donnees/tes/tes_dz_2023.csv&quot;</span>, <span class="at">row.names =</span> <span class="dv">1</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">rownames</span>(D)[<span class="dv">1</span><span class="sc">:</span><span class="dv">19</span>]</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>D[b, <span class="st">&quot;libelle&quot;</span>, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Un tableau avec ressources (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.6">
+<pre><code>                 libelle
+AGR          Agriculture
+EAU       Eau et énergie
+HYD        Hydrocarbures
+STP  Services pétroliers
+MIN   Mines et carrières
+ISM               ISMMEE
+MAT    Matériaux constr.
+BTP                 BTPH
+CHI    Chimie plastiques
+IAA     Agro-alimentaire
+TEX             Textiles
+CUI     Cuirs chaussures
+[... 7 lignes de plus : voir le manuel, Output 1.6]</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Un tableau avec ressources (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="cf">function</span>(code) <span class="fu">sum</span>(<span class="fu">unlist</span>(D[code, b])) <span class="sc">/</span> <span class="dv">1000</span>          <span class="co"># en milliards de dinars</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>taxes <span class="ot">&lt;-</span> <span class="fu">total</span>(<span class="st">&quot;TVA&quot;</span>) <span class="sc">+</span> <span class="fu">total</span>(<span class="st">&quot;DTI&quot;</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">production =</span> <span class="fu">total</span>(<span class="st">&quot;VA&quot;</span>) <span class="sc">+</span> taxes,</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        <span class="at">depense    =</span> <span class="fu">sum</span>(D[b, <span class="st">&quot;EMP_FIN&quot;</span>]) <span class="sc">/</span> <span class="dv">1000</span> <span class="sc">-</span> <span class="fu">total</span>(<span class="st">&quot;IMP&quot;</span>),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">revenu     =</span> <span class="fu">total</span>(<span class="st">&quot;RS&quot;</span>) <span class="sc">+</span> <span class="fu">total</span>(<span class="st">&quot;ILP&quot;</span>) <span class="sc">+</span> <span class="fu">total</span>(<span class="st">&quot;EBE&quot;</span>) <span class="sc">+</span> taxes), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.7">
+<pre><code>production    depense     revenu 
+   24781.2    24781.2    24781.2 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les trois nombres sont égaux : le tableau est cohérent.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Une ligne étrange : le commerce (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">unlist</span>(D[<span class="fu">c</span>(<span class="st">&quot;PB&quot;</span>, <span class="st">&quot;MC&quot;</span>, <span class="st">&quot;RES&quot;</span>), <span class="st">&quot;COM&quot;</span>])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.8">
+<pre><code>[1]  4083139 -4083139        0</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(D[<span class="st">&quot;COM&quot;</span>, b])                       <span class="co"># ce que le commerce vend aux autres branches</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.9">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Une ligne étrange : le commerce (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le commerce produit 4 083 milliards de dinars, et il ne vend rien.
+<strong>Ce n’est pas une erreur.</strong> Son service est déjà compté
+dans le prix d’achat des autres produits : c’est la marge. On lit donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>C</mi><mo>=</mo><mi>−</mi><mi>P</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">MC = -PB</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mi>E</mi><mi>S</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">RES = 0</annotation></semantics></math>.
+La somme de toutes les marges est nulle.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : l’Algérie en 2023">
+<h2>Trois branches dont la demande finale est négative</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>D[b[D[b, <span class="st">&quot;EMP_FIN&quot;</span>] <span class="sc">&lt;</span> <span class="dv">0</span>], <span class="fu">c</span>(<span class="st">&quot;libelle&quot;</span>, <span class="st">&quot;TOT_CI&quot;</span>, <span class="st">&quot;VSTOCK&quot;</span>, <span class="st">&quot;EMP_FIN&quot;</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.10">
+<pre><code>              libelle  TOT_CI  VSTOCK   EMP_FIN
+MAT Matériaux constr. 1264300 -882476 -765885.1
+CUI  Cuirs chaussures  134019 -183638  -62161.8
+BOI      Bois papiers  597925 -321777 -130579.3</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La cause est la colonne des variations de stocks. Pour les matériaux
+de construction, elle vaut −882 milliards, soit plus de trois fois la
+production de l’année (258 milliards). Un stock ne peut pas baisser
+autant.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Contrôler 35 tableaux avec une boucle">
+<h2>Contrôler 35 tableaux avec une boucle (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le dossier <code>io/donnees/tes</code> contient les tableaux de
+<strong>1989 à 2023</strong>. Ceux de 1989 à 2019 viennent de la
+rétrospective des comptes économiques de l’ONS, un document imprimé.
+Ceux de 2020 à 2023 viennent d’un classeur de l’ONS. Personne ne
+contrôle 35 tableaux à la main.</p>
+</div>
+<div class="etape">
+<p><strong>La formule.</strong> Pour chaque année, on calcule trois
+écarts maximaux :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>e</mi><mn>1</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><munder><mi mathvariant="normal">max</mi><mi>j</mi></munder><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">|</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mi>C</mi><msub><mi>I</mi><mi>j</mi></msub><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">|</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>e</mi><mn>2</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><munder><mi mathvariant="normal">max</mi><mi>j</mi></munder><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">|</mo><mi>C</mi><msub><mi>I</mi><mi>j</mi></msub><mo>+</mo><mi>V</mi><msub><mi>A</mi><mi>j</mi></msub><mo>−</mo><mi>P</mi><msub><mi>B</mi><mi>j</mi></msub><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">|</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>e</mi><mn>3</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><munder><mi mathvariant="normal">max</mi><mi>i</mi></munder><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">|</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>f</mi><mi>i</mi></msub><mo>−</mo><mi>R</mi><mi>E</mi><msub><mi>S</mi><mi>i</mi></msub><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">|</mo></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T1.7)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{aligned}
+e_1 &amp;= \max_j \Big| \sum_i z_{ij} - CI_j \Big| \\
+e_2 &amp;= \max_j \big| CI_j + VA_j - PB_j \big| \\
+e_3 &amp;= \max_i \Big| \sum_j z_{ij} + f_i - RES_i \Big|
+\end{aligned} \qquad \text{(T1.7)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Contrôler 35 tableaux avec une boucle">
+<h2>Contrôler 35 tableaux avec une boucle (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>controler <span class="ot">&lt;-</span> <span class="cf">function</span>(annee) {</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  D <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">sprintf</span>(<span class="st">&quot;io/donnees/tes/tes_dz_%d.csv&quot;</span>, annee), <span class="at">row.names =</span> <span class="dv">1</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  b <span class="ot">&lt;-</span> <span class="fu">rownames</span>(D)[<span class="dv">1</span><span class="sc">:</span><span class="dv">19</span>]</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  Z <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(D[b, b]); l <span class="ot">&lt;-</span> <span class="cf">function</span>(code) <span class="fu">unlist</span>(D[code, b])</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">e1 =</span> <span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">colSums</span>(Z) <span class="sc">-</span> <span class="fu">l</span>(<span class="st">&quot;CI&quot;</span>))),</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">e2 =</span> <span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">l</span>(<span class="st">&quot;CI&quot;</span>) <span class="sc">+</span> <span class="fu">l</span>(<span class="st">&quot;VA&quot;</span>) <span class="sc">-</span> <span class="fu">l</span>(<span class="st">&quot;PB&quot;</span>))),</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">e3 =</span> <span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">rowSums</span>(Z) <span class="sc">+</span> D[b, <span class="st">&quot;EMP_FIN&quot;</span>] <span class="sc">-</span> <span class="fu">l</span>(<span class="st">&quot;RES&quot;</span>))))</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>annees <span class="ot">&lt;-</span> <span class="dv">1989</span><span class="sc">:</span><span class="dv">2023</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>E <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(annees, controler)); <span class="fu">rownames</span>(E) <span class="ot">&lt;-</span> annees</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(E)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Contrôler 35 tableaux avec une boucle">
+<h2>Contrôler 35 tableaux avec une boucle (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.11">
+<pre><code>       e1               e2             e3        
+ Min.   :  0.20   Min.   :   0   Min.   :   0.2  
+ 1st Qu.:  2.00   1st Qu.:   1   1st Qu.:   2.0  
+ Median :  2.00   Median :   1   Median :   2.0  
+ Mean   :  7.88   Mean   : 192   Mean   : 138.5  
+ 3rd Qu.:  3.00   3rd Qu.:   1   3rd Qu.:   3.0  
+ Max.   :204.00   Max.   :6673   Max.   :4573.0  </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Contrôler 35 tableaux avec une boucle">
+<h2>Contrôler 35 tableaux avec une boucle (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>E[<span class="fu">apply</span>(E, <span class="dv">1</span>, max) <span class="sc">&gt;</span> <span class="dv">5</span>, ]                 <span class="co"># les années à examiner</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.12">
+<pre><code>      e1   e2   e3
+1989   2 6673 4573
+2000 204    1  200</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Trente-trois tableaux sont justes à 5 millions près : c’est
+l’arrondi. Deux sont à examiner.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Contrôler 35 tableaux avec une boucle">
+<h2>Trouver une erreur par recoupement (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>L’idée.</strong> Si <strong>une seule</strong> case
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">z_{ij}</annotation></semantics></math>
+est fausse, la ligne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+et la colonne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+sont fausses <strong>du même montant</strong>. La case est à leur
+croisement.</p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, sur la petite économie : on écrit par
+erreur 80 au lieu de 90 dans la case (Services, Industrie). La ligne des
+services fait 240 au lieu de 250 : écart −10. La colonne de l’industrie
+fait 290 au lieu de 300 : écart −10. Au croisement, on retrouve la
+case.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Contrôler 35 tableaux avec une boucle">
+<h2>Trouver une erreur par recoupement (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>D <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;io/donnees/tes/tes_dz_2000.csv&quot;</span>, <span class="at">row.names =</span> <span class="dv">1</span>)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(D[b, b])</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>ligne   <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(Z) <span class="sc">+</span> D[b, <span class="st">&quot;EMP_FIN&quot;</span>] <span class="sc">-</span> <span class="fu">unlist</span>(D[<span class="st">&quot;RES&quot;</span>, b])</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>colonne <span class="ot">&lt;-</span> <span class="fu">colSums</span>(Z) <span class="sc">-</span> <span class="fu">unlist</span>(D[<span class="st">&quot;CI&quot;</span>, b])</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(ligne[<span class="fu">abs</span>(ligne) <span class="sc">&gt;</span> <span class="dv">5</span>]); <span class="fu">round</span>(colonne[<span class="fu">abs</span>(colonne) <span class="sc">&gt;</span> <span class="dv">5</span>])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.13">
+<pre><code> AGR 
+-200 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.13">
+<pre><code> ISM 
+-204 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Contrôler 35 tableaux avec une boucle">
+<h2>Trouver une erreur par recoupement (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En 2000, la ligne de l’agriculture et la colonne des industries
+mécaniques et électriques (<code>ISM</code>) manquent toutes deux de 200
+environ. La case à vérifier est donc <code>Z["AGR", "ISM"]</code>.</p>
+</div>
+<div class="etape">
+<p>En 1989, le recoupement ne donne rien. Les colonnes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Z</mi><annotation encoding="application/x-tex">Z</annotation></semantics></math>
+sont justes, mais
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>I</mi><mo>+</mo><mi>V</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">CI + VA</annotation></semantics></math>
+s’écarte de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">PB</annotation></semantics></math>
+pour presque toutes les branches, et quatre lignes ne retrouvent pas
+leurs ressources. Ce n’est pas une simple faute de frappe.</p>
+</div>
+<div class="etape">
+<div class="encadre important" data-title="Corriger ou signaler ?">
+<p>On ne corrige jamais un fichier officiel sans la source. On signale
+l’écart, on mesure son effet, et on garde le fichier d’origine.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Ce qu’il faut retenir">
+<h2>Ce qu’il faut retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Objet</th>
+<th>Formule</th>
+<th>En R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identité de ligne</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mi>Z</mi><mn mathvariant="bold">𝟏</mn><mo>+</mo><mi>f</mi></mrow><annotation encoding="application/x-tex">x = Z\mathbf 1 + f</annotation></semantics></math></td>
+<td><code>rowSums(Z) + f</code></td>
+</tr>
+<tr>
+<td>Identité de colonne</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><msup><mi>Z</mi><mi>⊤</mi></msup><mn mathvariant="bold">𝟏</mn><mo>+</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">x = Z^\top \mathbf 1 + v</annotation></semantics></math></td>
+<td><code>colSums(Z) + v</code></td>
+</tr>
+<tr>
+<td>PIB</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><msub><mi>v</mi><mi>j</mi></msub><mo>=</mo><mo>∑</mo><msub><mi>f</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\sum v_j = \sum f_i</annotation></semantics></math></td>
+<td><code>sum(v)</code>, <code>sum(f)</code></td>
+</tr>
+<tr>
+<td>Double compte</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><msub><mi>x</mi><mi>j</mi></msub><mo>−</mo><mi>P</mi><mi>I</mi><mi>B</mi><mo>=</mo><msub><mo>∑</mo><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\sum x_j - PIB = \sum_{ij} z_{ij}</annotation></semantics></math></td>
+<td><code>sum(Z)</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (à la main). Une économie à deux branches
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Z</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>20</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>60</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>40</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>50</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">Z = \begin{pmatrix} 20 &amp; 60 \\ 40 &amp; 50 \end{pmatrix}</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>200</mn><mo>,</mo><mn>250</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x = (200, 250)</annotation></semantics></math>.
+Calculez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+et le PIB de deux façons. Vérifiez avec R.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>f</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>200</mn><mo>−</mo><mn>80</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>250</mn><mo>−</mo><mn>90</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>120</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>160</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"><mo>∑</mo><mi>f</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>280</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>v</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>200</mn><mo>−</mo><mn>60</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>250</mn><mo>−</mo><mn>110</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>140</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>140</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"><mo>∑</mo><mi>v</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>280</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+f &amp;= (200 - 80 \,;\, 250 - 90) = (120 \,;\, 160), &amp; \sum f &amp;= 280 \\
+v &amp;= (200 - 60 \,;\, 250 - 110) = (140 \,;\, 140), &amp; \sum v &amp;= 280
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.14" lang="R">
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>Z2 <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">60</span>), <span class="fu">c</span>(<span class="dv">40</span>, <span class="dv">50</span>)); x2 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">200</span>, <span class="dv">250</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">f =</span> x2 <span class="sc">-</span> <span class="fu">rowSums</span>(Z2), <span class="at">v =</span> x2 <span class="sc">-</span> <span class="fu">colSums</span>(Z2))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.14">
+<pre><code>  [,1] [,2]
+f  120  160
+v  140  140</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.15" lang="R">
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="fu">sum</span>(x2 <span class="sc">-</span> <span class="fu">rowSums</span>(Z2)), <span class="fu">sum</span>(x2 <span class="sc">-</span> <span class="fu">colSums</span>(Z2)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.15">
+<pre><code>[1] 280 280</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (agréger). Dans l’économie à trois
+branches, réunissez l’industrie et les services. Donnez la nouvelle
+matrice, la production, le PIB et la somme des échanges
+<strong>entre</strong> branches différentes.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>La formule.</strong> Soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+une matrice de 0 et de 1, avec une ligne par nouvelle branche. Alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>Z</mi><mo>′</mo></msup><mo>=</mo><mi>S</mi><mi>Z</mi><msup><mi>S</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">Z&#39; = S Z S^\top</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mo>′</mo></msup><mo>=</mo><mi>S</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">x&#39; = S x</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>Z</mi><mo>′</mo></msup><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>40</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>30</mn><mo>+</mo><mn>50</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>60</mn><mo>+</mo><mn>20</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>60</mn><mo>+</mo><mn>25</mn><mo>+</mo><mn>90</mn><mo>+</mo><mn>50</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>40</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>80</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>80</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>225</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>x</mi><mo>′</mo></msup><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>200</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>550</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+S = \begin{pmatrix} 1 &amp; 0 &amp; 0 \\ 0 &amp; 1 &amp; 1 \end{pmatrix}, \qquad
+Z&#39; = \begin{pmatrix} 40 &amp; 30 + 50 \\ 60 + 20 &amp; 60 + 25 + 90 + 50 \end{pmatrix} = \begin{pmatrix} 40 &amp; 80 \\ 80 &amp; 225 \end{pmatrix}, \qquad x&#39; = \begin{pmatrix} 200 \\ 550 \end{pmatrix}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le PIB reste
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>200</mn><mo>−</mo><mn>120</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>550</mn><mo>−</mo><mn>305</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>325</mn></mrow><annotation encoding="application/x-tex">(200 - 120) + (550 - 305) = 325</annotation></semantics></math>.
+Les échanges entre branches différentes passent de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>425</mn><mo>−</mo><mn>150</mn><mo>=</mo><mn>275</mn></mrow><annotation encoding="application/x-tex">425 - 150 = 275</annotation></semantics></math>
+à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>160</mn><annotation encoding="application/x-tex">160</annotation></semantics></math>
+: une baisse de 42 %. Rien n’a changé dans l’économie. Ces échanges sont
+devenus internes à la branche réunie.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.16" lang="R">
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>T <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;io/donnees/eco3_lecture.csv&quot;</span>, <span class="at">row.names =</span> <span class="dv">1</span>)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(T[br, br]); x <span class="ot">&lt;-</span> <span class="fu">unlist</span>(T[<span class="st">&quot;PB&quot;</span>, br])</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>S <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>))</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>Zp <span class="ot">&lt;-</span> S <span class="sc">%*%</span> Z <span class="sc">%*%</span> <span class="fu">t</span>(S); xp <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(S <span class="sc">%*%</span> x)</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>Zp</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.16">
+<pre><code>     [,1] [,2]
+[1,]   40   80
+[2,]   80  225</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.17" lang="R">
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">PIB =</span> <span class="fu">sum</span>(xp <span class="sc">-</span> <span class="fu">colSums</span>(Zp)), <span class="at">entre_avant =</span> <span class="fu">sum</span>(Z) <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">diag</span>(Z)), <span class="at">entre_apres =</span> <span class="fu">sum</span>(Zp) <span class="sc">-</span> <span class="fu">sum</span>(<span class="fu">diag</span>(Zp)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.17">
+<pre><code>        PIB entre_avant entre_apres 
+        325         275         160 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (l’Algérie). Écrivez une fonction
+<code>pib(annee)</code> qui applique (T1.6). Calculez le PIB de 1990,
+2000, 2010 et 2020, en milliards de dinars courants. Pourquoi ne peut-on
+pas parler de croissance ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.18" lang="R">
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>pib <span class="ot">&lt;-</span> <span class="cf">function</span>(annee) {</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>  D <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">sprintf</span>(<span class="st">&quot;io/donnees/tes/tes_dz_%d.csv&quot;</span>, annee), <span class="at">row.names =</span> <span class="dv">1</span>)</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  b <span class="ot">&lt;-</span> <span class="fu">rownames</span>(D)[<span class="dv">1</span><span class="sc">:</span><span class="dv">19</span>]</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(D[<span class="st">&quot;VA&quot;</span>, b], D[<span class="st">&quot;TVA&quot;</span>, b], D[<span class="st">&quot;DTI&quot;</span>, b]) <span class="sc">/</span> <span class="dv">1000</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sapply</span>(<span class="fu">c</span>(<span class="dv">1990</span>, <span class="dv">2000</span>, <span class="dv">2010</span>, <span class="dv">2020</span>), pib))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.18">
+<pre><code>[1]   473  3699 10404 15277</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les valeurs sont en dinars <strong>courants</strong>. La hausse
+mélange les quantités et les prix. Pour parler de croissance, il
+faudrait des tableaux aux prix d’une même année.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Analyse input-output · fiche T1</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
