@@ -118,6 +118,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&amp;family=Fira+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Fira+Sans+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -318,7 +347,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
         <li>
     <a class="dropdown-item" href="../documents/manuel/manuel_r_m1eqs.pdf">
- <span class="dropdown-text">Manuel PDF (1 384 pages)</span></a>
+ <span class="dropdown-text">Manuel PDF (1 104 pages)</span></a>
   </li>  
         <li>
     <a class="dropdown-item" href="../programme.html">
@@ -872,6 +901,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="le-problème" class="level2">
 <h2 class="anchored" data-anchor-id="le-problème">Le problème</h2>
 <p><code>read.csv()</code> charge tout le fichier en mémoire. Tant que le fichier est petit devant la mémoire de l’ordinateur, c’est la bonne méthode. Au-delà, trois symptômes : la lecture prend des minutes ; chaque opération fait attendre ; puis R refuse, « cannot allocate vector ».</p>
+<p><strong>Combien de mémoire ?</strong> Chaque type de colonne occupe un nombre d’octets fixe par ligne : 4 pour un entier, 8 pour un nombre décimal, 8 pour un texte (l’adresse du mot, rangé une seule fois). Pour <span class="math inline">\(n\)</span> lignes et des colonnes de <span class="math inline">\(o_j\)</span> octets :</p>
+<p><span class="math display">\[
+\text{mémoire} \approx n \sum_j o_j \tag{GF.1}
+\]</span></p>
+<p><strong>À la main</strong>, pour un million de lignes et les cinq colonnes <code>id</code> (entier), <code>annee</code> (entier), <code>wilaya</code> (texte), <code>produit</code> (texte), <code>valeur</code> (décimal) :</p>
+<p><span class="math display">\[
+10^6 \times (4 + 4 + 8 + 8 + 8) = 32 \times 10^6 \text{ octets} = 32 \times 10^6/1\,048\,576 = 30{,}5 \text{ Mio}
+\]</span></p>
+<p>(R écrit « Mb » pour <span class="math inline">\(1\,048\,576\)</span> octets.) Avec cent millions de lignes, il en faudrait cent fois plus : 3 Go, avant tout calcul.</p>
 <p>On fabrique un fichier d’essai : un million de déclarations en douane <strong>fictives</strong>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
@@ -891,6 +929,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="mesurer" class="level2">
 <h2 class="anchored" data-anchor-id="mesurer">Mesurer</h2>
+<p>La formule (GF.1) annonce 30,5 Mb en mémoire. On le vérifie.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">file.size</span>(fichier) <span class="sc">/</span> <span class="fl">1e6</span>, <span class="dv">1</span>)                           <span class="co"># taille du fichier, en mégaoctets</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -900,7 +939,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>duree[<span class="st">"elapsed"</span>]                                             <span class="co"># secondes</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>elapsed 
-  2.142 </code></pre>
+   2.26 </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fu">object.size</span>(d), <span class="at">units =</span> <span class="st">"Mb"</span>)                         <span class="co"># taille en mémoire</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -924,7 +963,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">read.csv =</span> <span class="fu">unname</span>(duree[<span class="st">"elapsed"</span>]), <span class="at">fread =</span> <span class="fu">unname</span>(duree_fread[<span class="st">"elapsed"</span>])), <span class="dv">2</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>read.csv    fread 
-    2.14     0.22 </code></pre>
+    2.26     0.21 </code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(d2)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -935,6 +974,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="ne-lire-que-certaines-colonnes" class="level3">
 <h3 class="anchored" data-anchor-id="ne-lire-que-certaines-colonnes">Ne lire que certaines colonnes</h3>
+<p><strong>À la main</strong>, par (GF.1), pour un entier et un décimal : <span class="math inline">\(10^6 \times (4 + 8) = 12 \times 10^6\)</span> octets, soit <span class="math inline">\(11{,}4\)</span> Mb au lieu de <span class="math inline">\(30{,}5\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>d3 <span class="ot">&lt;-</span> <span class="fu">fread</span>(fichier, <span class="at">select =</span> <span class="fu">c</span>(<span class="st">"annee"</span>, <span class="st">"valeur"</span>))</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fu">object.size</span>(d3), <span class="at">units =</span> <span class="st">"Mb"</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -962,6 +1002,52 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="traiter-par-morceaux" class="level2">
 <h2 class="anchored" data-anchor-id="traiter-par-morceaux">Traiter par morceaux</h2>
 <p>Si le fichier ne tient pas en mémoire, on le lit <strong>par blocs</strong>, on résume chaque bloc, et l’on réunit les résumés. C’est le schéma <em>découper, appliquer, réunir</em> du chapitre 12.</p>
+<p><strong>Pourquoi c’est exact.</strong> Si les lignes sont coupées en blocs <span class="math inline">\(B_1, \dots, B_m\)</span>, alors, pour chaque groupe :</p>
+<p><span class="math display">\[
+\sum_{i} x_i = \sum_{b=1}^{m} \Big( \sum_{i \in B_b} x_i \Big), \qquad
+\bar x = \frac{\sum_b S_b}{\sum_b n_b} \tag{GF.2}
+\]</span></p>
+<p>avec <span class="math inline">\(S_b\)</span> la somme et <span class="math inline">\(n_b\)</span> l’effectif du bloc <span class="math inline">\(b\)</span>.</p>
+<div class="exemple callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exemple GF.1 (Cinq valeurs, deux blocs)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Les valeurs <span class="math inline">\(1, 2, 9\)</span> sont dans le premier bloc, <span class="math inline">\(3, 4\)</span> dans le second. Retrouvez la somme, la moyenne et la médiane à partir des résumés des blocs.</p>
+</div>
+</div>
+<p><strong>Résolution.</strong></p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{somme} &amp;: 12 + 7 = 19 &amp;&amp; \text{exact} \\
+\text{moyenne} &amp;: 19/(3 + 2) = 3{,}8 &amp;&amp; \text{exact} \\
+\text{moyenne des moyennes} &amp;: (4 + 3{,}5)/2 = 3{,}75 &amp;&amp; \text{faux} \\
+\text{médiane des médianes} &amp;: (2 + 3{,}5)/2 = 2{,}75 &amp;&amp; \text{faux, la médiane est 3}
+\end{aligned}
+\]</span></p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : une somme par groupe, bloc par bloc
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Ouvrir le fichier ; lire la ligne des noms ; mettre les totaux à zéro.</li>
+<li>Lire 250 000 lignes ; s’il n’y en a plus, s’arrêter.</li>
+<li>Faire la somme par année dans le bloc ; l’ajouter aux totaux ; revenir en 2.</li>
+</ol>
+</div>
+</div>
+<p>Un million de lignes par blocs de 250 000 : quatre tours.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>connexion <span class="ot">&lt;-</span> <span class="fu">file</span>(fichier, <span class="at">open =</span> <span class="st">"r"</span>)</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>entete <span class="ot">&lt;-</span> <span class="fu">readLines</span>(connexion, <span class="at">n =</span> <span class="dv">1</span>)                        <span class="co"># la ligne des noms</span></span>
@@ -995,6 +1081,52 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="une-base-depuis-r" class="level3">
 <h3 class="anchored" data-anchor-id="une-base-depuis-r">Une base, depuis R</h3>
 <p>Une base de données garde les tables <strong>sur le disque</strong> et répond à des questions. Le package <code>DBI</code> donne les mêmes fonctions pour toutes les bases ; <code>duckdb</code> est un moteur qui tient dans un fichier, sans serveur à installer.</p>
+<p><strong>Ce que fait une requête.</strong> Une table <span class="math inline">\(T\)</span> est un ensemble de lignes. Trois opérations suffisent ici :</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{filtrer (WHERE) :} \quad &amp; \sigma_c(T) = \{ t \in T : c(t) \text{ est vraie} \} \\
+\text{joindre (JOIN) :} \quad &amp; T \bowtie U = \{ (t, u) : t \in T,\, u \in U,\, t.\text{clé} = u.\text{clé} \} \\
+\text{agréger (GROUP BY) :} \quad &amp; g \mapsto \sum_{t \in T,\; t.\text{groupe} = g} t.\text{valeur}
+\end{aligned} \tag{GF.3}
+\]</span></p>
+<p><strong>À la main</strong>, sur cinq déclarations :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;"><code>annee</code></th>
+<th><code>wilaya</code></th>
+<th style="text-align: right;"><code>valeur</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2023</td>
+<td>Alger</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2024</td>
+<td>Alger</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2024</td>
+<td>Oran</td>
+<td style="text-align: right;">30</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2024</td>
+<td>Béjaïa</td>
+<td style="text-align: right;">40</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2023</td>
+<td>Oran</td>
+<td style="text-align: right;">50</td>
+</tr>
+</tbody>
+</table>
+<p>Regrouper par année : 2023 donne <span class="math inline">\(10 + 50 = 60\)</span> (deux déclarations), 2024 donne <span class="math inline">\(20 + 30 + 40 = 90\)</span> (trois déclarations).</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(DBI)</span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>base <span class="ot">&lt;-</span> <span class="fu">dbConnect</span>(duckdb<span class="sc">::</span><span class="fu">duckdb</span>())</span>
@@ -1016,7 +1148,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">lire_puis_calculer =</span> <span class="fu">unname</span>(duree[<span class="st">"elapsed"</span>]), <span class="at">requete =</span> <span class="fu">unname</span>(duree_sql[<span class="st">"elapsed"</span>])), <span class="dv">2</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>lire_puis_calculer            requete 
-              2.14               0.24 </code></pre>
+              2.26               0.17 </code></pre>
 </div>
 </div>
 <p>Le moteur lit le fichier CSV <strong>lui-même</strong>, ne garde que les deux colonnes utiles, calcule par groupes et ne rend à R que dix lignes. R n’a jamais eu le million de lignes en mémoire, et la réponse arrive bien plus vite que la seule lecture par <code>read.csv()</code>.</p>
@@ -1057,6 +1189,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="filtrer-et-joindre-dans-la-base" class="level3">
 <h3 class="anchored" data-anchor-id="filtrer-et-joindre-dans-la-base">Filtrer et joindre dans la base</h3>
+<p><strong>À la main</strong>, sur les cinq mêmes déclarations, avec Alger et Béjaïa au Centre et Oran à l’Ouest. On filtre 2024 : il reste trois lignes. On joint : Alger devient Centre, Oran Ouest, Béjaïa Centre. On agrège : Centre, 2 déclarations, moyenne <span class="math inline">\((20 + 40)/2 = 30\)</span> ; Ouest, 1 déclaration, moyenne 30.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>regions <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">wilaya =</span> <span class="fu">c</span>(<span class="st">"Alger"</span>, <span class="st">"Béjaïa"</span>, <span class="st">"Oran"</span>, <span class="st">"Sétif"</span>, <span class="st">"Constantine"</span>, <span class="st">"Annaba"</span>),</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>                      <span class="at">region =</span> <span class="fu">c</span>(<span class="st">"Centre"</span>, <span class="st">"Centre"</span>, <span class="st">"Ouest"</span>, <span class="st">"Est"</span>, <span class="st">"Est"</span>, <span class="st">"Est"</span>))</span>
@@ -1095,6 +1228,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="le-format-parquet" class="level2">
 <h2 class="anchored" data-anchor-id="le-format-parquet">Le format Parquet</h2>
 <p>Un fichier CSV est du texte, lu ligne à ligne. <strong>Parquet</strong> est un format binaire, rangé <strong>par colonnes</strong> et compressé, fait pour l’analyse.</p>
+<p><strong>Ce que l’on gagne.</strong> Pour une requête qui emploie <span class="math inline">\(c\)</span> colonnes sur <span class="math inline">\(C\)</span>, de largeurs <span class="math inline">\(o_j\)</span>, la part du fichier à lire est</p>
+<p><span class="math display">\[
+\frac{\sum_{j \in \text{requête}} o_j}{\sum_{j=1}^{C} o_j} \;\text{ (Parquet)}, \qquad 1 \;\text{ (CSV)} \tag{GF.4}
+\]</span></p>
+<p><strong>À la main</strong>, sans compression, pour <code>annee</code>, <code>wilaya</code> et <code>valeur</code> : <span class="math inline">\((4 + 8 + 8)/32 = 62\,\%\)</span>. Pour deux colonnes de même largeur sur vingt : <span class="math inline">\(10\,\%\)</span>. La compression réduit encore le volume : une colonne qui n’a que six wilayas différentes se code en 3 bits par ligne, car <span class="math inline">\(2^3 = 8 \ge 6\)</span>.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>parquet <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">"declarations.parquet"</span>)</span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">invisible</span>(<span class="fu">dbExecute</span>(base, <span class="fu">sprintf</span>(<span class="st">"COPY (SELECT * FROM read_csv_auto('%s')) TO '%s' (FORMAT PARQUET)"</span>,</span>
@@ -1119,7 +1257,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">unname</span>(duree_parquet[<span class="st">"elapsed"</span>]), <span class="dv">3</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.015</code></pre>
+<pre><code>[1] 0.021</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dbDisconnect</span>(base)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1203,6 +1341,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="ce-qui-ne-change-pas" class="level2">
 <h2 class="anchored" data-anchor-id="ce-qui-ne-change-pas">Ce qui ne change pas</h2>
 <p>Les contrôles du chapitre 19 valent à toute échelle : compter les lignes, les valeurs manquantes, les doublons, vérifier les types et les bornes. Sur une grande table, on les écrit en SQL, et on les fait <strong>avant</strong> toute estimation.</p>
+<p>Les résultats attendus sont connus : <span class="math inline">\(10^6\)</span> lignes, <span class="math inline">\(10^6\)</span> identifiants différents, aucune valeur manquante, un minimum positif.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>base <span class="ot">&lt;-</span> <span class="fu">dbConnect</span>(duckdb<span class="sc">::</span><span class="fu">duckdb</span>())</span>
 <span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dbGetQuery</span>(base, <span class="fu">sprintf</span>(<span class="st">"</span></span>
@@ -1228,6 +1367,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <summary>
 Corrigé
 </summary>
+<p><strong>Avant le code.</strong></p>
+<ol type="1">
+<li>Par (GF.1) : <span class="math inline">\(10^6 \times (8 + 8) = 16 \times 10^6\)</span> octets, soit <span class="math inline">\(15{,}3\)</span> Mb.</li>
+<li>Par (GF.2), il faut <span class="math inline">\(S_b\)</span> et <span class="math inline">\(n_b\)</span> pour chaque wilaya ; <span class="math inline">\(1\,000\,000/200\,000 = 5\)</span> blocs.</li>
+<li>Filtrer 2024, agréger par produit, trier, garder cinq lignes : les opérations de (GF.3).</li>
+<li>L’erreur type de la moyenne d’un échantillon de <span class="math inline">\(m\)</span> lignes est <span class="math inline">\(s/\sqrt{m}\)</span>, avec <span class="math inline">\(m = 10\,000\)</span> : elle est cent fois plus petite que l’écart-type <span class="math inline">\(s\)</span> des valeurs.</li>
+</ol>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>duree1 <span class="ot">&lt;-</span> <span class="fu">system.time</span>(e <span class="ot">&lt;-</span> <span class="fu">fread</span>(fichier, <span class="at">select =</span> <span class="fu">c</span>(<span class="st">"wilaya"</span>, <span class="st">"valeur"</span>)))</span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">secondes =</span> <span class="fu">round</span>(<span class="fu">unname</span>(duree1[<span class="st">"elapsed"</span>]), <span class="dv">2</span>), <span class="at">memoire =</span> <span class="fu">format</span>(<span class="fu">object.size</span>(e), <span class="at">units =</span> <span class="st">"Mb"</span>))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1262,7 +1408,7 @@ direct       36363  36001  36452       36317 36303 36289</code></pre>
 2    P028     21.4
 3    P041     21.1
 4    P127     20.9
-5    P190     20.6</code></pre>
+5    P022     20.6</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dbDisconnect</span>(base)</span>
 <span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a></span>
