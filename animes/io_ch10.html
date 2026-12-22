@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T10 · Les régions — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>T10 · Les régions</h1><div class="sous">Chapitre 10 · Les régions et la croissance</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Le problème</li>
+<li>La théorie</li>
+<li>Le calcul à la main</li>
+<li>Le programme</li>
+<li>Les données réelles : les régions d’Algérie</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le problème">
+<h2>Le problème</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’État construit un hôpital à Béjaïa. Le chantier achète du ciment,
+du transport, de l’électricité. Une partie vient de la wilaya. Le reste
+vient d’ailleurs en Algérie. <strong>Quelle part de l’effet reste sur
+place ?</strong></p>
+</div>
+<div class="etape">
+<p>Le multiplicateur national ne répond pas : il additionne tout le
+pays. Et l’ONS ne publie pas de tableau par wilaya. Cette fiche montre
+ce que l’on peut dire quand même, et ce que l’on ne peut pas dire.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Le tableau à plusieurs régions</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On range les branches par région. Le bloc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>A</mi><mrow><mi>r</mi><mi>s</mi></mrow></msup><annotation encoding="application/x-tex">A^{rs}</annotation></semantics></math>
+contient ce que la région
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+achète à la région
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>,
+par unité produite dans
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+(Isard, 1951) :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msup><mi>A</mi><mn>11</mn></msup></mtd><mtd columnalign="center" style="text-align: center"><msup><mi>A</mi><mn>12</mn></msup></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msup><mi>A</mi><mn>21</mn></msup></mtd><mtd columnalign="center" style="text-align: center"><msup><mi>A</mi><mn>22</mn></msup></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>A</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>f</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T10.1)</mtext></mrow><annotation encoding="application/x-tex">
+A = \begin{pmatrix} A^{11} &amp; A^{12} \\ A^{21} &amp; A^{22} \end{pmatrix}, \qquad x = (I - A)^{-1} f \qquad \text{(T10.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Les blocs de la diagonale sont les achats <strong>dans</strong> la
+région. Les autres sont le commerce <strong>entre</strong> régions. Le
+reste du modèle ne change pas.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>L’effet retour</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La région 1 reçoit une commande. Elle achète à la région 2. Pour
+produire, la région 2 achète à la région 1. Une partie de l’effet
+<strong>revient</strong>.</p>
+</div>
+<div class="etape">
+<div class="encadre note theoreme"
+data-title="Proposition (la région 1 avec ses retours)">
+<p>Le bloc de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+qui décrit l’effet de la région 1 sur elle-même est :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mn>11</mn></msup><mo>=</mo><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><mi>I</mi><mo>−</mo><msup><mi>A</mi><mn>11</mn></msup><mo>−</mo><msup><mi>A</mi><mn>12</mn></msup><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><msup><mi>A</mi><mn>22</mn></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><msup><mi>A</mi><mn>21</mn></msup><msup><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T10.2)</mtext></mrow><annotation encoding="application/x-tex">
+L^{11} = \Big(I - A^{11} - A^{12}\,(I - A^{22})^{-1} A^{21}\Big)^{-1} \qquad \text{(T10.2)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p><em>Démonstration.</em> On écrit les deux lignes de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>A</mi><mo stretchy="false" form="postfix">)</mo><mi>x</mi><mo>=</mo><mi>f</mi></mrow><annotation encoding="application/x-tex">(I-A)x = f</annotation></semantics></math>
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mn>2</mn></msup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">f^2 = 0</annotation></semantics></math>.
+La seconde donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><msup><mi>A</mi><mn>22</mn></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><msup><mi>A</mi><mn>21</mn></msup><msup><mi>x</mi><mn>1</mn></msup></mrow><annotation encoding="application/x-tex">x^2 = (I - A^{22})^{-1} A^{21} x^1</annotation></semantics></math>.
+On remplace
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>x</mi><mn>2</mn></msup><annotation encoding="application/x-tex">x^2</annotation></semantics></math>
+dans la première. Il reste
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>I</mi><mo>−</mo><msup><mi>A</mi><mn>11</mn></msup><mo>−</mo><msup><mi>A</mi><mn>12</mn></msup><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><msup><mi>A</mi><mn>22</mn></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><msup><mi>A</mi><mn>21</mn></msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><msup><mi>x</mi><mn>1</mn></msup><mo>=</mo><msup><mi>f</mi><mn>1</mn></msup></mrow><annotation encoding="application/x-tex">\big(I - A^{11} - A^{12}(I-A^{22})^{-1}A^{21}\big)\, x^1 = f^1</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>▫</mi><annotation encoding="application/x-tex">\square</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Si l’on oublie la région 2, on calcule
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><msup><mi>A</mi><mn>11</mn></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">(I - A^{11})^{-1}</annotation></semantics></math>.
+<strong>Ce nombre est toujours trop petit</strong> : il manque le terme
+de retour.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Sans tableau régional : les quotients de localisation (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mi>r</mi></msubsup><annotation encoding="application/x-tex">E^r_i</annotation></semantics></math>
+l’emploi de la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+dans la région,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mi>r</mi></msup><annotation encoding="application/x-tex">E^r</annotation></semantics></math>
+l’emploi total de la région, et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>E</mi><annotation encoding="application/x-tex">E</annotation></semantics></math>
+les mêmes nombres pour le pays. Le <strong>quotient de
+localisation</strong> compare deux poids :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msubsup><mi>E</mi><mi>i</mi><mi>r</mi></msubsup><mi>/</mi><msup><mi>E</mi><mi>r</mi></msup></mrow><mrow><msub><mi>E</mi><mi>i</mi></msub><mi>/</mi><mi>E</mi></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T10.3)</mtext></mrow><annotation encoding="application/x-tex">
+SLQ_i = \frac{E^r_i / E^r}{E_i / E} \qquad \text{(T10.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>i</mi></msub><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">SLQ_i &lt; 1</annotation></semantics></math>,
+la branche est petite dans la région : on suppose que la région achète
+une partie du produit ailleurs.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>r</mi><mi>r</mi></mrow></msubsup><mo>=</mo><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T10.4)</mtext></mrow><annotation encoding="application/x-tex">
+a^{rr}_{ij} = a_{ij}\, \min(1, SLQ_i) \qquad \text{(T10.4)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Sans tableau régional : les quotients de localisation (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Cette règle simple a un défaut connu : elle <strong>garde
+trop</strong> d’achats dans la région, car deux régions s’achètent
+souvent le même produit. Flegg et Webber ajoutent un effet de taille
+(Flegg et Webber, 1997) :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>F</mi><mi>L</mi><msub><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>λ</mi><mspace width="0.167em"></mspace><mfrac><mrow><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>i</mi></msub></mrow><mrow><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>j</mi></msub></mrow></mfrac><mspace width="0.278em"></mspace><mspace width="0.278em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo>≠</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>F</mi><mi>L</mi><msub><mi>Q</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mo>=</mo><mi>λ</mi><mspace width="0.167em"></mspace><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>i</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>λ</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">[</mo><msub><mrow><mi mathvariant="normal">log</mi><mo>&#8289;</mo></mrow><mn>2</mn></msub><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><msup><mi>E</mi><mi>r</mi></msup><mi>E</mi></mfrac><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><msup><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">]</mo><mi>d</mi></msup><mo>,</mo><mspace width="2.0em"></mspace><mn>0</mn><mo>≤</mo><mi>d</mi><mo>&lt;</mo><mn>1</mn></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T10.5)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{aligned}
+FLQ_{ij} &amp;= \lambda\, \frac{SLQ_i}{SLQ_j} \;\; (i \neq j), \qquad FLQ_{ii} = \lambda\, SLQ_i \\
+\lambda &amp;= \Big[\log_2\Big(1 + \frac{E^r}{E}\Big)\Big]^{d}, \qquad 0 \leq d &lt; 1
+\end{aligned} \qquad \text{(T10.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Puis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>r</mi><mi>r</mi></mrow></msubsup><mo>=</mo><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>F</mi><mi>L</mi><msub><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">a^{rr}_{ij} = a_{ij} \min(1, FLQ_{ij})</annotation></semantics></math>.
+Une petite région a un petit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+: elle achète beaucoup ailleurs. On prend souvent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+proche de 0,3. <strong>Ce nombre est une hypothèse</strong>, pas une
+mesure.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Une borne sans aucune donnée régionale</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note theoreme"
+data-title="Proposition (encadrement)">
+<p>Si la région a la même technique que le pays, et si elle achète une
+partie de ses intrants ailleurs, alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><msup><mi>A</mi><mrow><mi>r</mi><mi>r</mi></mrow></msup><mo>≤</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">0 \leq A^{rr} \leq A</annotation></semantics></math>,
+et pour toute branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.278em"></mspace><mo>≤</mo><mspace width="0.278em"></mspace><msubsup><mi>m</mi><mi>j</mi><mi>r</mi></msubsup><mspace width="0.278em"></mspace><mo>≤</mo><mspace width="0.278em"></mspace><msub><mi>m</mi><mi>j</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T10.6)</mtext></mrow><annotation encoding="application/x-tex">
+1 \;\leq\; m^{r}_j \;\leq\; m_j \qquad \text{(T10.6)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p><em>Démonstration.</em> Si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><msup><mi>A</mi><mrow><mi>r</mi><mi>r</mi></mrow></msup><mo>≤</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">0 \leq A^{rr} \leq A</annotation></semantics></math>,
+alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msup><mi>A</mi><mrow><mi>r</mi><mi>r</mi></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mi>k</mi></msup><mo>≤</mo><msup><mi>A</mi><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">(A^{rr})^k \leq A^k</annotation></semantics></math>
+pour tout
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>.
+On additionne :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>≤</mo><msub><mo>∑</mo><mi>k</mi></msub><mo stretchy="false" form="prefix">(</mo><msup><mi>A</mi><mrow><mi>r</mi><mi>r</mi></mrow></msup><msup><mo stretchy="false" form="postfix">)</mo><mi>k</mi></msup><mo>≤</mo><msub><mo>∑</mo><mi>k</mi></msub><msup><mi>A</mi><mi>k</mi></msup><mo>=</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">I \leq \sum_k (A^{rr})^k \leq \sum_k A^k = L</annotation></semantics></math>.
+On somme ensuite chaque colonne.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>▫</mi><annotation encoding="application/x-tex">\square</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Un multiplicateur local annoncé <strong>plus grand</strong> que le
+multiplicateur national est donc une erreur, sous ces hypothèses.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Deux régions, une seule branche (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>3</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>4</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">A = \begin{pmatrix} 0{,}3 &amp; 0{,}1 \\ 0{,}2 &amp; 0{,}4 \end{pmatrix}</annotation></semantics></math>.
+La région 2 vend 0,2 à la région 1.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mi mathvariant="normal">det</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>A</mi><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>0</mn><mo>,</mo><mn>7</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>6</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>40</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>L</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mfrac><mn>1</mn><mrow><mn>0</mn><mo>,</mo><mn>40</mn></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>6</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>7</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn><mo>,</mo><mn>50</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>25</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>50</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn><mo>,</mo><mn>75</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\det(I - A) &amp;= 0{,}7 \times 0{,}6 - 0{,}1 \times 0{,}2 = 0{,}40 \\
+L &amp;= \frac{1}{0{,}40} \begin{pmatrix} 0{,}6 &amp; 0{,}1 \\ 0{,}2 &amp; 0{,}7 \end{pmatrix} = \begin{pmatrix} 1{,}50 &amp; 0{,}25 \\ 0{,}50 &amp; 1{,}75 \end{pmatrix}
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Deux régions, une seule branche (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une commande de 100 à la région 1 se partage ainsi :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">région 1, seule</mtext></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>:</mo><mspace width="0.278em"></mspace><mn>100</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>7</mn><mo>=</mo><mn>142</mn><mo>,</mo><mn>9</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">effet retour</mtext></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>:</mo><mspace width="0.278em"></mspace><mn>150</mn><mo>−</mo><mn>142</mn><mo>,</mo><mn>9</mn><mo>=</mo><mn>7</mn><mo>,</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">région 2</mtext></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>:</mo><mspace width="0.278em"></mspace><mn>50</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">total</mtext></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>:</mo><mspace width="0.278em"></mspace><mn>200</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{région 1, seule} &amp;: \; 100 / 0{,}7 = 142{,}9 \\
+\text{effet retour} &amp;: \; 150 - 142{,}9 = 7{,}1 \\
+\text{région 2} &amp;: \; 50 \\
+\text{total} &amp;: \; 200
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>Le contrôle par (T10.2)</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>7</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>×</mo><mfrac><mn>1</mn><mrow><mn>0</mn><mo>,</mo><mn>6</mn></mrow></mfrac><mo>×</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>6667</mn></mrow><annotation encoding="application/x-tex">0{,}7 - 0{,}1 \times \frac{1}{0{,}6} \times 0{,}2 = 0{,}6667</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>6667</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">1 / 0{,}6667 = 1{,}50</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Une région de l’économie E</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le pays emploie
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>12</mn><mo>,</mo><mn>18</mn><mo>,</mo><mn>22</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(12, 18, 22)</annotation></semantics></math>,
+total 52. La région emploie
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(4, 2, 4)</annotation></semantics></math>,
+total 10.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mn>1</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mfrac><mrow><mn>4</mn><mi>/</mi><mn>10</mn></mrow><mrow><mn>12</mn><mi>/</mi><mn>52</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>0</mn><mo>,</mo><mn>400</mn></mrow><mrow><mn>0</mn><mo>,</mo><mn>231</mn></mrow></mfrac><mo>=</mo><mn>1</mn><mo>,</mo><mn>733</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mn>2</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mfrac><mrow><mn>2</mn><mi>/</mi><mn>10</mn></mrow><mrow><mn>18</mn><mi>/</mi><mn>52</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>0</mn><mo>,</mo><mn>200</mn></mrow><mrow><mn>0</mn><mo>,</mo><mn>346</mn></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>578</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mn>3</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mfrac><mrow><mn>4</mn><mi>/</mi><mn>10</mn></mrow><mrow><mn>22</mn><mi>/</mi><mn>52</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>0</mn><mo>,</mo><mn>400</mn></mrow><mrow><mn>0</mn><mo>,</mo><mn>423</mn></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>945</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+SLQ_1 &amp;= \frac{4/10}{12/52} = \frac{0{,}400}{0{,}231} = 1{,}733 \\
+SLQ_2 &amp;= \frac{2/10}{18/52} = \frac{0{,}200}{0{,}346} = 0{,}578 \\
+SLQ_3 &amp;= \frac{4/10}{22/52} = \frac{0{,}400}{0{,}423} = 0{,}945
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>La région est agricole. Elle garde 57,8 % de ses achats industriels.
+Par exemple :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mn>21</mn><mrow><mi>r</mi><mi>r</mi></mrow></msubsup><mo>=</mo><mn>0</mn><mo>,</mo><mn>237</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>578</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>137</mn></mrow><annotation encoding="application/x-tex">a^{rr}_{21} = 0{,}237 \times 0{,}578 = 0{,}137</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>L’effet de taille</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">log</mi><mo>&#8289;</mo></mrow><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>10</mn><mi>/</mi><mn>52</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mo>,</mo><mn>254</mn></mrow><annotation encoding="application/x-tex">\log_2(1 + 10/52) = 0{,}254</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0</mn><mo>,</mo><msup><mn>254</mn><mrow><mn>0</mn><mo>,</mo><mn>3</mn></mrow></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>663</mn></mrow><annotation encoding="application/x-tex">\lambda = 0{,}254^{0{,}3} = 0{,}663</annotation></semantics></math>.
+Alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mi>L</mi><msub><mi>Q</mi><mn>21</mn></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>663</mn><mo>×</mo><mfrac><mrow><mn>0</mn><mo>,</mo><mn>578</mn></mrow><mrow><mn>1</mn><mo>,</mo><mn>733</mn></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>221</mn></mrow><annotation encoding="application/x-tex">FLQ_{21} = 0{,}663 \times \frac{0{,}578}{1{,}733} = 0{,}221</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>a</mi><mn>21</mn><mrow><mi>r</mi><mi>r</mi></mrow></msubsup><mo>=</mo><mn>0</mn><mo>,</mo><mn>237</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>221</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>052</mn></mrow><annotation encoding="application/x-tex">a^{rr}_{21} = 0{,}237 \times 0{,}221 = 0{,}052</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>Les deux méthodes donnent 0,137 et 0,052 pour la même case.
+<strong>L’écart est énorme.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Deux régions, deux branches (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">20</span>,  <span class="dv">8</span>,  <span class="dv">6</span>),</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>           <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">35</span>,  <span class="dv">5</span>,  <span class="dv">7</span>),</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>           <span class="fu">c</span>( <span class="dv">6</span>,  <span class="dv">4</span>, <span class="dv">40</span>, <span class="dv">28</span>),</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>           <span class="fu">c</span>( <span class="dv">9</span>,  <span class="dv">8</span>, <span class="dv">22</span>, <span class="dv">45</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">200</span>, <span class="dv">180</span>, <span class="dv">260</span>, <span class="dv">240</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>noms <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;R1.A&quot;</span>, <span class="st">&quot;R1.B&quot;</span>, <span class="st">&quot;R2.A&quot;</span>, <span class="st">&quot;R2.B&quot;</span>); <span class="fu">dimnames</span>(Z) <span class="ot">&lt;-</span> <span class="fu">list</span>(noms, noms)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">sweep</span>(Z, <span class="dv">2</span>, x, <span class="st">&quot;/&quot;</span>); L <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">diag</span>(<span class="dv">4</span>) <span class="sc">-</span> A)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>intra <span class="ot">&lt;-</span> A; intra[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="dv">3</span><span class="sc">:</span><span class="dv">4</span>] <span class="ot">&lt;-</span> <span class="dv">0</span>; intra[<span class="dv">3</span><span class="sc">:</span><span class="dv">4</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="dv">0</span>       <span class="co"># on coupe le commerce entre régions</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="at">complet =</span> <span class="fu">colSums</span>(L), <span class="at">coupe =</span> <span class="fu">colSums</span>(<span class="fu">solve</span>(<span class="fu">diag</span>(<span class="dv">4</span>) <span class="sc">-</span> intra)))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(m, <span class="at">oubli_pct =</span> <span class="dv">100</span> <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> m[<span class="dv">2</span>, ] <span class="sc">/</span> m[<span class="dv">1</span>, ])), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Deux régions, deux branches (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.1">
+<pre><code>           R1.A  R1.B  R2.A  R2.B
+complet   1.540 1.578 1.428 1.540
+coupe     1.387 1.433 1.324 1.421
+oubli_pct 9.952 9.218 7.269 7.725</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Couper le commerce entre régions fait perdre 7 à 10 % du
+multiplicateur.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>r1 <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>; r2 <span class="ot">&lt;-</span> <span class="dv">3</span><span class="sc">:</span><span class="dv">4</span>; I2 <span class="ot">&lt;-</span> <span class="fu">diag</span>(<span class="dv">2</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>L11 <span class="ot">&lt;-</span> <span class="fu">solve</span>(I2 <span class="sc">-</span> A[r1, r1] <span class="sc">-</span> A[r1, r2] <span class="sc">%*%</span> <span class="fu">solve</span>(I2 <span class="sc">-</span> A[r2, r2]) <span class="sc">%*%</span> A[r2, r1])   <span class="co"># (T10.2)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(L11 <span class="sc">-</span> L[r1, r1]))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.2">
+<pre><code>[1] 2.22045e-16</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Deux régions, deux branches (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">seule =</span> <span class="fu">colSums</span>(<span class="fu">solve</span>(I2 <span class="sc">-</span> A[r1, r1])), <span class="at">avec_retour =</span> <span class="fu">colSums</span>(L11), <span class="at">region_2 =</span> <span class="fu">colSums</span>(L[r2, r1])), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.3">
+<pre><code>              R1.A   R1.B
+seule       1.3872 1.4327
+avec_retour 1.3977 1.4428
+region_2    0.1428 0.1354</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’effet retour est très petit ici. L’effet sur
+l’<strong>autre</strong> région est bien plus grand : c’est lui que l’on
+oublie.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Les quotients (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre tip methode"
+data-title="Algorithme : régionaliser une matrice">
+<ol type="1">
+<li>Calculer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>L</mi><mi>Q</mi></mrow><annotation encoding="application/x-tex">SLQ</annotation></semantics></math>
+avec les emplois.</li>
+<li>Calculer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>,
+puis la matrice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mi>L</mi><mi>Q</mi></mrow><annotation encoding="application/x-tex">FLQ</annotation></semantics></math>.</li>
+<li>Remplacer tout ce qui dépasse 1 par 1.</li>
+<li>Multiplier, case par case, par la matrice nationale.</li>
+<li>Inverser, et vérifier l’encadrement (T10.6).</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Les quotients (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>regionaliser <span class="ot">&lt;-</span> <span class="cf">function</span>(A, Er, En, <span class="at">d =</span> <span class="fl">0.3</span>) {</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  slq <span class="ot">&lt;-</span> (Er <span class="sc">/</span> <span class="fu">sum</span>(Er)) <span class="sc">/</span> (En <span class="sc">/</span> <span class="fu">sum</span>(En))</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  lambda <span class="ot">&lt;-</span> <span class="fu">log2</span>(<span class="dv">1</span> <span class="sc">+</span> <span class="fu">sum</span>(Er) <span class="sc">/</span> <span class="fu">sum</span>(En))<span class="sc">^</span>d</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  flq <span class="ot">&lt;-</span> lambda <span class="sc">*</span> <span class="fu">outer</span>(slq, slq, <span class="st">&quot;/&quot;</span>); <span class="fu">diag</span>(flq) <span class="ot">&lt;-</span> lambda <span class="sc">*</span> slq</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">slq =</span> slq, <span class="at">lambda =</span> lambda, <span class="at">SLQ =</span> A <span class="sc">*</span> <span class="fu">pmin</span>(<span class="dv">1</span>, slq), <span class="at">FLQ =</span> A <span class="sc">*</span> <span class="fu">pmin</span>(<span class="dv">1</span>, flq))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>T <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;io/donnees/eco3_tes.csv&quot;</span>, <span class="at">row.names =</span> <span class="dv">1</span>); br <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;AGR&quot;</span>, <span class="st">&quot;IND&quot;</span>, <span class="st">&quot;SER&quot;</span>)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>PB <span class="ot">&lt;-</span> <span class="fu">unlist</span>(T[<span class="st">&quot;PB&quot;</span>, br]); delta <span class="ot">&lt;-</span> PB <span class="sc">/</span> <span class="fu">unlist</span>(T[<span class="st">&quot;RES&quot;</span>, br])</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>Ad <span class="ot">&lt;-</span> <span class="fu">sweep</span>(delta <span class="sc">*</span> <span class="fu">as.matrix</span>(T[br, br]), <span class="dv">2</span>, PB, <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">regionaliser</span>(Ad, <span class="at">Er =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">2</span>, <span class="dv">4</span>), <span class="at">En =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">18</span>, <span class="dv">22</span>))</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(r<span class="sc">$</span>slq, <span class="dv">3</span>); <span class="fu">round</span>(r<span class="sc">$</span>lambda, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Les quotients (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.4">
+<pre><code>[1] 1.733 0.578 0.945</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.4">
+<pre><code>[1] 0.663</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.5" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">SLQ =</span> r<span class="sc">$</span>SLQ[<span class="st">&quot;IND&quot;</span>, <span class="st">&quot;AGR&quot;</span>], <span class="at">FLQ =</span> r<span class="sc">$</span>FLQ[<span class="st">&quot;IND&quot;</span>, <span class="st">&quot;AGR&quot;</span>])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.5">
+<pre><code>      SLQ       FLQ 
+0.1369547 0.0523625 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme">
+<h2>Les quotients (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.6" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>mult <span class="ot">&lt;-</span> <span class="cf">function</span>(A) <span class="fu">colSums</span>(<span class="fu">solve</span>(<span class="fu">diag</span>(<span class="fu">nrow</span>(A)) <span class="sc">-</span> A))</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">pays =</span> <span class="fu">mult</span>(Ad), <span class="at">SLQ =</span> <span class="fu">mult</span>(r<span class="sc">$</span>SLQ), <span class="at">FLQ =</span> <span class="fu">mult</span>(r<span class="sc">$</span>FLQ)), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.6">
+<pre><code>       AGR   IND   SER
+pays 1.743 1.560 1.725
+SLQ  1.511 1.396 1.536
+FLQ  1.278 1.320 1.349</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’encadrement est respecté. Mais le résultat dépend beaucoup de la
+méthode.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : les régions d’Algérie">
+<h2>Ce qui existe, ce qui manque (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Réel</strong> : le tableau national de 2023, et la
+population des 48 wilayas au recensement de 2008.</li>
+<li><strong>Absent</strong> : la production ou l’emploi <strong>par
+branche</strong> dans chaque wilaya.</li>
+</ul>
+</div>
+<div class="etape">
+<p>Sans emploi par branche, on ne peut pas calculer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">SLQ_i</annotation></semantics></math>.
+On ne l’invente pas. On pose une hypothèse claire : <em>la région a la
+même structure que le pays</em>. Alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>L</mi><msub><mi>Q</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">SLQ_i = 1</annotation></semantics></math>
+partout, et (T10.5) se réduit à :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>A</mi><mrow><mi>r</mi><mi>r</mi></mrow></msup><mo>=</mo><mi>λ</mi><mspace width="0.167em"></mspace><mi>A</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>λ</mi><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">[</mo><msub><mrow><mi mathvariant="normal">log</mi><mo>&#8289;</mo></mrow><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>p</mi><mi>r</mi></msub><mo stretchy="false" form="postfix">)</mo><msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">]</mo><mi>d</mi></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(T10.7)</mtext></mrow><annotation encoding="application/x-tex">
+A^{rr} = \lambda\, A, \qquad \lambda = \big[\log_2(1 + p_r)\big]^{d} \qquad \text{(T10.7)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mi>r</mi></msub><annotation encoding="application/x-tex">p_r</annotation></semantics></math>
+est la part de la région dans la population. On ne mesure donc qu’une
+seule chose : <strong>l’effet de la taille</strong>.</p>
+</div>
+<div class="etape">
+<p><strong>À la main, pour Béjaïa.</strong> La wilaya compte 912 577
+habitants, soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>r</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>0268</mn></mrow><annotation encoding="application/x-tex">p_r = 0{,}0268</annotation></semantics></math>.
+Alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">log</mi><mo>&#8289;</mo></mrow><mn>2</mn></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>0268</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mo>,</mo><mn>0381</mn></mrow><annotation encoding="application/x-tex">\log_2(1{,}0268) = 0{,}0381</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0</mn><mo>,</mo><msup><mn>0381</mn><mrow><mn>0</mn><mo>,</mo><mn>3</mn></mrow></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>375</mn></mrow><annotation encoding="application/x-tex">\lambda = 0{,}0381^{0{,}3} = 0{,}375</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : les régions d’Algérie">
+<h2>Ce qui existe, ce qui manque (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.7" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;ateliers/donnees/wilayas_indicateurs_2008.csv&quot;</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>part <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">tapply</span>(w<span class="sc">$</span>population, w<span class="sc">$</span>zone, sum), <span class="at">Bejaia =</span> w<span class="sc">$</span>population[w<span class="sc">$</span>wilaya <span class="sc">==</span> <span class="st">&quot;Bejaia&quot;</span>]) <span class="sc">/</span> <span class="fu">sum</span>(w<span class="sc">$</span>population)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>lambda <span class="ot">&lt;-</span> <span class="cf">function</span>(p, <span class="at">d =</span> <span class="fl">0.3</span>) <span class="fu">log2</span>(<span class="dv">1</span> <span class="sc">+</span> p)<span class="sc">^</span>d</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>dz <span class="ot">&lt;-</span> <span class="fu">modele_domestique</span>(<span class="fu">lire_tes</span>(<span class="dv">2023</span>))</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>choix <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;BTP&quot;</span>, <span class="st">&quot;IAA&quot;</span>, <span class="st">&quot;ISM&quot;</span>, <span class="st">&quot;TRC&quot;</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>local <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">sapply</span>(part, <span class="cf">function</span>(p) <span class="fu">mult</span>(<span class="fu">lambda</span>(p) <span class="sc">*</span> dz<span class="sc">$</span>A)[choix]))</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">part =</span> part, <span class="at">lambda =</span> <span class="fu">lambda</span>(part), local), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.7">
+<pre><code>                part lambda   BTP   IAA   ISM   TRC
+Hauts-Plateaux 0.274  0.729 1.177 1.367 1.253 1.158
+Nord           0.631  0.901 1.229 1.466 1.327 1.202
+Sud            0.095  0.543 1.125 1.265 1.180 1.114
+Bejaia         0.027  0.375 1.083 1.179 1.119 1.076</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : les régions d’Algérie">
+<h2>Ce qui existe, ce qui manque (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.8" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mult</span>(dz<span class="sc">$</span>A)[choix], <span class="dv">3</span>)                       <span class="co"># le pays entier</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.8">
+<pre><code>  BTP   IAA   ISM   TRC 
+1.262 1.526 1.373 1.228 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Lecture</strong>, dans ce scénario :</p>
+</div>
+<div class="etape">
+<ul>
+<li>Une dépense de 100 dans le BTP entraîne 126 de production dans le
+pays.</li>
+<li>108 restent dans la wilaya, et 18 vont ailleurs en Algérie.</li>
+<li>Sur les 26 dinars d’entraînement, la wilaya n’en garde donc que
+8.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : les régions d’Algérie">
+<h2>Le paramètre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+change-t-il la conclusion ? (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.9" lang="R">
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>ds <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span>, <span class="fl">0.4</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>sens <span class="ot">&lt;-</span> <span class="fu">sapply</span>(ds, <span class="cf">function</span>(d) <span class="fu">mult</span>(<span class="fu">lambda</span>(part[<span class="st">&quot;Bejaia&quot;</span>], d) <span class="sc">*</span> dz<span class="sc">$</span>A)[choix])</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(sens) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;d=&quot;</span>, ds)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(sens, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.9">
+<pre><code>    d=0.1 d=0.2 d=0.3 d=0.4
+BTP 1.174 1.119 1.083 1.058
+IAA 1.362 1.253 1.179 1.127
+ISM 1.250 1.171 1.119 1.084
+TRC 1.156 1.109 1.076 1.054</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’ordre des branches ne change pas. Le niveau change. On présente
+donc une <strong>fourchette</strong>, jamais un seul nombre.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les données réelles : les régions d’Algérie">
+<h2>Le paramètre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+change-t-il la conclusion ? (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning" data-title="Ce que ce calcul ne dit pas">
+<ul>
+<li>Il ne décrit pas la vraie wilaya : elle n’a pas la structure du
+pays.</li>
+<li>La population de 2008 remplace l’emploi de 2023.</li>
+<li>Le paramètre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+vient d’études faites dans d’autres pays.</li>
+<li>Pour conclure sur une wilaya, il faut une enquête auprès de ses
+entreprises.</li>
+</ul>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (à la main).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>3</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>5</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">A = \begin{pmatrix} 0{,}2 &amp; 0{,}3 \\ 0{,}1 &amp; 0{,}5 \end{pmatrix}</annotation></semantics></math>,
+une branche et deux régions. Calculez l’effet de 100 dans la région 1,
+l’effet retour, et l’effet sur la région 2.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">det</mi><mo>&#8289;</mo></mrow><mo>=</mo><mn>0</mn><mo>,</mo><mn>8</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>5</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>3</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>37</mn></mrow><annotation encoding="application/x-tex">\det = 0{,}8 \times 0{,}5 - 0{,}3 \times 0{,}1 = 0{,}37</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mn>11</mn></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>37</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>351</mn></mrow><annotation encoding="application/x-tex">L^{11} = 0{,}5 / 0{,}37 = 1{,}351</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>L</mi><mn>21</mn></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>37</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>270</mn></mrow><annotation encoding="application/x-tex">L^{21} = 0{,}1 / 0{,}37 = 0{,}270</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>La région 1 seule donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>8</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">1/0{,}8 = 1{,}25</annotation></semantics></math>.
+Donc : 125 sans retour, 10,1 de retour, 27,0 dans la région 2. Le total
+est 162,2.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (programmer). Dans l’exemple à quatre
+branches-régions, multipliez les blocs de commerce
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>A</mi><mn>12</mn></msup><annotation encoding="application/x-tex">A^{12}</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>A</mi><mn>21</mn></msup><annotation encoding="application/x-tex">A^{21}</annotation></semantics></math>
+par 3. Que devient l’erreur faite en coupant les régions ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.10" lang="R">
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>A3 <span class="ot">&lt;-</span> A; A3[r1, r2] <span class="ot">&lt;-</span> <span class="dv">3</span> <span class="sc">*</span> A[r1, r2]; A3[r2, r1] <span class="ot">&lt;-</span> <span class="dv">3</span> <span class="sc">*</span> A[r2, r1]</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">rho =</span> <span class="fu">rayon</span>(A3))                                 <span class="co"># toujours vérifier</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.10">
+<pre><code>     rho 
+0.465895 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.11" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> <span class="fu">mult</span>(intra) <span class="sc">/</span> <span class="fu">mult</span>(A3)), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.11">
+<pre><code>R1.A R1.B R2.A R2.B 
+28.6 26.9 22.8 23.9 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Plus les régions échangent, plus l’erreur est grande.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (votre wilaya). Choisissez une autre
+wilaya. Calculez la part locale d’une dépense de 100 en BTP, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+de 0,1 à 0,4. Rédigez deux phrases prudentes.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Voici Alger :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.12" lang="R">
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> w<span class="sc">$</span>population[w<span class="sc">$</span>wilaya <span class="sc">==</span> <span class="st">&quot;Alger&quot;</span>] <span class="sc">/</span> <span class="fu">sum</span>(w<span class="sc">$</span>population)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">part =</span> p, <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="at">d01 =</span> <span class="fl">0.1</span>, <span class="at">d02 =</span> <span class="fl">0.2</span>, <span class="at">d03 =</span> <span class="fl">0.3</span>, <span class="at">d04 =</span> <span class="fl">0.4</span>), <span class="cf">function</span>(d) <span class="fu">mult</span>(<span class="fu">lambda</span>(p, d) <span class="sc">*</span> dz<span class="sc">$</span>A)[[<span class="st">&quot;BTP&quot;</span>]])), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.12">
+<pre><code> part   d01   d02   d03   d04 
+0.088 1.201 1.156 1.122 1.096 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>« Si Alger avait la structure du pays, entre 110 et 120 dinars de
+production resteraient dans la wilaya pour 100 dépensés. Ce calcul ne
+tient compte que de sa taille. »</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Analyse input-output · fiche T10</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
