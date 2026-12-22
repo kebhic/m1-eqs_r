@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2 · De R à Python — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>P2 · De R à Python</h1><div class="sous">Chapitre 9 · Passerelles vers le M2</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Où chaque acquis sera réemployé</li>
+<li>Sept habitudes de R qui trompent en Python</li>
+<li>Les mêmes gestes sur un tableau</li>
+<li>Ce que R garde pour lui</li>
+<li>Trois conseils pour les premières semaines de M2</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>D’après le programme affiché sur la page d’accueil du cours de M2
+(douze chapitres de langage, puis sept ateliers).</p>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cours de M2 — Python</th>
+<th>Acquis de M1 — R</th>
+<th>Chapitres de M1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Installer Python, syntaxe ; reproductibilité</td>
+<td>Projet, script, session vide</td>
+<td>1, 2, 33</td>
+</tr>
+<tr>
+<td>Nombres, flottants, module <code>math</code></td>
+<td>Types numériques, précision des flottants</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Chaînes, listes et tuples</td>
+<td>Chaînes ; vecteurs et listes</td>
+<td>3, 4, 7, 19</td>
+</tr>
+<tr>
+<td>Conditions, dictionnaires, ensembles</td>
+<td>Conditions ; listes nommées</td>
+<td>7, 9</td>
+</tr>
+<tr>
+<td>Boucles, fonctions, classes, fichiers, exceptions</td>
+<td>Boucles, fonctions, S3, lecture de fichiers,
+<code>tryCatch()</code></td>
+<td>10 à 14, 18</td>
+</tr>
+<tr>
+<td>NumPy</td>
+<td>Vecteurs, matrices, vectorisation, algèbre</td>
+<td>4, 6, 15</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cours de M2 — Python</th>
+<th>Acquis de M1 — R</th>
+<th>Chapitres de M1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pandas</td>
+<td>Tableaux de données, import, manipulation</td>
+<td>8, 18 à 20</td>
+</tr>
+<tr>
+<td>Matplotlib et Seaborn</td>
+<td>Graphiques</td>
+<td>22</td>
+</tr>
+<tr>
+<td>SciPy</td>
+<td>Optimisation, racines, intégration, lois</td>
+<td>16, 17</td>
+</tr>
+<tr>
+<td>statsmodels</td>
+<td>Régression, diagnostics, logit, séries</td>
+<td>24 à 29</td>
+</tr>
+<tr>
+<td>scikit-learn</td>
+<td>Apprentissage, validation croisée, pénalisation, arbres</td>
+<td>30 à 32</td>
+</tr>
+<tr>
+<td>PyTorch</td>
+<td>Un neurone est un logit ; réseau minimal</td>
+<td>32</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cours de M2 — Python</th>
+<th>Acquis de M1 — R</th>
+<th>Chapitres de M1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Atelier algèbre linéaire, atelier input-output</td>
+<td>Algèbre matricielle, <code>solve()</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td>Atelier statistique et probabilités</td>
+<td>Lois, simulation, estimation, tests</td>
+<td>17, 23</td>
+</tr>
+<tr>
+<td>Atelier micro, macro et finance</td>
+<td>Fonctions, optimisation, valeur actuelle</td>
+<td>11, 16</td>
+</tr>
+<tr>
+<td>Atelier économétrie</td>
+<td>Partie VI</td>
+<td>24 à 29</td>
+</tr>
+<tr>
+<td>Atelier analyse des données</td>
+<td>ACP, approfondissement A3</td>
+<td>32, A3</td>
+</tr>
+<tr>
+<td>Atelier ML, DL et IA</td>
+<td>Partie VII</td>
+<td>30 à 32</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Aucune ligne n’est vide : tout ce que le cours de Python aborde a été
+rencontré en R. L’effort de M2 porte sur une <strong>syntaxe</strong> et
+un <strong>écosystème</strong>, pas sur des notions nouvelles.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>Sept habitudes de R qui trompent en Python</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les extraits Python ci-dessous ne sont pas exécutés dans ce document
+; ils ont été vérifiés séparément. Le côté R est exécuté.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>1. Les indices commencent à zéro (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>La règle.</strong> Le même tableau de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+valeurs est numéroté de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+en R, et de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0</mn><annotation encoding="application/x-tex">0</annotation></semantics></math>
+à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n - 1</annotation></semantics></math>
+en Python :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mtext mathvariant="normal">Python</mtext></msub><mo>=</mo><msub><mi>i</mi><mtext mathvariant="normal">R</mtext></msub><mo>−</mo><mn>1</mn><mo>,</mo><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">R : </mtext><mspace width="0.333em"></mspace></mrow><mi>a</mi><mspace width="-0.167em"></mspace><mo>:</mo><mspace width="-0.167em"></mspace><mi>b</mi><mspace width="0.278em"></mspace><mo>↔</mo><mspace width="0.278em"></mspace><mrow><mtext mathvariant="normal">Python : </mtext><mspace width="0.333em"></mspace></mrow><mo stretchy="false" form="prefix">(</mo><mi>a</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mspace width="-0.167em"></mspace><mo>:</mo><mspace width="-0.167em"></mspace><mi>b</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P2.1)</mtext></mrow><annotation encoding="application/x-tex">
+i_{\text{Python}} = i_{\text{R}} - 1, \qquad \text{R : } a\!:\!b \;\longleftrightarrow\; \text{Python : } (a - 1)\!:\!b \qquad \text{(P2.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Dans les deux cas, on obtient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>−</mo><mi>a</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">b - a + 1</annotation></semantics></math>
+éléments.</p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, avec les valeurs 10, 20, 30, 40, 50 :</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Valeur</th>
+<th>10</th>
+<th>20</th>
+<th>30</th>
+<th>40</th>
+<th>50</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Indice en R</td>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>4</td>
+<td>5</td>
+</tr>
+<tr>
+<td>Indice en Python</td>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+<td>3</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Pour prendre 20 et 30, on écrit <code>2:3</code> en R. La règle
+(P2.1) donne <code>1:3</code> en Python.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>1. Les indices commencent à zéro (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>, <span class="dv">50</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>x[<span class="dv">1</span>]; x[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.1">
+<pre><code>[1] 10</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.1">
+<pre><code>[1] 20 30</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>1. Les indices commencent à zéro (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.2" lang="Code">
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>x = [10, 20, 30, 40, 50]</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>x[0]        # 10 : le premier élément a l&#39;indice 0</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>x[1:3]      # [20, 30] : de l&#39;indice 1 inclus à l&#39;indice 3 exclu</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>x[-1]       # 50 : le dernier</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Deux pièges : le premier indice est <strong>0</strong> ; la borne de
+fin d’une tranche est <strong>exclue</strong>. Et <code>x[-1]</code>,
+qui en R <strong>retire</strong> le premier élément, désigne en Python
+le <strong>dernier</strong>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>2. Affecter ne copie pas (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Le raisonnement.</strong> Un nom désigne une valeur. La
+question est : après <code>b &lt;- a</code>, y a-t-il une valeur ou deux
+?</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Étape</th>
+<th>R</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>on crée <code>a</code></td>
+<td>a → (1, 2, 3)</td>
+<td>a → liste n° 1 : (1, 2, 3)</td>
+</tr>
+<tr>
+<td><code>b</code> reçoit <code>a</code></td>
+<td>b → (1, 2, 3)</td>
+<td>b → <strong>la même</strong> liste n° 1</td>
+</tr>
+<tr>
+<td>le premier élément de <code>b</code> devient 99</td>
+<td>b → (99, 2, 3), copie</td>
+<td>liste n° 1 : (99, 2, 3)</td>
+</tr>
+<tr>
+<td>que vaut <code>a</code> ?</td>
+<td>(1, 2, 3)</td>
+<td>(99, 2, 3)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>2. Affecter ne copie pas (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> a</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>b[<span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">99</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>a                     <span class="co"># a n&#39;a pas changé : R a copié</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.3">
+<pre><code>[1] 1 2 3</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.4" lang="Code">
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>a = [1, 2, 3]</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>b = a</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>b[0] = 99</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>a           # [99, 2, 3] : a a changé, b et a désignent la même liste</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>b = a.copy()   # pour une vraie copie</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>2. Affecter ne copie pas (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En R, modifier <code>b</code> laisse <code>a</code> intact. En
+Python, <code>b = a</code> donne un second <strong>nom</strong> à la
+même liste. C’est la première source d’erreurs d’un utilisateur de
+R.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>3. Une liste n’est pas un vecteur (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Deux sens du mot « multiplier ».</strong> Pour un vecteur,
+c’est l’opération de l’algèbre. Pour une liste, c’est une répétition
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><mn>2</mn><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">contre</mtext><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo>,</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P2.2)</mtext></mrow><annotation encoding="application/x-tex">
+2 \times (x_1, \dots, x_n) = (2x_1, \dots, 2x_n) \qquad \text{contre} \qquad (x_1, \dots, x_n, x_1, \dots, x_n) \qquad \text{(P2.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>R suit toujours la première règle. Python suit la seconde pour une
+liste, et la première pour un tableau NumPy.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.5" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>x <span class="sc">*</span> <span class="dv">2</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.5">
+<pre><code>[1]  20  40  60  80 100</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>3. Une liste n’est pas un vecteur (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.6" lang="Code">
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>x = [10, 20, 30]</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>x * 2                    # [10, 20, 30, 10, 20, 30] : la liste est répétée</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>[v * 2 for v in x]       # [20, 40, 60]</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>import numpy as np</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>np.array(x) * 2          # array([20, 40, 60]) : le calcul vectorisé demande NumPy</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>La vectorisation, naturelle en R, vient en Python d’une bibliothèque
+: NumPy.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>4. Le retrait fait partie de la syntaxe (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>La formule</strong>, la même dans les deux langages :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>T</mi></munderover><mfrac><msub><mi>F</mi><mi>t</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P2.3)</mtext></mrow><annotation encoding="application/x-tex">
+VAN = \sum_{t=0}^{T} \frac{F_t}{(1 + r)^t} \qquad \text{(P2.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mn>400</mn><mo>,</mo><mn>400</mn><mo>,</mo><mn>400</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">F = (-1\,000, 400, 400, 400)</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>8</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">r = 8\,\%</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo>=</mo><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mfrac><mn>400</mn><mrow><mn>1</mn><mo>,</mo><mn>08</mn></mrow></mfrac><mo>+</mo><mfrac><mn>400</mn><mrow><mn>1</mn><mo>,</mo><mn>1664</mn></mrow></mfrac><mo>+</mo><mfrac><mn>400</mn><mrow><mn>1</mn><mo>,</mo><mn>2597</mn></mrow></mfrac><mo>=</mo><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>370</mn><mo>,</mo><mn>37</mn><mo>+</mo><mn>342</mn><mo>,</mo><mn>94</mn><mo>+</mo><mn>317</mn><mo>,</mo><mn>53</mn><mo>=</mo><mn>30</mn><mo>,</mo><mn>84</mn></mrow><annotation encoding="application/x-tex">
+VAN = -1\,000 + \frac{400}{1{,}08} + \frac{400}{1{,}1664} + \frac{400}{1{,}2597}
+= -1\,000 + 370{,}37 + 342{,}94 + 317{,}53 = 30{,}84
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Ici, l’indice commence à zéro par nature :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t = 0</annotation></semantics></math>
+est aujourd’hui. En R, il faut construire les périodes. En Python,
+<code>enumerate()</code> les donne directement.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>4. Le retrait fait partie de la syntaxe (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.7" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  periodes <span class="ot">&lt;-</span> <span class="dv">0</span><span class="sc">:</span>(<span class="fu">length</span>(flux) <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>periodes)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">van</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000</span>, <span class="dv">400</span>, <span class="dv">400</span>, <span class="dv">400</span>), <span class="fl">0.08</span>), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.7">
+<pre><code>[1] 30.84</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.8" lang="Code">
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>def van(flux, taux):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    return sum(f / (1 + taux) ** t for t, f in enumerate(flux))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>round(van([-1000, 400, 400, 400], 0.08), 2)   # 30.84</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>4. Le retrait fait partie de la syntaxe (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pas d’accolades : le <strong>retrait</strong> délimite le corps de la
+fonction. <code>return</code> est obligatoire ; la puissance s’écrit
+<code>**</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>5. Fonctions et méthodes</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En R, on écrit <code>mean(x)</code>, <code>nrow(d)</code>,
+<code>summary(m)</code> : une fonction, appliquée à un objet. En Python,
+beaucoup d’opérations sont des <strong>méthodes</strong>, écrites après
+l’objet : <code>x.mean()</code>, <code>d.shape</code>,
+<code>m.summary()</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>6. Les opérateurs qui diffèrent</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Opération</th>
+<th>R</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Affectation</td>
+<td><code>x &lt;- 3</code></td>
+<td><code>x = 3</code></td>
+</tr>
+<tr>
+<td>Puissance</td>
+<td><code>2^3</code></td>
+<td><code>2 ** 3</code></td>
+</tr>
+<tr>
+<td>Division entière, reste</td>
+<td><code>7 %/% 2</code>, <code>7 %% 2</code></td>
+<td><code>7 // 2</code>, <code>7 % 2</code></td>
+</tr>
+<tr>
+<td>Et, ou, non (scalaires)</td>
+<td><code>&amp;&amp;</code>, <code>||</code>, <code>!</code></td>
+<td><code>and</code>, <code>or</code>, <code>not</code></td>
+</tr>
+<tr>
+<td>Vrai, faux, absent</td>
+<td><code>TRUE</code>, <code>FALSE</code>, <code>NULL</code></td>
+<td><code>True</code>, <code>False</code>, <code>None</code></td>
+</tr>
+<tr>
+<td>Valeur manquante</td>
+<td><code>NA</code></td>
+<td><code>NaN</code> (NumPy, pandas)</td>
+</tr>
+<tr>
+<td>Suite d’entiers</td>
+<td><code>1:5</code></td>
+<td><code>range(1, 6)</code></td>
+</tr>
+<tr>
+<td>Appartenance</td>
+<td><code>x %in% y</code></td>
+<td><code>x in y</code></td>
+</tr>
+<tr>
+<td>Commentaire</td>
+<td><code>#</code></td>
+<td><code>#</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Sept habitudes de R qui trompent en Python">
+<h2>7. Rien n’est chargé d’avance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>R sait calculer une racine, une moyenne, une régression dès
+l’ouverture. Python de base ne connaît ni <code>sqrt</code>, ni les
+tableaux, ni les graphiques : on <strong>importe</strong> un module pour
+chaque usage (<code>import math</code>, <code>import numpy as np</code>,
+<code>import pandas as pd</code>).</p>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes gestes sur un tableau">
+<h2>Les mêmes gestes sur un tableau (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Les trois gestes, en mathématiques.</strong> Le tableau est
+une matrice de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+lignes et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+colonnes. Filtrer, c’est définir un ensemble de lignes. Résumer, c’est
+calculer une moyenne dans chaque groupe
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>:</mo><msub><mi>R</mi><mi>i</mi></msub><mo>&gt;</mo><mn>100</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mi>g</mi></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>n</mi><mi>g</mi></msub></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>g</mi></mrow></munder><msub><mi>R</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P2.4)</mtext></mrow><annotation encoding="application/x-tex">
+E = \{i : R_i &gt; 100\,000\}, \qquad \bar R_g = \frac{1}{n_g} \sum_{i \in g} R_i \qquad \text{(P2.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, avec les sommes des revenus connus par
+région :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>727</mn><mspace width="0.167em"></mspace><mn>100</mn><mi>/</mi><mn>21</mn><mo>=</mo><mn>82</mn><mspace width="0.167em"></mspace><mn>243</mn></mrow><annotation encoding="application/x-tex">1\,727\,100/21 = 82\,243</annotation></semantics></math>
+DA au Centre,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mn>641</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mn>28</mn><mo>=</mo><mn>94</mn><mspace width="0.167em"></mspace><mn>321</mn></mrow><annotation encoding="application/x-tex">2\,641\,000/28 = 94\,321</annotation></semantics></math>
+DA à l’Est,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mn>728</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mn>29</mn><mo>=</mo><mn>94</mn><mspace width="0.167em"></mspace><mn>069</mn></mrow><annotation encoding="application/x-tex">2\,728\,000/29 = 94\,069</annotation></semantics></math>
+DA à l’Ouest.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes gestes sur un tableau">
+<h2>Les mêmes gestes sur un tableau (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.9" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>menages <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/menages_propres.csv&quot;</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(menages)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.9">
+<pre><code>[1] 80  8</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes gestes sur un tableau">
+<h2>Les mêmes gestes sur un tableau (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.10" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(menages[menages<span class="sc">$</span>revenu <span class="sc">&gt;</span> <span class="dv">100000</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(menages<span class="sc">$</span>revenu), <span class="fu">c</span>(<span class="st">&quot;wilaya&quot;</span>, <span class="st">&quot;revenu&quot;</span>)], <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.10">
+<pre><code>       wilaya revenu
+1        Oran 113800
+5       Alger 101000
+6 Constantine 151400</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes gestes sur un tableau">
+<h2>Les mêmes gestes sur un tableau (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.11" lang="R">
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">tapply</span>(menages<span class="sc">$</span>revenu, menages<span class="sc">$</span>region, mean, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.11">
+<pre><code>Centre    Est  Ouest 
+ 82243  94321  94069 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.12" lang="Code">
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode default"><code class="sourceCode default"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>import pandas as pd</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>menages = pd.read_csv(&quot;data/menages_propres.csv&quot;)</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>menages.shape                                               # (80, 8)</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>menages[menages[&quot;revenu&quot;] &gt; 100000][[&quot;wilaya&quot;, &quot;revenu&quot;]].head(3)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>menages.groupby(&quot;region&quot;)[&quot;revenu&quot;].mean().round(0)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes gestes sur un tableau">
+<h2>Les mêmes gestes sur un tableau (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les mêmes trois gestes : dimensions, filtre et sélection, résumé par
+groupes. Les résultats sont identiques. Ce qui a été appris aux
+chapitres 8 et 20 se retrouve terme à terme.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les mêmes gestes sur un tableau">
+<h2>Les mêmes gestes sur un tableau (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Geste</th>
+<th>R de base</th>
+<th>dplyr</th>
+<th>pandas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filtrer des lignes</td>
+<td><code>d[d$x &gt; 0, ]</code></td>
+<td><code>filter()</code></td>
+<td><code>d[d["x"] &gt; 0]</code></td>
+</tr>
+<tr>
+<td>Choisir des colonnes</td>
+<td><code>d[, c("a", "b")]</code></td>
+<td><code>select()</code></td>
+<td><code>d[["a", "b"]]</code></td>
+</tr>
+<tr>
+<td>Créer une colonne</td>
+<td><code>d$z &lt;- …</code></td>
+<td><code>mutate()</code></td>
+<td><code>d["z"] = …</code></td>
+</tr>
+<tr>
+<td>Trier</td>
+<td><code>d[order(d$x), ]</code></td>
+<td><code>arrange()</code></td>
+<td><code>d.sort_values("x")</code></td>
+</tr>
+<tr>
+<td>Résumer par groupes</td>
+<td><code>aggregate()</code>, <code>tapply()</code></td>
+<td><code>group_by()</code> puis <code>summarise()</code></td>
+<td><code>d.groupby("g").agg(…)</code></td>
+</tr>
+<tr>
+<td>Joindre</td>
+<td><code>merge()</code></td>
+<td><code>left_join()</code></td>
+<td><code>d.merge(…)</code></td>
+</tr>
+<tr>
+<td>Long, large</td>
+<td><code>reshape()</code></td>
+<td><code>pivot_longer()</code>, <code>pivot_wider()</code></td>
+<td><code>melt()</code>, <code>pivot()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Ce que R garde pour lui">
+<h2>Ce que R garde pour lui</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Passer à Python n’est pas quitter R. En M2 et après, R reste souvent
+le meilleur outil pour : la statistique et l’économétrie classiques, où
+ses packages font référence ; les graphiques d’analyse ; les rapports
+Quarto, qui exécutent d’ailleurs aussi du Python.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois conseils pour les premières semaines de M2">
+<h2>Trois conseils pour les premières semaines de M2</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li><strong>Refaire en Python un TP de M1 que l’on maîtrise</strong> :
+on n’apprend alors qu’une chose à la fois, la syntaxe.</li>
+<li><strong>Vérifier avec R</strong> : un résultat obtenu dans les deux
+langages est un résultat contrôlé.</li>
+<li><strong>Chercher le concept, non la traduction</strong> : « comment
+résumer par groupes ? », et non « quel est l’équivalent de
+<code>tapply</code> ? ».</li>
+</ol>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Recherche et passerelles · fiche P2</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

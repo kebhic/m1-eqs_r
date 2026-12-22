@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P3 · De R au Big Data — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>P3 · De R au Big Data</h1><div class="sous">Chapitre 10 · Passerelles vers le M2</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Où chaque acquis sera réemployé</li>
+<li>Ce qui change avec le volume</li>
+<li>Les verbes de la manipulation sont ceux de SQL</li>
+<li>Découper, appliquer, réunir : l’idée de MapReduce</li>
+<li>Ce qui ne change pas</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>D’après le programme affiché sur la page d’accueil du cours de
+M2.</p>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cours de M2 — Big Data</th>
+<th>Acquis de M1 — R</th>
+<th>Chapitres de M1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qualité des données ; ranger, stocker, contrôler</td>
+<td>Importer, contrôler, nettoyer ; métadonnées</td>
+<td>18, 19, 34</td>
+</tr>
+<tr>
+<td>SQL : interroger une table</td>
+<td>Filtrer, sélectionner, trier</td>
+<td>8, 20</td>
+</tr>
+<tr>
+<td>SQL : résumer (<code>GROUP BY</code>)</td>
+<td>Résumer par groupes, <em>split-apply-combine</em></td>
+<td>12, 20</td>
+</tr>
+<tr>
+<td>SQL : relier (jointures)</td>
+<td><code>merge()</code>, clés, contrôle des jointures</td>
+<td>20</td>
+</tr>
+<tr>
+<td>SQL : fenêtres, gros fichiers</td>
+<td>Retards, cumuls ; approfondissement A4</td>
+<td>29, A4</td>
+</tr>
+<tr>
+<td>Répartir le calcul (MapReduce) ; Spark</td>
+<td><code>lapply()</code>, <code>Reduce()</code> : appliquer puis
+réunir</td>
+<td>12</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cours de M2 — Big Data</th>
+<th>Acquis de M1 — R</th>
+<th>Chapitres de M1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Descente de gradient</td>
+<td>Optimisation numérique, <code>optim()</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td>Bien évaluer</td>
+<td>Apprentissage, test, validation croisée</td>
+<td>30</td>
+</tr>
+<tr>
+<td>ACP ; arbres et boosting</td>
+<td>Arbres, forêts, boosting à la main, <code>prcomp()</code></td>
+<td>32</td>
+</tr>
+<tr>
+<td>Séries et réseaux de neurones</td>
+<td>Séries temporelles ; réseau minimal</td>
+<td>29, 32</td>
+</tr>
+<tr>
+<td>Textes</td>
+<td>Chaînes de caractères, expressions régulières</td>
+<td>19</td>
+</tr>
+<tr>
+<td>Prévoir n’est pas expliquer ; LASSO</td>
+<td>Expliquer ou prévoir ; lasso</td>
+<td>30, 31</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Où chaque acquis sera réemployé">
+<h2>Où chaque acquis sera réemployé (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cours de M2 — Big Data</th>
+<th>Acquis de M1 — R</th>
+<th>Chapitres de M1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Double apprentissage ; effets hétérogènes</td>
+<td>Régression, validation croisée, indicatrices et interactions</td>
+<td>24 à 27, 30</td>
+</tr>
+<tr>
+<td>Économétrie : de la régression à la double différence</td>
+<td>Moindres carrés, indicatrices, erreurs-types robustes</td>
+<td>24 à 27</td>
+</tr>
+<tr>
+<td>Projet</td>
+<td>Étude empirique complète, rapport Quarto</td>
+<td>33, 34</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Les images, les graphes et les modèles de langage n’ont pas
+d’antécédent direct en M1 ; ils reposent sur le réseau de neurones et
+l’algèbre matricielle des chapitres 15 et 32.</p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui change avec le volume">
+<h2>Ce qui change avec le volume (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Tout le cours de M1 repose sur une hypothèse jamais dite :
+<strong>les données tiennent dans la mémoire de l’ordinateur</strong>.
+<code>read.csv()</code> charge le fichier entier, puis l’on calcule.</p>
+</div>
+<div class="etape">
+<p><strong>La formule.</strong> Un nombre réel occupe 8 octets. Une
+table de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+lignes et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+colonnes de nombres occupe donc à peu près :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>8</mn><mo>×</mo><mi>n</mi><mo>×</mo><mi>k</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> octets</mtext></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P3.1)</mtext></mrow><annotation encoding="application/x-tex">
+M = 8 \times n \times k \text{ octets} \qquad \text{(P3.1)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui change avec le volume">
+<h2>Ce qui change avec le volume (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À la main</strong> :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mn>80</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> lignes</mtext></mrow><mo>×</mo><mn>8</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> colonnes</mtext></mrow><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mn>8</mn><mo>×</mo><mn>80</mn><mo>×</mo><mn>8</mn><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mn>120</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> octets, soit 5 Ko</mtext></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mn>50</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> millions de lignes</mtext></mrow><mo>×</mo><mn>10</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> colonnes</mtext></mrow><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mn>8</mn><mo>×</mo><mn>5</mn><mo>⋅</mo><msup><mn>10</mn><mn>7</mn></msup><mo>×</mo><mn>10</mn><mo>=</mo><mn>4</mn><mo>⋅</mo><msup><mn>10</mn><mn>9</mn></msup><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> octets, soit 4 Go</mtext></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+80 \text{ lignes} \times 8 \text{ colonnes} : \quad &amp; 8 \times 80 \times 8 = 5\,120 \text{ octets, soit 5 Ko} \\
+50 \text{ millions de lignes} \times 10 \text{ colonnes} : \quad &amp; 8 \times 5 \cdot 10^7 \times 10 = 4 \cdot 10^9 \text{ octets, soit 4 Go}
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Un calcul demande souvent plusieurs copies de la table. Quatre
+gigaoctets de données peuvent donc saturer un ordinateur de 16 Go. R
+mesure la petite table. Il trouve un peu plus que 5 Ko, à cause des noms
+et des textes :</p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui change avec le volume">
+<h2>Ce qui change avec le volume (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>menages <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/menages_propres.csv&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span>(<span class="fu">object.size</span>(menages), <span class="at">units =</span> <span class="st">&quot;Kb&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.1">
+<pre><code>[1] &quot;7.5 Kb&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Quatre-vingts lignes : quelques kilo-octets. Un fichier de
+déclarations en douane sur dix ans compte des dizaines de millions de
+lignes ; il ne se charge plus. Trois idées remplacent alors « charger
+puis calculer ».</p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui change avec le volume">
+<h2>Ce qui change avec le volume (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Idée</th>
+<th>Principe</th>
+<th>Antécédent en M1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ne lire que le nécessaire</strong></td>
+<td>Choisir colonnes et lignes <strong>avant</strong> de charger</td>
+<td>Sélection, filtre</td>
+</tr>
+<tr>
+<td><strong>Laisser les données où elles sont</strong></td>
+<td>Envoyer la question à une base, recevoir la réponse</td>
+<td>Résumer par groupes</td>
+</tr>
+<tr>
+<td><strong>Découper le travail</strong></td>
+<td>Traiter par morceaux, puis réunir les résultats</td>
+<td><code>lapply()</code> puis <code>Reduce()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Les verbes de la manipulation sont ceux de SQL">
+<h2>Les verbes de la manipulation sont ceux de SQL (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>SQL est le langage des bases de données. Sa structure est celle que
+l’on connaît déjà.</p>
+</div>
+<div class="etape">
+<p><strong>La question.</strong> Quel est le revenu moyen par région,
+pour les ménages d’au moins trois personnes, du plus élevé au plus
+faible ?</p>
+</div>
+<div class="etape">
+<p><strong>En mathématiques</strong>, trois opérations successives :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">filtrer :</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mi>E</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>:</mo><msub><mi>T</mi><mi>i</mi></msub><mo>≥</mo><mn>3</mn><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">découper :</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>E</mi><mi>g</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>∈</mo><mi>E</mi><mo>:</mo><msub><mtext mathvariant="normal">région</mtext><mi>i</mi></msub><mo>=</mo><mi>g</mi><mo stretchy="false" form="postfix">}</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">résumer :</mtext><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mover><mi>R</mi><mo accent="true">‾</mo></mover><mi>g</mi></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>n</mi><mi>g</mi></msub></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>E</mi><mi>g</mi></msub></mrow></munder><msub><mi>R</mi><mi>i</mi></msub></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P3.2)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{filtrer :} \quad &amp; E = \{i : T_i \geq 3\} \\
+\text{découper :} \quad &amp; E_g = \{i \in E : \text{région}_i = g\} \\
+\text{résumer :} \quad &amp; \bar R_g = \frac{1}{n_g} \sum_{i \in E_g} R_i
+\end{aligned} \qquad \text{(P3.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> : Est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>971</mn><mspace width="0.167em"></mspace><mn>800</mn><mi>/</mi><mn>20</mn><mo>=</mo><mn>98</mn><mspace width="0.167em"></mspace><mn>590</mn></mrow><annotation encoding="application/x-tex">1\,971\,800/20 = 98\,590</annotation></semantics></math>
+DA ; Ouest
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mn>113</mn><mspace width="0.167em"></mspace><mn>300</mn><mi>/</mi><mn>23</mn><mo>=</mo><mn>91</mn><mspace width="0.167em"></mspace><mn>883</mn></mrow><annotation encoding="application/x-tex">2\,113\,300/23 = 91\,883</annotation></semantics></math>
+DA ; Centre
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>314</mn><mspace width="0.167em"></mspace><mn>500</mn><mi>/</mi><mn>16</mn><mo>=</mo><mn>82</mn><mspace width="0.167em"></mspace><mn>156</mn></mrow><annotation encoding="application/x-tex">1\,314\,500/16 = 82\,156</annotation></semantics></math>
+DA.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les verbes de la manipulation sont ceux de SQL">
+<h2>Les verbes de la manipulation sont ceux de SQL (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>grands <span class="ot">&lt;-</span> menages[<span class="sc">!</span><span class="fu">is.na</span>(menages<span class="sc">$</span>taille) <span class="sc">&amp;</span> menages<span class="sc">$</span>taille <span class="sc">&gt;=</span> <span class="dv">3</span>, ]</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>resume <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(revenu <span class="sc">~</span> region, <span class="at">data =</span> grands,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>                    <span class="at">FUN =</span> <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">n =</span> <span class="fu">length</span>(x), <span class="at">revenu_moyen =</span> <span class="fu">round</span>(<span class="fu">mean</span>(x))))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>resume[<span class="fu">order</span>(<span class="sc">-</span>resume<span class="sc">$</span>revenu[, <span class="st">&quot;revenu_moyen&quot;</span>]), ]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.2">
+<pre><code>  region revenu.n revenu.revenu_moyen
+2    Est       20               98590
+3  Ouest       23               91883
+1 Centre       16               82156</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La même question, posée en SQL à une base. R sait interroger une base
+: le package <code>DBI</code> porte la question, et ici le moteur
+<code>duckdb</code> y répond. Ces deux packages ne sont pas au programme
+du M1 ; l’approfondissement A4 les présente.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les verbes de la manipulation sont ceux de SQL">
+<h2>Les verbes de la manipulation sont ceux de SQL (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(DBI)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>base <span class="ot">&lt;-</span> <span class="fu">dbConnect</span>(duckdb<span class="sc">::</span><span class="fu">duckdb</span>())                 <span class="co"># une base temporaire, en mémoire</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dbWriteTable</span>(base, <span class="st">&quot;menages&quot;</span>, menages)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dbGetQuery</span>(base, <span class="st">&quot;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT region, COUNT(*) AS lignes, COUNT(revenu) AS n, ROUND(AVG(revenu)) AS revenu_moyen</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM menages</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="st">  WHERE taille &gt;= 3 AND region IS NOT NULL</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY region</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="st">  ORDER BY revenu_moyen DESC</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Les verbes de la manipulation sont ceux de SQL">
+<h2>Les verbes de la manipulation sont ceux de SQL (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.3">
+<pre><code>  region lignes  n revenu_moyen
+1    Est     20 20        98590
+2  Ouest     24 23        91883
+3 Centre     16 16        82156</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dbDisconnect</span>(base)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Les moyennes et les effectifs <code>n</code> sont identiques. La
+colonne <code>lignes</code> montre une différence instructive : dans
+l’Ouest, 24 lignes pour 23 revenus connus. <code>COUNT(*)</code> compte
+les <strong>lignes</strong> ; <code>COUNT(revenu)</code> compte les
+valeurs <strong>non manquantes</strong>, comme le fait
+<code>aggregate()</code>.</p>
+</div>
+<div class="etape">
+<p>La requête se lit comme la suite des gestes de R :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les verbes de la manipulation sont ceux de SQL">
+<h2>Les verbes de la manipulation sont ceux de SQL (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Clause SQL</th>
+<th>Ce qu’elle fait</th>
+<th>R de base</th>
+<th>dplyr</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM menages</code></td>
+<td>La table de départ</td>
+<td><code>menages</code></td>
+<td><code>menages |&gt;</code></td>
+</tr>
+<tr>
+<td><code>WHERE taille &gt;= 3</code></td>
+<td>Filtrer des lignes</td>
+<td><code>d[d$taille &gt;= 3, ]</code></td>
+<td><code>filter()</code></td>
+</tr>
+<tr>
+<td><code>GROUP BY region</code></td>
+<td>Découper par groupes</td>
+<td><code>aggregate(… ~ region)</code></td>
+<td><code>group_by()</code></td>
+</tr>
+<tr>
+<td><code>COUNT(revenu)</code>, <code>AVG(revenu)</code></td>
+<td>Résumer chaque groupe</td>
+<td><code>length()</code>, <code>mean()</code></td>
+<td><code>summarise()</code></td>
+</tr>
+<tr>
+<td><code>SELECT … AS …</code></td>
+<td>Choisir et nommer les colonnes</td>
+<td><code>d[, c(…)]</code></td>
+<td><code>select()</code>, <code>rename()</code></td>
+</tr>
+<tr>
+<td><code>ORDER BY … DESC</code></td>
+<td>Trier</td>
+<td><code>order()</code></td>
+<td><code>arrange(desc())</code></td>
+</tr>
+<tr>
+<td><code>JOIN … ON …</code></td>
+<td>Joindre deux tables</td>
+<td><code>merge(by = )</code></td>
+<td><code>left_join()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Deux différences à connaître dès maintenant.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les verbes de la manipulation sont ceux de SQL">
+<h2>Les verbes de la manipulation sont ceux de SQL (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>SQL <strong>décrit le résultat</strong> voulu, et non la suite des
+opérations : c’est le moteur qui choisit l’ordre d’exécution. On écrit
+<code>SELECT</code> en premier ; il est exécuté presque en dernier.</li>
+<li>En SQL, la valeur manquante s’appelle <code>NULL</code>, et les
+fonctions d’agrégat l’<strong>ignorent</strong> d’office :
+<code>AVG()</code> se comporte comme <code>mean(na.rm = TRUE)</code>. Le
+réflexe de compter les valeurs manquantes (chapitre 19) n’en est que
+plus nécessaire.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (1/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Quand une table est répartie sur plusieurs machines, aucune ne voit
+toutes les données. Chacune calcule sur son morceau ; on réunit ensuite.
+Le chapitre 12 contenait déjà ce schéma.</p>
+</div>
+<div class="etape">
+<p><strong>La formule.</strong> On coupe les données en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+morceaux. Le morceau
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+a pour somme
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>j</mi></msub><annotation encoding="application/x-tex">S_j</annotation></semantics></math>
+et pour effectif
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>j</mi></msub><annotation encoding="application/x-tex">n_j</annotation></semantics></math>.
+Alors :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo>=</mo><mfrac><mrow><msub><mi>S</mi><mn>1</mn></msub><mo>+</mo><msub><mi>S</mi><mn>2</mn></msub><mo>+</mo><mi>…</mi><mo>+</mo><msub><mi>S</mi><mi>J</mi></msub></mrow><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub><mo>+</mo><mi>…</mi><mo>+</mo><msub><mi>n</mi><mi>J</mi></msub></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P3.3)</mtext></mrow><annotation encoding="application/x-tex">
+\bar x = \frac{S_1 + S_2 + \dots + S_J}{n_1 + n_2 + \dots + n_J} \qquad \text{(P3.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Chaque machine n’envoie que <strong>deux nombres</strong>, quelle que
+soit la taille de son morceau.</p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, avec les 79 revenus connus, répartis
+entre quatre machines :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (2/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Machine</th>
+<th>Somme
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>j</mi></msub><annotation encoding="application/x-tex">S_j</annotation></semantics></math></th>
+<th>Effectif
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>j</mi></msub><annotation encoding="application/x-tex">n_j</annotation></semantics></math></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1 713 300</td>
+<td>20</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2 049 800</td>
+<td>20</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1 781 300</td>
+<td>20</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1 594 300</td>
+<td>19</td>
+</tr>
+<tr>
+<td>Total</td>
+<td>7 138 700</td>
+<td>79</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>7</mn><mspace width="0.167em"></mspace><mn>138</mn><mspace width="0.167em"></mspace><mn>700</mn><mi>/</mi><mn>79</mn><mo>=</mo><mn>90</mn><mspace width="0.167em"></mspace><mn>363</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> DA</mtext></mrow></mrow><annotation encoding="application/x-tex">
+\bar x = 7\,138\,700/79 = 90\,363 \text{ DA}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (3/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.5" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>morceaux <span class="ot">&lt;-</span> <span class="fu">split</span>(menages<span class="sc">$</span>revenu[<span class="sc">!</span><span class="fu">is.na</span>(menages<span class="sc">$</span>revenu)], <span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">length.out =</span> <span class="fu">sum</span>(<span class="sc">!</span><span class="fu">is.na</span>(menages<span class="sc">$</span>revenu))))</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co"># « Map » : chaque machine résume son morceau par une somme et un effectif</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>resumes <span class="ot">&lt;-</span> <span class="fu">lapply</span>(morceaux, <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">somme =</span> <span class="fu">sum</span>(x), <span class="at">n =</span> <span class="fu">length</span>(x)))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="co"># « Reduce » : on réunit les résumés</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>total <span class="ot">&lt;-</span> <span class="fu">Reduce</span>(<span class="st">`</span><span class="at">+</span><span class="st">`</span>, resumes)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">moyenne_repartie =</span> <span class="fu">unname</span>(total[<span class="st">&quot;somme&quot;</span>] <span class="sc">/</span> total[<span class="st">&quot;n&quot;</span>]), <span class="at">moyenne_directe =</span> <span class="fu">mean</span>(menages<span class="sc">$</span>revenu, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.5">
+<pre><code>moyenne_repartie  moyenne_directe 
+        90363.29         90363.29 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (4/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Quatre « machines », quatre résumés, une réunion : la moyenne est
+exacte. Le point délicat est dans le choix du résumé.</p>
+</div>
+<div class="etape">
+<p><strong>Un contre-exemple à la main.</strong> Deux machines ont les
+valeurs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>9</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{1, 2, 9\}</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo>,</mo><mn>5</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{3, 4, 5\}</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<ul>
+<li>Médianes des morceaux : 2 et 4. Leur moyenne est 3.</li>
+<li>Toutes les valeurs rangées : 1, 2, <strong>3, 4</strong>, 5, 9. La
+vraie médiane est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo>+</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">(3 + 4)/2 = 3{,}5</annotation></semantics></math>.</li>
+</ul>
+</div>
+<div class="etape">
+<p>Le même calcul sur les 79 revenus :</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.6" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(<span class="fu">sapply</span>(morceaux, median)); <span class="fu">median</span>(menages<span class="sc">$</span>revenu, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.6">
+<pre><code>[1] 91137.5</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (5/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.6">
+<pre><code>[1] 87900</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La moyenne se reconstitue à partir de sommes et d’effectifs. La
+<strong>médiane</strong>, non : la médiane des médianes n’est pas la
+médiane. Certains calculs se répartissent exactement ; d’autres
+demandent une approximation, ou un autre algorithme.</p>
+</div>
+<div class="etape">
+<p><strong>La formule.</strong> On empile les lignes des morceaux :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+réunit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>X</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>X</mi><mi>J</mi></msub></mrow><annotation encoding="application/x-tex">X_1, \dots, X_J</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+réunit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>y</mi><mi>J</mi></msub></mrow><annotation encoding="application/x-tex">y_1, \dots, y_J</annotation></semantics></math>.
+Alors :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></munderover><msubsup><mi>X</mi><mi>j</mi><mi>⊤</mi></msubsup><msub><mi>X</mi><mi>j</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>X</mi><mi>⊤</mi></msup><mi>y</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></munderover><msubsup><mi>X</mi><mi>j</mi><mi>⊤</mi></msubsup><msub><mi>y</mi><mi>j</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mover><mi>β</mi><mo accent="true">̂</mo></mover><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><msup><mi>X</mi><mi>⊤</mi></msup><mi>y</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(P3.4)</mtext></mrow><annotation encoding="application/x-tex">
+X^\top X = \sum_{j=1}^{J} X_j^\top X_j, \qquad X^\top y = \sum_{j=1}^{J} X_j^\top y_j, \qquad \hat\beta = (X^\top X)^{-1} X^\top y \qquad \text{(P3.4)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (6/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À la main</strong>, avec trois observations :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x = (1, 2, 4)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>9</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y = (2, 3, 9)</annotation></semantics></math>.
+La machine 1 a les deux premières, la machine 2 a la troisième.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msubsup><mi>X</mi><mn>1</mn><mi>⊤</mi></msubsup><msub><mi>X</mi><mn>1</mn></msub><mo>+</mo><msubsup><mi>X</mi><mn>2</mn><mi>⊤</mi></msubsup><msub><mi>X</mi><mn>2</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>3</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>3</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>5</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>4</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>4</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>16</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>3</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>7</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>7</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>21</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msubsup><mi>X</mi><mn>1</mn><mi>⊤</mi></msubsup><msub><mi>y</mi><mn>1</mn></msub><mo>+</mo><msubsup><mi>X</mi><mn>2</mn><mi>⊤</mi></msubsup><msub><mi>y</mi><mn>2</mn></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>5</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>8</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>9</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>36</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>14</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>44</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+X_1^\top X_1 + X_2^\top X_2 &amp;= \begin{pmatrix} 2 &amp; 3 \\ 3 &amp; 5 \end{pmatrix} + \begin{pmatrix} 1 &amp; 4 \\ 4 &amp; 16 \end{pmatrix} = \begin{pmatrix} 3 &amp; 7 \\ 7 &amp; 21 \end{pmatrix} \\
+X_1^\top y_1 + X_2^\top y_2 &amp;= \begin{pmatrix} 5 \\ 8 \end{pmatrix} + \begin{pmatrix} 9 \\ 36 \end{pmatrix} = \begin{pmatrix} 14 \\ 44 \end{pmatrix}
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>On résout le système de deux équations :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>=</mo><mfrac><mrow><mn>3</mn><mo>×</mo><mn>44</mn><mo>−</mo><mn>7</mn><mo>×</mo><mn>14</mn></mrow><mrow><mn>3</mn><mo>×</mo><mn>21</mn><mo>−</mo><msup><mn>7</mn><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mfrac><mn>34</mn><mn>14</mn></mfrac><mo>=</mo><mn>2</mn><mo>,</mo><mn>43</mn><mo>,</mo><mspace width="2.0em"></mspace><mi>a</mi><mo>=</mo><mfrac><mrow><mn>14</mn><mo>−</mo><mn>7</mn><mo>×</mo><mn>2</mn><mo>,</mo><mn>4286</mn></mrow><mn>3</mn></mfrac><mo>=</mo><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">
+b = \frac{3 \times 44 - 7 \times 14}{3 \times 21 - 7^2} = \frac{34}{14} = 2{,}43, \qquad a = \frac{14 - 7 \times 2{,}4286}{3} = -1
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (7/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>C’est la droite que donnent les trois points réunis. Sur les ménages,
+chaque machine n’envoie que 9 nombres pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>X</mi><mi>j</mi><mi>⊤</mi></msubsup><msub><mi>X</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">X_j^\top X_j</annotation></semantics></math>
+et 3 pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>X</mi><mi>j</mi><mi>⊤</mi></msubsup><msub><mi>y</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">X_j^\top y_j</annotation></semantics></math>
+:</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (8/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 10.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> menages[<span class="fu">complete.cases</span>(menages[, <span class="fu">c</span>(<span class="st">&quot;alimentation&quot;</span>, <span class="st">&quot;revenu&quot;</span>, <span class="st">&quot;taille&quot;</span>)]), ]</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>groupe <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(d))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>par_machine <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">split</span>(d, groupe), <span class="cf">function</span>(m) {</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">1</span>, m<span class="sc">$</span>revenu, m<span class="sc">$</span>taille)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">XtX =</span> <span class="fu">crossprod</span>(X), <span class="at">Xty =</span> <span class="fu">crossprod</span>(X, m<span class="sc">$</span>alimentation))</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>XtX <span class="ot">&lt;-</span> <span class="fu">Reduce</span>(<span class="st">`</span><span class="at">+</span><span class="st">`</span>, <span class="fu">lapply</span>(par_machine, <span class="st">`</span><span class="at">[[</span><span class="st">`</span>, <span class="st">&quot;XtX&quot;</span>))</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>Xty <span class="ot">&lt;-</span> <span class="fu">Reduce</span>(<span class="st">`</span><span class="at">+</span><span class="st">`</span>, <span class="fu">lapply</span>(par_machine, <span class="st">`</span><span class="at">[[</span><span class="st">`</span>, <span class="st">&quot;Xty&quot;</span>))</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">reparti =</span> <span class="fu">as.vector</span>(<span class="fu">solve</span>(XtX, Xty)), <span class="at">lm =</span> <span class="fu">coef</span>(<span class="fu">lm</span>(alimentation <span class="sc">~</span> revenu <span class="sc">+</span> taille, <span class="at">data =</span> d))), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Découper, appliquer, réunir : l’idée de MapReduce">
+<h2>Découper, appliquer, réunir : l’idée de MapReduce (9/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 10.7">
+<pre><code>              reparti        lm
+(Intercept) 4188.3791 4188.3791
+revenu         0.1631    0.1631
+taille      3503.7047 3503.7047</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les coefficients sont ceux de <code>lm()</code>, sans qu’aucune «
+machine » ait vu toutes les données.</p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui ne change pas">
+<h2>Ce qui ne change pas</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le volume ne dispense de rien. Un fichier de cent millions de lignes
+a une source, des définitions, des valeurs manquantes, des doublons et
+des ruptures, comme un fichier de quatre-vingts lignes ; il les cache
+seulement mieux.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Recherche et passerelles · fiche P3</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
