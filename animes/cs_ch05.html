@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C5 · Hétéroscédasticité et groupes — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>C5 · Hétéroscédasticité et groupes</h1><div class="sous">Chapitre 5 · Diagnostiquer et corriger</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Le problème</li>
+<li>La théorie</li>
+<li>Le calcul à la main</li>
+<li>Le programme en R de base</li>
+<li>Avec les packages</li>
+<li>Application : la croissance des communes, 1998-2008</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le problème">
+<h2>Le problème</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On explique la croissance de la population des communes d’Algérie.
+Deux doutes apparaissent.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Les taux vont de −12,5 % à +15,4 % par an. Sont-ils aussi dispersés
+partout ? <strong>L’hypothèse H5 est-elle fausse ?</strong></li>
+<li>Les communes d’une même wilaya se ressemblent. <strong>Sont-elles
+vraiment 1 539 informations séparées ?</strong></li>
+</ol>
+</div>
+<div class="etape">
+<p>Dans les deux cas, les coefficients restent sans biais. Mais
+<strong>les écarts-types sont faux</strong>, donc les tests aussi.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Ce qui change</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>u</mi><mi>i</mi></msub><mo>∣</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">V(u_i \mid x_i) = \sigma_i^2</annotation></semantics></math>
+varie d’un individu à l’autre, la vraie variance des MCO est :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo stretchy="false" form="prefix">(</mo><mover><mi>β</mi><mo accent="true">̂</mo></mover><mo>∣</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mspace width="0.167em"></mspace><msub><mi>x</mi><mi>i</mi></msub><msubsup><mi>x</mi><mi>i</mi><mi>⊤</mi></msubsup><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(C5.1)</mtext></mrow><annotation encoding="application/x-tex">
+V(\hat\beta \mid X) = (X^\top X)^{-1} \Big( \sum_i \sigma_i^2\, x_i x_i^\top \Big) (X^\top X)^{-1} \qquad \text{(C5.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>La formule du chapitre C2 n’est qu’un cas particulier : tous les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_i^2</annotation></semantics></math>
+égaux.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Première réponse : corriger les écarts-types</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>White a remarqué que l’on n’a pas besoin de connaître chaque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">\sigma_i^2</annotation></semantics></math>
+(White, 1980). On met
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">e_i^2</annotation></semantics></math>
+à la place :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi>H</mi><mi>C</mi><mn>0</mn></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup><mspace width="0.167em"></mspace><msub><mi>x</mi><mi>i</mi></msub><msubsup><mi>x</mi><mi>i</mi><mi>⊤</mi></msubsup><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi>H</mi><mi>C</mi><mn>1</mn></mrow></msub><mo>=</mo><mfrac><mi>n</mi><mrow><mi>n</mi><mo>−</mo><mi>k</mi></mrow></mfrac><mspace width="0.167em"></mspace><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi>H</mi><mi>C</mi><mn>0</mn></mrow></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(C5.2)</mtext></mrow><annotation encoding="application/x-tex">
+\hat V_{HC0} = (X^\top X)^{-1} \Big( \sum_i e_i^2\, x_i x_i^\top \Big) (X^\top X)^{-1}, \qquad \hat V_{HC1} = \frac{n}{n-k}\, \hat V_{HC0} \qquad \text{(C5.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>On l’appelle le <strong>sandwich</strong>. Il est valable si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+est grand. Pour une régression simple :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi>H</mi><mi>C</mi><mn>0</mn></mrow></msub><mo stretchy="false" form="prefix">(</mo><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mspace width="0.167em"></mspace><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">[</mo><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">]</mo><mn>2</mn></msup></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(C5.3)</mtext></mrow><annotation encoding="application/x-tex">
+\hat V_{HC0}(\hat\beta_1) = \frac{\sum (x_i - \bar x)^2\, e_i^2}{\big[\sum (x_i - \bar x)^2\big]^2} \qquad \text{(C5.3)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Tester : Breusch-Pagan</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On régresse
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">e_i^2</annotation></semantics></math>
+sur les variables explicatives. Si H5 est vraie, ce
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+est proche de zéro :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mi>M</mi><mo>=</mo><mi>n</mi><mspace width="0.167em"></mspace><msubsup><mi>R</mi><msup><mi>e</mi><mn>2</mn></msup><mn>2</mn></msubsup><mo>∼</mo><msup><mi>χ</mi><mn>2</mn></msup><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">sous </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>H</mi><mn>0</mn></msub><mo>:</mo><mtext mathvariant="normal">homoscédasticité</mtext><mspace width="2.0em"></mspace><mtext mathvariant="normal">(C5.4)</mtext></mrow><annotation encoding="application/x-tex">
+LM = n\, R^2_{e^2} \sim \chi^2(k - 1) \quad \text{sous } H_0 : \text{homoscédasticité} \qquad \text{(C5.4)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Seconde réponse : pondérer</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Si l’on sait que
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mo>=</mo><msup><mi>σ</mi><mn>2</mn></msup><msub><mi>h</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\sigma_i^2 = \sigma^2 h_i</annotation></semantics></math>,
+on donne moins de poids aux observations bruyantes :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mrow><mi>M</mi><mi>C</mi><mi>P</mi></mrow></msub><mo>=</mo><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>i</mi></munder><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><msubsup><mi>x</mi><mi>i</mi><mi>⊤</mi></msubsup></mrow><msub><mi>h</mi><mi>i</mi></msub></mfrac><msup><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><munder><mo>∑</mo><mi>i</mi></munder><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><msub><mi>y</mi><mi>i</mi></msub></mrow><msub><mi>h</mi><mi>i</mi></msub></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(C5.5)</mtext></mrow><annotation encoding="application/x-tex">
+\hat\beta_{MCP} = \Big( \sum_i \frac{x_i x_i^\top}{h_i} \Big)^{-1} \sum_i \frac{x_i y_i}{h_i} \qquad \text{(C5.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>C’est la régression ordinaire de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>i</mi></msub><mi>/</mi><msqrt><msub><mi>h</mi><mi>i</mi></msub></msqrt></mrow><annotation encoding="application/x-tex">y_i/\sqrt{h_i}</annotation></semantics></math>
+sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mi>i</mi></msub><mi>/</mi><msqrt><msub><mi>h</mi><mi>i</mi></msub></msqrt></mrow><annotation encoding="application/x-tex">x_i/\sqrt{h_i}</annotation></semantics></math>.
+Elle est plus précise, <strong>si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>h</mi><mi>i</mi></msub><annotation encoding="application/x-tex">h_i</annotation></semantics></math>
+est juste</strong>. En pratique, on pondère et on garde quand même des
+écarts-types robustes.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie">
+<h2>Les groupes</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Quand les erreurs d’un même groupe
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+sont liées, on additionne d’abord <strong>dans</strong> le groupe :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>V</mi><mo accent="true">̂</mo></mover><mrow><mi>C</mi><mi>L</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mi>g</mi></munder><msubsup><mi>X</mi><mi>g</mi><mi>⊤</mi></msubsup><msub><mi>e</mi><mi>g</mi></msub><mspace width="0.167em"></mspace><msubsup><mi>e</mi><mi>g</mi><mi>⊤</mi></msubsup><msub><mi>X</mi><mi>g</mi></msub><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(C5.6)</mtext></mrow><annotation encoding="application/x-tex">
+\hat V_{CL} = (X^\top X)^{-1} \Big( \sum_g X_g^\top e_g\, e_g^\top X_g \Big) (X^\top X)^{-1} \qquad \text{(C5.6)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Ce qui compte alors, c’est le <strong>nombre de groupes</strong>, pas
+le nombre d’individus. Il en faut au moins une quarantaine.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On reprend la régression simple du chapitre C1 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mo>−</mo><mn>0</mn><mo>,</mo><mn>9</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>1</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mo>−</mo><mn>0</mn><mo>,</mo><mn>1</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mo>−</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">e = (0{,}2 \,;\, -0{,}9 \,;\, 1 \,;\, -0{,}1 \,;\, -0{,}2)</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\sum (x - \bar x)^2 = 10</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>L’écart-type robuste</strong>, par (C5.3) :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>4</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>04</mn><mo>+</mo><mn>1</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>81</mn><mo>+</mo><mn>0</mn><mo>×</mo><mn>1</mn><mo>+</mo><mn>1</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>01</mn><mo>+</mo><mn>4</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>04</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>14</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>H</mi><mi>C</mi><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1</mn><mo>,</mo><mn>14</mn><mi>/</mi><msup><mn>10</mn><mn>2</mn></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>0114</mn><mo>,</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">écart-type </mtext><mspace width="0.333em"></mspace></mrow><mn>0</mn><mo>,</mo><mn>107</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>H</mi><mi>C</mi><mn>1</mn></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>5</mn><mn>3</mn></mfrac></mstyle><mo>×</mo><mn>0</mn><mo>,</mo><mn>0114</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>0190</mn><mo>,</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">écart-type </mtext><mspace width="0.333em"></mspace></mrow><mn>0</mn><mo>,</mo><mn>138</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\sum (x_i - \bar x)^2 e_i^2 &amp;= 4 \times 0{,}04 + 1 \times 0{,}81 + 0 \times 1 + 1 \times 0{,}01 + 4 \times 0{,}04 = 1{,}14 \\
+HC0 &amp;= 1{,}14 / 10^2 = 0{,}0114, \quad \text{écart-type } 0{,}107 \\
+HC1 &amp;= \tfrac{5}{3} \times 0{,}0114 = 0{,}0190, \quad \text{écart-type } 0{,}138
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>La formule classique donnait 0,252. Ici, les grandes erreurs sont
+<strong>au centre</strong>, là où elles gênent peu la pente.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Le calcul à la main (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Breusch-Pagan.</strong> On régresse
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mn>2</mn></msup><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>04</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>81</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>1</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>01</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>04</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">e^2 = (0{,}04 \,;\, 0{,}81 \,;\, 1 \,;\, 0{,}01 \,;\, 0{,}04)</annotation></semantics></math>
+sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">moyenne de </mtext><mspace width="0.333em"></mspace></mrow><msup><mi>e</mi><mn>2</mn></msup></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1</mn><mo>,</mo><mn>9</mn><mi>/</mi><mn>5</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>38</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msup><mi>e</mi><mn>2</mn></msup></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>08</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>81</mn><mo>+</mo><mn>0</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>01</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>08</mn><mo>=</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>80</mn><mo>,</mo><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">pente </mtext><mspace width="0.333em"></mspace></mrow><mo>−</mo><mn>0</mn><mo>,</mo><mn>08</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>S</mi><mi>C</mi><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>08</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>×</mo><mn>10</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>064</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>S</mi><mi>C</mi><mi>T</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>1</mn><mo>,</mo><mn>6594</mn><mo>−</mo><mn>5</mn><mo>×</mo><mn>0</mn><mo>,</mo><msup><mn>38</mn><mn>2</mn></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>9374</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>L</mi><mi>M</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>5</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>064</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>9374</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>34</mn><mo>&lt;</mo><mn>3</mn><mo>,</mo><mn>84</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{moyenne de } e^2 &amp;= 1{,}9/5 = 0{,}38 \\
+\sum (x - \bar x)\, e^2 &amp;= -0{,}08 - 0{,}81 + 0 + 0{,}01 + 0{,}08 = -0{,}80, \quad \text{pente } -0{,}08 \\
+SCE &amp;= (-0{,}08)^2 \times 10 = 0{,}064 \\
+SCT &amp;= 1{,}6594 - 5 \times 0{,}38^2 = 0{,}9374 \\
+LM &amp;= 5 \times 0{,}064 / 0{,}9374 = 0{,}34 &lt; 3{,}84
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>On ne rejette pas l’homoscédasticité. Avec cinq points, le test ne
+peut presque rien voir.</p>
+</div>
+<div class="etape">
+<p><strong>Une moyenne pondérée.</strong> Deux mesures d’une même
+grandeur : 10 avec une variance 1, et 14 avec une variance 3. Par
+(C5.5), sans variable explicative :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>β</mi><mo accent="true">̂</mo></mover><mo>=</mo><mfrac><mrow><mn>10</mn><mi>/</mi><mn>1</mn><mo>+</mo><mn>14</mn><mi>/</mi><mn>3</mn></mrow><mrow><mn>1</mn><mi>/</mi><mn>1</mn><mo>+</mo><mn>1</mn><mi>/</mi><mn>3</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>14</mn><mo>,</mo><mn>667</mn></mrow><mrow><mn>1</mn><mo>,</mo><mn>333</mn></mrow></mfrac><mo>=</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">\hat\beta = \frac{10/1 + 14/3}{1/1 + 1/3} = \frac{14{,}667}{1{,}333} = 11</annotation></semantics></math>.
+La mesure précise compte trois fois plus.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Le programme en R de base (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>; y <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">8</span>, <span class="dv">9</span>, <span class="dv">11</span>); m <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> x)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>sandwich_main <span class="ot">&lt;-</span> <span class="cf">function</span>(m, <span class="at">groupe =</span> <span class="cn">NULL</span>) {</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  X <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(m); e <span class="ot">&lt;-</span> <span class="fu">resid</span>(m); n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(X); k <span class="ot">&lt;-</span> <span class="fu">ncol</span>(X); P <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(groupe)) { S <span class="ot">&lt;-</span> <span class="fu">crossprod</span>(X <span class="sc">*</span> e); c <span class="ot">&lt;-</span> n <span class="sc">/</span> (n <span class="sc">-</span> k) }                 <span class="co"># (C5.2)</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">else</span> { S <span class="ot">&lt;-</span> <span class="fu">crossprod</span>(<span class="fu">rowsum</span>(X <span class="sc">*</span> e, groupe)); G <span class="ot">&lt;-</span> <span class="fu">length</span>(<span class="fu">unique</span>(groupe)); c <span class="ot">&lt;-</span> G <span class="sc">/</span> (G <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> (n <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">/</span> (n <span class="sc">-</span> k) }   <span class="co"># (C5.6)</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  c <span class="sc">*</span> P <span class="sc">%*%</span> S <span class="sc">%*%</span> P</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">classique =</span> <span class="fu">sqrt</span>(<span class="fu">vcov</span>(m)[<span class="dv">2</span>, <span class="dv">2</span>]), <span class="at">HC1 =</span> <span class="fu">sqrt</span>(<span class="fu">sandwich_main</span>(m)[<span class="dv">2</span>, <span class="dv">2</span>]))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.1">
+<pre><code>classique       HC1 
+  0.25166   0.13784 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Le programme en R de base (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>aux <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">resid</span>(m)<span class="sc">^</span><span class="dv">2</span> <span class="sc">~</span> x)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">LM =</span> <span class="dv">5</span> <span class="sc">*</span> <span class="fu">summary</span>(aux)<span class="sc">$</span>r.squared, <span class="at">p =</span> <span class="fu">pchisq</span>(<span class="dv">5</span> <span class="sc">*</span> <span class="fu">summary</span>(aux)<span class="sc">$</span>r.squared, <span class="dv">1</span>, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>))   <span class="co"># (C5.4)</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.2">
+<pre><code>     LM       p 
+0.34137 0.55904 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Le programme en R de base (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">14</span>) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">weights =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>)))                                      <span class="co"># (C5.5)</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.3">
+<pre><code>(Intercept) 
+         11 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Pourquoi c’est grave : une simulation (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La vraie pente est <strong>nulle</strong>. On compte combien de fois
+le test dit le contraire, au seuil de 5 %.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Pourquoi c’est grave : une simulation (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>un <span class="ot">&lt;-</span> <span class="cf">function</span>(<span class="at">n =</span> <span class="dv">200</span>) {</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">rexp</span>(n); y <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="dv">0</span>, <span class="fl">0.5</span> <span class="sc">+</span> x)               <span class="co"># la dispersion grandit avec x</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> x); t <span class="ot">&lt;-</span> <span class="fu">coef</span>(m)[<span class="dv">2</span>] <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">c</span>(<span class="fu">vcov</span>(m)[<span class="dv">2</span>, <span class="dv">2</span>], <span class="fu">sandwich_main</span>(m)[<span class="dv">2</span>, <span class="dv">2</span>]))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">abs</span>(t) <span class="sc">&gt;</span> <span class="fu">qt</span>(<span class="fl">0.975</span>, n <span class="sc">-</span> <span class="dv">2</span>)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">n_200 =</span> <span class="fu">rowMeans</span>(<span class="fu">replicate</span>(<span class="dv">4000</span>, <span class="fu">un</span>(<span class="dv">200</span>))), <span class="at">n_2000 =</span> <span class="fu">rowMeans</span>(<span class="fu">replicate</span>(<span class="dv">2000</span>, <span class="fu">un</span>(<span class="dv">2000</span>))))</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(r) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;classique&quot;</span>, <span class="st">&quot;robuste&quot;</span>); <span class="fu">round</span>(r, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.4">
+<pre><code>          n_200 n_2000
+classique 0.381  0.392
+robuste   0.089  0.058</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Pourquoi c’est grave : une simulation (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le test classique se trompe plus d’une fois sur trois, et <strong>un
+grand échantillon n’arrange rien</strong>. Le test robuste se trompe
+encore un peu trop avec 200 observations, puis il s’approche de 5 %.</p>
+</div>
+</section>
+<section class="diapo" data-section="Avec les packages">
+<h2>Avec les packages (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>sandwich</code> calcule les matrices, <code>lmtest</code>
+refait les tests avec elles.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sandwich); <span class="fu">library</span>(lmtest)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>co <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;coupe/donnees/communes.csv&quot;</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>mc <span class="ot">&lt;-</span> <span class="fu">lm</span>(croissance <span class="sc">~</span> urb1998 <span class="sc">+</span> zone, <span class="at">data =</span> co)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fu">vcovHC</span>(mc, <span class="st">&quot;HC1&quot;</span>), <span class="fu">sandwich_main</span>(mc), <span class="at">check.attributes =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.5">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Avec les packages">
+<h2>Avec les packages (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fu">vcovCL</span>(mc, co<span class="sc">$</span>wilaya), <span class="fu">sandwich_main</span>(mc, co<span class="sc">$</span>wilaya), <span class="at">check.attributes =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.6">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Avec les packages">
+<h2>Avec les packages (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">bptest</span>(mc)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.7">
+<pre><code>
+    studentized Breusch-Pagan test
+
+data:  mc
+BP = 7.15, df = 3, p-value = 0.067</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Avec les packages">
+<h2>Avec les packages (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fonction</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vcovHC(m, "HC3")</code></td>
+<td>hétéroscédasticité, petit échantillon : le choix prudent</td>
+</tr>
+<tr>
+<td><code>vcovCL(m, groupe)</code></td>
+<td>erreurs liées dans des groupes</td>
+</tr>
+<tr>
+<td><code>coeftest(m, V)</code></td>
+<td>refaire tous les tests de Student avec la matrice
+<code>V</code></td>
+</tr>
+<tr>
+<td><code>waldtest(m0, m1, vcov = …)</code></td>
+<td>le test de Fisher, version robuste</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Application : la croissance des communes, 1998-2008">
+<h2>Application : la croissance des communes, 1998-2008 (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La variable expliquée est le taux de croissance annuel moyen de la
+population entre les deux recensements (ONS). On l’explique par le taux
+d’urbanisation de départ et la grande zone.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>et <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">estimation =</span> <span class="fu">coef</span>(mc), <span class="at">classique =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(<span class="fu">vcov</span>(mc))),</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>            <span class="at">HC1 =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(<span class="fu">vcovHC</span>(mc, <span class="st">&quot;HC1&quot;</span>))), <span class="at">groupes =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(<span class="fu">vcovCL</span>(mc, co<span class="sc">$</span>wilaya))))</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(et, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.8">
+<pre><code>            estimation classique    HC1 groupes
+(Intercept)     1.3066    0.0880 0.1023  0.2524
+urb1998         0.0100    0.0012 0.0012  0.0020
+zoneNord       -0.5403    0.1021 0.1055  0.2908
+zoneSud         0.9661    0.1618 0.1813  0.3144</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application : la croissance des communes, 1998-2008">
+<h2>Application : la croissance des communes, 1998-2008 (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(et[, <span class="dv">1</span>] <span class="sc">/</span> et[, <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>], <span class="dv">2</span>)                                <span class="co"># les trois t</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.9">
+<pre><code>            classique   HC1 groupes
+(Intercept)     14.85 12.77    5.18
+urb1998          8.30  8.42    5.09
+zoneNord        -5.29 -5.12   -1.86
+zoneSud          5.97  5.33    3.07</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application : la croissance des communes, 1998-2008">
+<h2>Application : la croissance des communes, 1998-2008 (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">communes =</span> <span class="fu">nrow</span>(co), <span class="at">wilayas =</span> <span class="fu">length</span>(<span class="fu">unique</span>(co<span class="sc">$</span>wilaya)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.10">
+<pre><code>communes  wilayas 
+    1539       48 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Lecture.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application : la croissance des communes, 1998-2008">
+<h2>Application : la croissance des communes, 1998-2008 (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>La correction de White change peu de choses.</li>
+<li>La correction par wilaya <strong>double ou triple</strong> les
+écarts-types. Les communes d’une même wilaya partagent la sécurité,
+l’emploi, les programmes publics.</li>
+<li>L’écart entre le Nord et les Hauts-Plateaux était « très
+significatif »
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>−</mi><mn>5</mn><mo>,</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">t = -5{,}3</annotation></semantics></math>).
+Avec les groupes, il ne l’est plus à 5 %
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mi>−</mi><mn>1</mn><mo>,</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">t = -1{,}9</annotation></semantics></math>).</li>
+<li>L’effet de l’urbanisation résiste : les communes urbaines en 1998
+ont grandi plus vite.</li>
+</ul>
+</div>
+<div class="etape">
+<p><strong>Quel tableau publier ?</strong> Le dernier. Les données
+viennent de 48 wilayas : c’est là qu’est l’information.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1</strong> (à la main).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x - \bar x = (-1, 0, 1)</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>−</mi><mn>2</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">e = (1, -2, 1)</annotation></semantics></math>.
+Calculez l’écart-type classique de la pente, puis HC0 et HC1.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (1/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\sum (x - \bar x)^2 = 2</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover><mi>σ</mi><mo accent="true">̂</mo></mover><mn>2</mn></msup><mo>=</mo><mn>6</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo>−</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">\hat\sigma^2 = 6/(3 - 2) = 6</annotation></semantics></math>.
+Classique :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mn>6</mn><mi>/</mi><mn>2</mn></mrow></msqrt><mo>=</mo><mn>1</mn><mo>,</mo><mn>73</mn></mrow><annotation encoding="application/x-tex">\sqrt{6/2} = 1{,}73</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>HC0 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>×</mo><mn>1</mn><mo>+</mo><mn>0</mn><mo>+</mo><mn>1</mn><mo>×</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>4</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">(1 \times 1 + 0 + 1 \times 1)/4 = 0{,}5</annotation></semantics></math>,
+écart-type 0,71. HC1 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>5</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">3 \times 0{,}5 = 1{,}5</annotation></semantics></math>,
+écart-type 1,22.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 2</strong> (raisonner). On étudie les notes de 3 000
+élèves de 60 écoles, avec comme variable la <strong>taille de
+l’école</strong>. Faut-il grouper ? Par quoi ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (2/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Oui, par école. La taille est la même pour tous les élèves d’une
+école : il n’y a que 60 valeurs différentes. Les élèves partagent aussi
+les mêmes enseignants. Sans groupes, on croirait avoir 3 000
+informations.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 3</strong> (programmer). Le bootstrap par groupes :
+au lieu de tirer des communes, on tire des <strong>wilayas</strong>
+entières. Comparez l’écart-type obtenu avec <code>vcovCL</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (3/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>L’algorithme.</strong> Tirer 48 wilayas avec remise ; réunir
+leurs communes ; estimer ; recommencer ; prendre l’écart-type.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (4/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">5</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>par_w <span class="ot">&lt;-</span> <span class="fu">split</span>(co, co<span class="sc">$</span>wilaya)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">replicate</span>(<span class="dv">500</span>, <span class="fu">coef</span>(<span class="fu">lm</span>(croissance <span class="sc">~</span> urb1998 <span class="sc">+</span> zone, <span class="fu">do.call</span>(rbind, par_w[<span class="fu">sample</span>(<span class="dv">48</span>, <span class="at">replace =</span> <span class="cn">TRUE</span>)]))))</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">bootstrap =</span> <span class="fu">apply</span>(b, <span class="dv">1</span>, sd), <span class="at">vcovCL =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(<span class="fu">vcovCL</span>(mc, co<span class="sc">$</span>wilaya)))), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.11">
+<pre><code>            bootstrap vcovCL
+(Intercept)    0.2641 0.2524
+urb1998        0.0019 0.0020
+zoneNord       0.3046 0.2908
+zoneSud        0.3497 0.3144</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (5/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les deux méthodes donnent des valeurs proches.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 4</strong> (application). Avec les données
+d’électricité et le modèle
+<code>log(cost) ~ log(output) + I(log(output)^2)</code>, testez
+l’hétéroscédasticité. Puis pondérez : estimez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>h</mi><mi>i</mi></msub><annotation encoding="application/x-tex">h_i</annotation></semantics></math>
+par la régression de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\ln(e_i^2)</annotation></semantics></math>
+sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>Q</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\ln(Q)</annotation></semantics></math>.
+Comparez les écarts-types.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (6/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>La formule.</strong> On suppose
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>i</mi><mn>2</mn></msubsup><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>α</mi><mn>0</mn></msub><mo>+</mo><msub><mi>α</mi><mn>1</mn></msub><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><msub><mi>Q</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\sigma_i^2 = \exp(\alpha_0 + \alpha_1 \ln Q_i)</annotation></semantics></math>,
+donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">exp</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">valeur ajustée</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat h_i = \exp(\text{valeur ajustée})</annotation></semantics></math>.
+Puis (C5.5).</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>el <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;coupe/donnees/electricite.csv&quot;</span>)</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>m1 <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(cost) <span class="sc">~</span> <span class="fu">log</span>(output) <span class="sc">+</span> <span class="fu">I</span>(<span class="fu">log</span>(output)<span class="sc">^</span><span class="dv">2</span>), el); <span class="fu">bptest</span>(m1)<span class="sc">$</span>p.value</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.12">
+<pre><code>        BP 
+5.2499e-15 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Corrigé (7/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fu">fitted</span>(<span class="fu">lm</span>(<span class="fu">log</span>(<span class="fu">resid</span>(m1)<span class="sc">^</span><span class="dv">2</span>) <span class="sc">~</span> <span class="fu">log</span>(output), el)))</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>m2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">formula</span>(m1), el, <span class="at">weights =</span> <span class="dv">1</span> <span class="sc">/</span> h)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">MCO =</span> <span class="fu">coef</span>(m1), <span class="at">et_HC3 =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(<span class="fu">vcovHC</span>(m1, <span class="st">&quot;HC3&quot;</span>))), <span class="at">MCP =</span> <span class="fu">coef</span>(m2), <span class="at">et_MCP =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(<span class="fu">vcovHC</span>(m2, <span class="st">&quot;HC3&quot;</span>)))), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.13">
+<pre><code>                     MCO et_HC3     MCP et_MCP
+(Intercept)      -1.4767 0.5318 -1.3194 0.3898
+log(output)       0.1115 0.1666  0.0600 0.1179
+I(log(output)^2)  0.0530 0.0126  0.0569 0.0088</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les petites compagnies ont des coûts plus dispersés. Pondérer rend
+l’estimation plus précise.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">La coupe transversale · chapitre C5</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

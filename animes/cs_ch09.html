@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C9 · Problèmes et projets — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>C9 · Problèmes et projets</h1><div class="sous">Chapitre 9 · Appliquer</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Problèmes d’examen, sans ordinateur</li>
+<li>Trois séances de travaux pratiques</li>
+<li>Dix projets sur données réelles</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Problèmes d’examen, sans ordinateur">
+<h2>Problèmes d’examen, sans ordinateur</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème 1</strong> (C1, C3). Pour 22 entreprises, on
+régresse les ventes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+(millions de DA) sur la publicité
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+(millions de DA). On donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\bar x = 10</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>80</mn></mrow><annotation encoding="application/x-tex">\bar y = 80</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">\sum (x - \bar x)^2 = 200</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>600</mn></mrow><annotation encoding="application/x-tex">\sum (x - \bar x)(y - \bar y) = 600</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>600</mn></mrow><annotation encoding="application/x-tex">\sum (y - \bar y)^2 = 2\,600</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Estimez la droite.</li>
+<li>Calculez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>C</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">SCR</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi>σ</mi><mo accent="true">̂</mo></mover><mn>2</mn></msup><annotation encoding="application/x-tex">\hat\sigma^2</annotation></semantics></math>.</li>
+<li>Testez si la publicité a un effet
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mn>0</mn><mo>,</mo><mn>975</mn></mrow></msub><mo stretchy="false" form="prefix">(</mo><mn>20</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mo>,</mo><mn>086</mn></mrow><annotation encoding="application/x-tex">t_{0{,}975}(20) = 2{,}086</annotation></semantics></math>).</li>
+<li>Un dinar de publicité rapporte-t-il plus d’un dinar de ventes ?
+Testez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\beta_1 = 1</annotation></semantics></math>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Problèmes d’examen, sans ordinateur">
+<h2>Corrigé (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo>=</mo><mn>600</mn><mi>/</mi><mn>200</mn><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\hat\beta_1 = 600/200 = 3</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo>=</mo><mn>80</mn><mo>−</mo><mn>30</mn><mo>=</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">\hat\beta_0 = 80 - 30 = 50</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>C</mi><mi>E</mi><mo>=</mo><msup><mn>3</mn><mn>2</mn></msup><mo>×</mo><mn>200</mn><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>800</mn></mrow><annotation encoding="application/x-tex">SCE = 3^2 \times 200 = 1\,800</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>C</mi><mi>R</mi><mo>=</mo><mn>800</mn></mrow><annotation encoding="application/x-tex">SCR = 800</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>800</mn><mi>/</mi><mn>2</mn><mspace width="0.167em"></mspace><mn>600</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>692</mn></mrow><annotation encoding="application/x-tex">R^2 = 1\,800/2\,600 = 0{,}692</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover><mi>σ</mi><mo accent="true">̂</mo></mover><mn>2</mn></msup><mo>=</mo><mn>800</mn><mi>/</mi><mn>20</mn><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">\hat\sigma^2 = 800/20 = 40</annotation></semantics></math>.</li>
+<li>Écart-type :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mn>40</mn><mi>/</mi><mn>200</mn></mrow></msqrt><mo>=</mo><mn>0</mn><mo>,</mo><mn>447</mn></mrow><annotation encoding="application/x-tex">\sqrt{40/200} = 0{,}447</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mn>3</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>447</mn><mo>=</mo><mn>6</mn><mo>,</mo><mn>71</mn><mo>&gt;</mo><mn>2</mn><mo>,</mo><mn>086</mn></mrow><annotation encoding="application/x-tex">t = 3/0{,}447 = 6{,}71 &gt; 2{,}086</annotation></semantics></math>
+: oui.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>0</mn><mo>,</mo><mn>447</mn><mo>=</mo><mn>4</mn><mo>,</mo><mn>47</mn></mrow><annotation encoding="application/x-tex">t = (3 - 1)/0{,}447 = 4{,}47</annotation></semantics></math>
+: on rejette
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>β</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\beta_1 = 1</annotation></semantics></math>,
+l’effet est plus grand. Attention : les entreprises qui vendent bien ont
+aussi plus d’argent pour la publicité. L’effet est peut-être
+surestimé.</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>Problème 2</strong> (C2). On régresse le salaire sur les
+études : pente 5. On ajoute l’âge : la pente des études devient 6 et
+celle de l’âge 0,5. Quelle est la pente de la régression de l’âge sur
+les études ? Expliquez son signe.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Problèmes d’examen, sans ordinateur">
+<h2>Corrigé (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Par (C2.5) :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>=</mo><mn>6</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>5</mn><mspace width="0.167em"></mspace><mover><mi>δ</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">5 = 6 + 0{,}5\, \hat\delta</annotation></semantics></math>,
+donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>δ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mi>−</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\hat\delta = -2</annotation></semantics></math>.
+Une année d’études de plus va avec deux ans d’âge de moins : les
+générations jeunes ont fait plus d’études.</p>
+</div>
+<div class="etape">
+<p><strong>Problème 3</strong> (C3, C4). Une équation de salaire est
+estimée sur 200 personnes, avec 4 coefficients :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>C</mi><mi>R</mi><mo>=</mo><mn>90</mn></mrow><annotation encoding="application/x-tex">SCR = 90</annotation></semantics></math>.
+On l’estime séparément pour les femmes
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>C</mi><mi>R</mi><mo>=</mo><mn>38</mn></mrow><annotation encoding="application/x-tex">SCR = 38</annotation></semantics></math>)
+et les hommes
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>C</mi><mi>R</mi><mo>=</mo><mn>46</mn></mrow><annotation encoding="application/x-tex">SCR = 46</annotation></semantics></math>).
+Les deux groupes suivent-ils la même équation
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mn>0</mn><mo>,</mo><mn>95</mn></mrow></msub><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mo>,</mo><mn>192</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>2</mn><mo>,</mo><mn>42</mn></mrow><annotation encoding="application/x-tex">F_{0{,}95}(4, 192) = 2{,}42</annotation></semantics></math>)
+?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Problèmes d’examen, sans ordinateur">
+<h2>Corrigé (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>C’est le test de Chow.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>C</mi><mi>R</mi><mo>=</mo><mn>38</mn><mo>+</mo><mn>46</mn><mo>=</mo><mn>84</mn></mrow><annotation encoding="application/x-tex">SCR = 38 + 46 = 84</annotation></semantics></math>,
+avec 8 coefficients.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><mn>90</mn><mo>−</mo><mn>84</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>4</mn></mrow><mrow><mn>84</mn><mi>/</mi><mn>192</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>1</mn><mo>,</mo><mn>5</mn></mrow><mrow><mn>0</mn><mo>,</mo><mn>4375</mn></mrow></mfrac><mo>=</mo><mn>3</mn><mo>,</mo><mn>43</mn><mo>&gt;</mo><mn>2</mn><mo>,</mo><mn>42</mn></mrow><annotation encoding="application/x-tex">F = \frac{(90 - 84)/4}{84/192} = \frac{1{,}5}{0{,}4375} = 3{,}43 &gt; 2{,}42</annotation></semantics></math>.
+On rejette : les équations sont différentes.</p>
+</div>
+<div class="etape">
+<p><strong>Problème 4</strong> (C5). Dans une étude sur 500 élèves de 25
+écoles, un coefficient vaut 2. Son écart-type est 0,5 (classique), 0,55
+(White) et 1,3 (groupé par école). Que concluez-vous ? Quelle réserve
+faites-vous ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Problèmes d’examen, sans ordinateur">
+<h2>Corrigé (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les trois
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+sont 4 ; 3,6 ; 1,5. Les élèves d’une école partagent beaucoup : on
+retient l’écart-type groupé, et on ne rejette pas
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>H</mi><mn>0</mn></msub><annotation encoding="application/x-tex">H_0</annotation></semantics></math>.
+Réserve : 25 groupes, c’est peu. Même cet écart-type est sans doute trop
+petit.</p>
+</div>
+<div class="etape">
+<p><strong>Problème 5</strong> (C7). On étudie l’effet d’une formation
+sur le salaire. Les MCO donnent 800. Un tirage au sort a
+<strong>proposé</strong> la formation à la moitié des personnes. Parmi
+elles, 60 % l’ont suivie ; parmi les autres, 10 %.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Quel est l’instrument ? Pourquoi est-il bon ?</li>
+<li>Calculez l’estimateur de Wald.</li>
+<li>Pourquoi les MCO donnent-ils moins ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Problèmes d’examen, sans ordinateur">
+<h2>Corrigé (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>L’instrument est la <strong>proposition</strong>. Elle est tirée au
+sort, donc indépendante du talent. Elle fait bouger la participation :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>60</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>10</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">0{,}60 - 0{,}10 = 0{,}50</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>500</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>50</mn><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">500 / 0{,}50 = 1\,000</annotation></semantics></math>.</li>
+<li>Ceux qui suivent la formation d’eux-mêmes ont peut-être des salaires
+plus bas au départ : le biais est négatif.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>TP 1 · Reconstruire <code>lm()</code> (1 h 30)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Écrivez les équations normales (C2.2) et la variance (C2.3).</li>
+<li>Calculez à la main, sur les cinq salariés,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi></mrow><annotation encoding="application/x-tex">X^\top X</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>y</mi></mrow><annotation encoding="application/x-tex">X^\top y</annotation></semantics></math>.</li>
+<li>Programmez <code>mon_lm(formule, data)</code> avec
+<code>model.matrix()</code>.</li>
+<li>Ajoutez l’option <code>robuste = TRUE</code> (C5.2).</li>
+<li>Comparez avec <code>lm()</code> et <code>vcovHC()</code> sur les
+salaires. Écrivez trois tests avec <code>stopifnot()</code>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>mon_lm <span class="ot">&lt;-</span> <span class="cf">function</span>(formule, data, <span class="at">robuste =</span> <span class="cn">FALSE</span>) {</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  mf <span class="ot">&lt;-</span> <span class="fu">model.frame</span>(formule, data); y <span class="ot">&lt;-</span> <span class="fu">model.response</span>(mf); X <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(formule, mf)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  P <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X)); b <span class="ot">&lt;-</span> <span class="fu">drop</span>(P <span class="sc">%*%</span> <span class="fu">crossprod</span>(X, y)); e <span class="ot">&lt;-</span> y <span class="sc">-</span> <span class="fu">drop</span>(X <span class="sc">%*%</span> b)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(X); k <span class="ot">&lt;-</span> <span class="fu">ncol</span>(X)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  V <span class="ot">&lt;-</span> <span class="cf">if</span> (robuste) n <span class="sc">/</span> (n <span class="sc">-</span> k) <span class="sc">*</span> P <span class="sc">%*%</span> <span class="fu">crossprod</span>(X <span class="sc">*</span> e) <span class="sc">%*%</span> P <span class="cf">else</span> P <span class="sc">*</span> <span class="fu">sum</span>(e<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> (n <span class="sc">-</span> k)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  t <span class="ot">&lt;-</span> b <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(V))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">estimation =</span> b, <span class="at">ecart_type =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(V)), <span class="at">t =</span> t, <span class="at">p =</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">pt</span>(<span class="sc">-</span><span class="fu">abs</span>(t), n <span class="sc">-</span> k))</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;coupe/donnees/salaires.csv&quot;</span>); f <span class="ot">&lt;-</span> <span class="fu">log</span>(wage) <span class="sc">~</span> education <span class="sc">+</span> experience <span class="sc">+</span> gender</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">mon_lm</span>(f, s, <span class="at">robuste =</span> <span class="cn">TRUE</span>); m <span class="ot">&lt;-</span> <span class="fu">lm</span>(f, s); <span class="fu">round</span>(r, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.1">
+<pre><code>            estimation ecart_type      t p
+(Intercept)      0.419      0.119  3.509 0
+education        0.098      0.008 12.407 0
+experience       0.013      0.002  7.232 0
+gendermale       0.256      0.039  6.517 0</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all.equal</span>(r<span class="sc">$</span>estimation, <span class="fu">unname</span>(<span class="fu">coef</span>(m))),</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all.equal</span>(<span class="fu">mon_lm</span>(f, s)<span class="sc">$</span>ecart_type, <span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(<span class="fu">vcov</span>(m))))),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all.equal</span>(r<span class="sc">$</span>ecart_type, <span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(sandwich<span class="sc">::</span><span class="fu">vcovHC</span>(m, <span class="st">&quot;HC1&quot;</span>))))))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>TP 2 · L’équation de salaire, de A à Z (1 h 30)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Écrivez l’équation de Mincer :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>w</mi><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><mi>S</mi><mo>+</mo><msub><mi>β</mi><mn>2</mn></msub><mi>E</mi><mo>+</mo><msub><mi>β</mi><mn>3</mn></msub><msup><mi>E</mi><mn>2</mn></msup><mo>+</mo><mi>u</mi></mrow><annotation encoding="application/x-tex">\ln w = \beta_0 + \beta_1 S + \beta_2 E + \beta_3 E^2 + u</annotation></semantics></math>.
+Donnez la formule du sommet.</li>
+<li>Estimez-la. À quel âge d’expérience le salaire est-il le plus haut
+?</li>
+<li>Ajoutez le sexe et le syndicat. Interprétez en pour cent exacts
+(C4.1).</li>
+<li>Faites les tests de Breusch-Pagan et RESET. Corrigez si besoin.</li>
+<li>Cherchez les cinq points les plus influents. Regardez-les un par
+un.</li>
+<li>Écrivez une conclusion de six lignes.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Le sommet</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mo>*</mo></msup><mo>=</mo><mi>−</mi><msub><mi>β</mi><mn>2</mn></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><msub><mi>β</mi><mn>3</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">E^* = -\beta_2 / (2\beta_3)</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.3" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(lmtest); <span class="fu">library</span>(sandwich)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(wage) <span class="sc">~</span> education <span class="sc">+</span> experience <span class="sc">+</span> <span class="fu">I</span>(experience<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> gender <span class="sc">+</span> union, s); b <span class="ot">&lt;-</span> <span class="fu">coef</span>(m)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">sommet =</span> <span class="sc">-</span>b[[<span class="st">&quot;experience&quot;</span>]] <span class="sc">/</span> (<span class="dv">2</span> <span class="sc">*</span> b[[<span class="st">&quot;I(experience^2)&quot;</span>]]), <span class="at">homme_pct =</span> <span class="dv">100</span> <span class="sc">*</span> (<span class="fu">exp</span>(b[[<span class="st">&quot;gendermale&quot;</span>]]) <span class="sc">-</span> <span class="dv">1</span>), <span class="at">syndicat_pct =</span> <span class="dv">100</span> <span class="sc">*</span> (<span class="fu">exp</span>(b[[<span class="st">&quot;unionyes&quot;</span>]]) <span class="sc">-</span> <span class="dv">1</span>)), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.3">
+<pre><code>      sommet    homme_pct syndicat_pct 
+        32.8         26.0         22.4 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.4" lang="R">
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">BP =</span> <span class="fu">bptest</span>(m)<span class="sc">$</span>p.value, <span class="at">RESET =</span> <span class="fu">resettest</span>(m)<span class="sc">$</span>p.value), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.4">
+<pre><code>BP.BP RESET 
+0.055 0.003 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.5" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">coeftest</span>(m, <span class="fu">vcovHC</span>(m, <span class="st">&quot;HC3&quot;</span>)), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.5">
+<pre><code>
+t test of coefficients:
+
+                Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       0.3494     0.1258    2.78   0.0057 ** 
+education         0.0907     0.0083   10.99   &lt;2e-16 ***
+experience        0.0344     0.0061    5.64   &lt;2e-16 ***
+I(experience^2)  -0.0005     0.0001   -3.94   0.0001 ***
+gendermale        0.2309     0.0395    5.85   &lt;2e-16 ***
+unionyes          0.2022     0.0461    4.38   &lt;2e-16 ***
+---
+Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.6" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>s[<span class="fu">order</span>(<span class="sc">-</span><span class="fu">cooks.distance</span>(m))[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>], <span class="fu">c</span>(<span class="st">&quot;wage&quot;</span>, <span class="st">&quot;education&quot;</span>, <span class="st">&quot;experience&quot;</span>, <span class="st">&quot;gender&quot;</span>, <span class="st">&quot;occupation&quot;</span>)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.6">
+<pre><code>    wage education experience gender occupation
+63   7.0         3         55   male     worker
+171 44.5        14          1 female management
+108 14.0         5         44   male     worker
+200  1.0        12         24   male management
+414  3.5         9         47   male   services</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On remarque un salaire de 1 dollar et un autre de 44,5 dollars de
+l’heure. On les vérifie à la source avant toute décision.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>TP 3 · Les communes d’Algérie (1 h 30)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Les communes rurales en 1998 ont-elles grandi moins vite ? Écrivez
+le modèle avec une indicatrice.</li>
+<li>Calculez les deux moyennes à la main avec <code>tapply()</code>,
+puis retrouvez-les par la régression (C4.3).</li>
+<li>Ajoutez la zone, puis <strong>toutes</strong> les wilayas en
+indicatrices.</li>
+<li>Donnez les écarts-types groupés par wilaya.</li>
+<li>Que devient l’effet quand on compare des communes de la même wilaya
+?</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.7" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>co <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;coupe/donnees/communes.csv&quot;</span>); co<span class="sc">$</span>urbaine <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(co<span class="sc">$</span>urb1998 <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">tapply</span>(co<span class="sc">$</span>croissance, co<span class="sc">$</span>urbaine, mean), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.7">
+<pre><code>   0    1 
+1.09 1.82 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Trois séances de travaux pratiques">
+<h2>Corrigé (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 9.8" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>L <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">simple =</span> <span class="fu">lm</span>(croissance <span class="sc">~</span> urbaine, co), <span class="at">zone =</span> <span class="fu">lm</span>(croissance <span class="sc">~</span> urbaine <span class="sc">+</span> zone, co), <span class="at">wilaya =</span> <span class="fu">lm</span>(croissance <span class="sc">~</span> urbaine <span class="sc">+</span> wilaya, co))</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sapply</span>(L, <span class="cf">function</span>(m) <span class="fu">coeftest</span>(m, <span class="fu">vcovCL</span>(m, co<span class="sc">$</span>wilaya))[<span class="st">&quot;urbaine&quot;</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 9.8">
+<pre><code>           simple  zone wilaya
+Estimate    0.727 0.811  0.555
+Std. Error  0.147 0.141  0.111
+t value     4.950 5.749  4.995</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>L’effet reste positif et significatif à l’intérieur des wilayas. Les
+communes qui avaient déjà une ville ont grandi plus vite que leurs
+voisines rurales.</p>
+</div>
+</section>
+<section class="diapo" data-section="Dix projets sur données réelles">
+<h2>Dix projets sur données réelles (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Tous les fichiers sont sur la page Données. Chaque projet suit les
+neuf étapes du chapitre C8 et tient en huit pages.</p>
+</div>
+</section>
+<section class="diapo" data-section="Dix projets sur données réelles">
+<h2>Dix projets sur données réelles (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 5%" />
+<col style="width: 47%" />
+<col style="width: 32%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Question</th>
+<th>Données</th>
+<th>Chapitres</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Qu’est-ce qui explique l’analphabétisme des wilayas ?</td>
+<td><code>wilayas.csv</code></td>
+<td>C2, C6</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Quelles communes ont perdu des habitants, et pourquoi ?</td>
+<td><code>communes.csv</code></td>
+<td>C4, C5</td>
+</tr>
+<tr>
+<td>3</td>
+<td>L’écart de salaire entre femmes et hommes</td>
+<td><code>salaires.csv</code></td>
+<td>C3, C4</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Le salaire change-t-il de la même façon en bas et en haut ?</td>
+<td><code>salaires.csv</code></td>
+<td>C6</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Dix projets sur données réelles">
+<h2>Dix projets sur données réelles (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 5%" />
+<col style="width: 47%" />
+<col style="width: 32%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Question</th>
+<th>Données</th>
+<th>Chapitres</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>Les économies d’échelle existent-elles encore en 1970 ?</td>
+<td><code>eco_4_electricite_1970.csv</code></td>
+<td>C4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Le prix des maisons à Windsor</td>
+<td><code>ect_5_maisons_windsor.csv</code></td>
+<td>C4, C5</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Le salaire des hommes en 1988 : effet des études et de la
+région</td>
+<td><code>ect_1_salaires_1988.csv</code></td>
+<td>C2, C5</td>
+</tr>
+<tr>
+<td>8</td>
+<td>La croissance des pays : tester le modèle de Solow</td>
+<td><code>eco_2_croissance_mrw.csv</code></td>
+<td>C3, C4</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Dix projets sur données réelles">
+<h2>Dix projets sur données réelles (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 5%" />
+<col style="width: 47%" />
+<col style="width: 32%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>Question</th>
+<th>Données</th>
+<th>Chapitres</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9</td>
+<td>La taxe comme instrument du prix des cigarettes</td>
+<td><code>eco_1_cigarettes.csv</code></td>
+<td>C7</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Les médecins privés vont-ils dans les wilayas urbaines ?</td>
+<td><code>add_5_wilayas_2012.csv</code></td>
+<td>C2, C6</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><strong>Ce que l’on attend</strong> : une question avec un nombre à
+trouver ; le signe du biais <strong>avant</strong> l’estimation ; un
+calcul à la main sur un petit extrait ; le code avec R de base puis un
+package ; des écarts-types bien choisis ; une conclusion prudente.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">La coupe transversale · chapitre C9</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
