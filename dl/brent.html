@@ -570,6 +570,7 @@ window.Quarto = {
    
   <ul>
   <li><a href="#la-question" id="toc-la-question" class="nav-link active" data-scroll-target="#la-question">La question</a></li>
+  <li><a href="#les-équations-de-létude" id="toc-les-équations-de-létude" class="nav-link" data-scroll-target="#les-équations-de-létude">Les équations de l’étude</a></li>
   <li><a href="#données-et-protocole" id="toc-données-et-protocole" class="nav-link" data-scroll-target="#données-et-protocole">Données et protocole</a></li>
   <li><a href="#partie-1-prévoir-le-rendement-du-mois-prochain" id="toc-partie-1-prévoir-le-rendement-du-mois-prochain" class="nav-link" data-scroll-target="#partie-1-prévoir-le-rendement-du-mois-prochain">Partie 1 : prévoir le rendement du mois prochain</a>
   <ul class="collapse">
@@ -623,6 +624,57 @@ window.Quarto = {
 </ol>
 <p>L’étude suit le protocole des chapitres précédents : trois échantillons dans l’ordre du temps, des modèles de référence simples, et des mesures calculées sur un échantillon de test que l’on n’ouvre qu’à la fin.</p>
 </section>
+<section id="les-équations-de-létude" class="level2">
+<h2 class="anchored" data-anchor-id="les-équations-de-létude">Les équations de l’étude</h2>
+<p><strong>Les données.</strong> Avec <span class="math inline">\(P_t\)</span> le prix moyen du mois <span class="math inline">\(t\)</span> :</p>
+<p><span class="math display">\[
+r_t = 100\,(\ln P_t - \ln P_{t-1}) \tag{B.1}
+\]</span></p>
+<p><strong>Première question : le rendement.</strong> Quatre prévisions <span class="math inline">\(\hat r_t\)</span>, de la plus simple à la plus souple.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{naïf :} \quad &amp; \hat r_t = 0 &amp;&amp; \text{(B.2)} \\
+\text{AR}(p) : \quad &amp; \hat r_t = c + \phi_1 r_{t-1} + \dots + \phi_p r_{t-p} &amp;&amp; \text{(B.3)} \\
+\text{MLP :} \quad &amp; \hat r_t = v_0 + \sum_{k=1}^{8} v_k\, \sigma\Big( b_k + \sum_{j=1}^{6} w_{jk}\, r_{t-j} \Big) &amp;&amp; \text{(B.4)} \\
+\text{RNN :} \quad &amp; h_s = \tanh(w\,z_s + U h_{s-1} + b), \quad \hat r_t = v^\top h_{12} + c &amp;&amp; \text{(B.5)}
+\end{aligned}
+\]</span></p>
+<p>(Le MLP et le RNN lisent les rendements standardisés <span class="math inline">\(z\)</span> ; on revient ensuite aux pour cent.) Les poids des deux réseaux, réunis dans <span class="math inline">\(\theta\)</span>, minimisent une perte <strong>pénalisée</strong> :</p>
+<p><span class="math display">\[
+\frac{1}{n} \sum_{t} (r_t - \hat r_t)^2 + \lambda \sum_j \theta_j^2 \tag{B.6}
+\]</span></p>
+<p>(<code>nnet()</code> pénalise la somme des carrés des erreurs, et non leur moyenne : les valeurs de <span class="math inline">\(\lambda\)</span> des deux réseaux ne se comparent pas.)</p>
+<p><strong>Seconde question : un mois agité.</strong> Avec <span class="math inline">\(s\)</span> le quantile d’ordre 0,80 des <span class="math inline">\(|r_t|\)</span> de l’apprentissage :</p>
+<p><span class="math display">\[
+A_t = \mathbb{1}\{ |r_t| &gt; s \}, \qquad
+P(A_t = 1) = \sigma\Big( \beta_0 + \beta_1 r_{t-1} + \sum_{j=1}^{6} \gamma_j |r_{t-j}| \Big) \tag{B.7}
+\]</span></p>
+<p>On se couvre quand la probabilité dépasse le seuil <span class="math inline">\(\tau^\star\)</span> de (R.9).</p>
+<div class="exemple callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Exemple B.1 (Un mois, à la main)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><strong>a.</strong> Le Brent vaut 18,16 dollars en janvier 1992 et 18,11 en février : quel est le rendement ? <strong>b.</strong> Un AR(1) a pour constante 0,61 et pour coefficient 0,21 ; le dernier rendement est <span class="math inline">\(-10\,\%\)</span> : que prévoit-il ? <strong>c.</strong> Combien de paramètres ont l’AR(1), le MLP et le RNN ?</p>
+</div>
+</div>
+<p><strong>Résolution.</strong></p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{a.} \quad r &amp;= 100 \times \ln(18{,}11 / 18{,}16) = -0{,}28\,\% \\
+\text{b.} \quad \hat r &amp;= 0{,}61 + 0{,}21 \times (-10) = -1{,}49\,\% \\
+\text{c.} \quad \text{AR(1)} &amp;: 2 \\
+\text{MLP} &amp;: 8 \times (6 + 2) + 1 = 65 \\
+\text{RNN} &amp;: 4^2 + 3 \times 4 + 1 = 29
+\end{aligned}
+\]</span></p>
+<p><strong>Résultat.</strong> Avec 239 mois d’apprentissage, le MLP dispose de moins de quatre observations par paramètre.</p>
+</section>
 <section id="données-et-protocole" class="level2">
 <h2 class="anchored" data-anchor-id="données-et-protocole">Données et protocole</h2>
 <div class="cell" data-layout-align="center">
@@ -675,6 +727,24 @@ Figure&nbsp;1: Prix du Brent (en haut) et rendement mensuel (en bas). Les bandes
 <li><strong>MLP sur une fenêtre glissante</strong> : les 6 derniers rendements entrent dans un réseau à une couche cachée de 8 neurones (paquet <code>nnet</code>) ; la pénalité des poids est choisie sur la validation.</li>
 <li><strong>Réseau récurrent (RNN)</strong> : il lit les 12 derniers rendements un par un, avec un état caché de 4 unités, <span class="math inline">\(h_s = \tanh(w\,z_s + U h_{s-1} + b)\)</span> ; la prévision est <span class="math inline">\(v^\top h_{12} + c\)</span>. On l’estime par moindres carrés pénalisés avec <code>optim()</code>, la pénalité étant choisie sur la validation.</li>
 </ul>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : choisir un réglage sur la validation
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Pour chaque valeur du réglage (<span class="math inline">\(p\)</span>, ou la pénalité <span class="math inline">\(\lambda\)</span>) : estimer le modèle sur l’<strong>apprentissage</strong>.</li>
+<li>Calculer sa RMSE (S.9) sur la <strong>validation</strong>.</li>
+<li>Garder le réglage dont la RMSE de validation est la plus petite.</li>
+<li>À la fin seulement, calculer la RMSE de ce modèle sur le <strong>test</strong>.</li>
+</ol>
+</div>
+</div>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>retards <span class="ot">&lt;-</span> <span class="cf">function</span>(t, p) <span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span>p, <span class="cf">function</span>(j) r[t <span class="sc">-</span> j])   <span class="co"># les p derniers rendements</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>rmse <span class="ot">&lt;-</span> <span class="cf">function</span>(e) <span class="fu">sqrt</span>(<span class="fu">mean</span>(e<span class="sc">^</span><span class="dv">2</span>))</span>
@@ -727,6 +797,7 @@ Figure&nbsp;1: Prix du Brent (en haut) et rendement mensuel (en bas). Les bandes
 </section>
 <section id="résultats" class="level3">
 <h3 class="anchored" data-anchor-id="résultats">Résultats</h3>
+<p>Le tableau donne la RMSE et la MAE (S.9) ; deux modèles se comparent par le test de Diebold et Mariano (S.10). <strong>À la main</strong>, le gain de l’AR sur le naïf, avec des RMSE de test de 9,56 et 10,05 : <span class="math inline">\(1 - 9{,}56 / 10{,}05 = 4{,}9\,\%\)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>modeles <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="st">"Naïf ($</span><span class="sc">\\</span><span class="st">hat r_t=0$)"</span> <span class="ot">=</span> <span class="cf">function</span>(t) <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">length</span>(t)),</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>                prev_ar, prev_mlp, prev_rnn)</span>
@@ -823,6 +894,7 @@ Figure&nbsp;2: Test : rendement observé et prévisions de l’AR et du RNN.
 <h2 class="anchored" data-anchor-id="partie-2-la-probabilité-dun-mois-agité">Partie 2 : la probabilité d’un mois agité</h2>
 <section id="lévénement-et-les-modèles" class="level3">
 <h3 class="anchored" data-anchor-id="lévénement-et-les-modèles">L’événement et les modèles</h3>
+<p>On construit <span class="math inline">\(A_t\)</span> et les sept variables de (B.7), toutes connues à la fin du mois <span class="math inline">\(t - 1\)</span>. <strong>À la main</strong> : si les six derniers rendements sont <span class="math inline">\(-12\)</span> ; <span class="math inline">\(3\)</span> ; <span class="math inline">\(-5\)</span> ; <span class="math inline">\(8\)</span> ; <span class="math inline">\(1\)</span> ; <span class="math inline">\(-2\)</span>, la ligne du tableau est <span class="math inline">\((-12 \,;\, 12 \,;\, 3 \,;\, 5 \,;\, 8 \,;\, 1 \,;\, 2)\)</span> ; et si le rendement suivant est <span class="math inline">\(-11\)</span>, alors <span class="math inline">\(A_t = 1\)</span> car <span class="math inline">\(11 &gt; 10\)</span>, le seuil de l’apprentissage.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>seuil <span class="ot">&lt;-</span> <span class="fu">quantile</span>(<span class="fu">abs</span>(y<span class="sc">$</span>apprentissage), <span class="fl">0.8</span>, <span class="at">type =</span> <span class="dv">7</span>) <span class="co"># les 20 % de mois les plus agités</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>agite <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">abs</span>(r) <span class="sc">&gt;</span> seuil)                    <span class="co"># 1 si |r_t| dépasse le seuil</span></span>
@@ -909,6 +981,18 @@ Tableau&nbsp;2: Qualité des probabilités sur le test. Entropie croisée et sco
 <section id="décider-se-couvrir-ou-non" class="level3">
 <h3 class="anchored" data-anchor-id="décider-se-couvrir-ou-non">Décider : se couvrir ou non</h3>
 <p>Supposons que le service décide chaque mois de <strong>se couvrir</strong> (acheter une option, par exemple) quand la probabilité d’un mois agité dépasse un seuil <span class="math inline">\(\tau\)</span>. Une couverture inutile coûte <span class="math inline">\(c_{FP} = 1\)</span> ; un mois agité non couvert coûte <span class="math inline">\(c_{FN} = 4\)</span>. Le seuil qui minimise le coût attendu est <span class="math inline">\(\tau^\star = c_{FP}/(c_{FP}+c_{FN}) = 0.2\)</span>.</p>
+<p><strong>Le coût total d’une règle</strong>, avec <span class="math inline">\(FP\)</span> couvertures inutiles et <span class="math inline">\(FN\)</span> mois agités non couverts :</p>
+<p><span class="math display">\[
+C = c_{FP} \times FP + c_{FN} \times FN \tag{B.8}
+\]</span></p>
+<p><strong>À la main</strong>, sur les 93 mois du test, dont 16 agités :</p>
+<p><span class="math display">\[
+\begin{aligned}
+\text{ne jamais se couvrir : } &amp; 0 + 4 \times 16 = 64 \\
+\text{toujours se couvrir : } &amp; 1 \times 77 + 0 = 77 \\
+\text{suivre le logit (32 fausses alertes, 7 oublis) : } &amp; 32 + 4 \times 7 = 60
+\end{aligned}
+\]</span></p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>tau <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> <span class="dv">4</span>)</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>decide <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">p_logit</span>(<span class="st">"test"</span>) <span class="sc">&gt;</span> tau)</span>
