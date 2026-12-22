@@ -617,12 +617,17 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="la-question">La question</h2>
 <p><code>lm()</code> veut toutes les lignes en mémoire. Que faire quand la table est trop grande, ou quand elle est répartie entre plusieurs fichiers ou plusieurs machines ? Cette page montre deux réponses. La première est exacte : les moindres carrés ne demandent que des sommes, et une somme se calcule par morceaux. La seconde est approchée : corriger les coefficients lot après lot, par une descente de gradient.</p>
 <p>Le modèle : la valeur d’une déclaration en douane dépend de sa quantité et de son produit,</p>
-<p><span class="math display">\[\ln(\text{valeur}_i) = a_{\text{produit}(i)} + b\, \ln(\text{quantité}_i) + \varepsilon_i .\]</span></p>
+<p><span class="math display">\[\ln(\text{valeur}_i) = a_{\text{produit}(i)} + b\, \ln(\text{quantité}_i) + \varepsilon_i \tag{SO.1}\]</span></p>
 <p><span class="math inline">\(b\)</span> est une élasticité : la valeur augmente de <span class="math inline">\(b\)</span> % quand la quantité augmente de 1 %. Si <span class="math inline">\(b = 1\)</span>, le prix au kilo ne dépend pas de la taille de la cargaison.</p>
 </section>
 <section id="les-données-une-table-à-nettoyer" class="level2">
 <h2 class="anchored" data-anchor-id="les-données-une-table-à-nettoyer">Les données : une table à nettoyer</h2>
 <p>Le fichier <code>douane_synthetique.csv</code> contient 101 500 déclarations en douane <strong>fictives</strong> : 100 000 correctes, puis des défauts ajoutés exprès, comme dans une vraie base (doublons, valeurs manquantes, quantités négatives, kilos saisis en tonnes). On nettoie avant d’estimer.</p>
+<p><strong>La règle des tonnes.</strong> Avec <span class="math inline">\(v_i = \text{valeur}_i / \text{quantité}_i\)</span> la valeur au kilo, et <span class="math inline">\(\tilde v_{p}\)</span> sa médiane pour le produit <span class="math inline">\(p\)</span> :</p>
+<p><span class="math display">\[
+\text{si } v_i &gt; 100\, \tilde v_{p(i)}, \quad \text{alors } \text{quantité}_i \leftarrow 1\,000 \times \text{quantité}_i \tag{SO.2}
+\]</span></p>
+<p><strong>À la main</strong> : une déclaration de blé porte 5 909 dollars pour 23 413 kilos, soit <span class="math inline">\(0{,}25\)</span> dollar le kilo : c’est normal. Saisie en tonnes, la même donnerait <span class="math inline">\(5\,909/23{,}413 = 252\)</span> dollars « le kilo », mille fois trop : on la corrige.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"evaluer/donnees/douane_synthetique.csv"</span>, <span class="at">colClasses =</span> <span class="fu">c</span>(<span class="at">code_hs6 =</span> <span class="st">"character"</span>))</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(d)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -645,10 +650,15 @@ window.Quarto = {
 <section id="les-moindres-carrés-ne-demandent-que-des-sommes" class="level2">
 <h2 class="anchored" data-anchor-id="les-moindres-carrés-ne-demandent-que-des-sommes">Les moindres carrés ne demandent que des sommes</h2>
 <p>Avec <span class="math inline">\(X\)</span> (<span class="math inline">\(n \times p\)</span>) et <span class="math inline">\(y\)</span>, l’estimateur des moindres carrés résout les équations normales</p>
-<p><span class="math display">\[(X^\top X)\, \hat{\beta} = X^\top y .\]</span></p>
+<p><span class="math display">\[(X^\top X)\, \hat{\beta} = X^\top y \tag{SO.3}\]</span></p>
 <p><span class="math inline">\(X^\top X\)</span> est un tableau <span class="math inline">\(p \times p\)</span> de sommes <span class="math inline">\(\sum_i x_{ij} x_{ik}\)</span>, et <span class="math inline">\(X^\top y\)</span> un vecteur de <span class="math inline">\(p\)</span> sommes <span class="math inline">\(\sum_i x_{ij} y_i\)</span>. Or une somme se calcule par morceaux. Si l’on coupe les lignes en <span class="math inline">\(K\)</span> morceaux <span class="math inline">\(X_1, \ldots, X_K\)</span> :</p>
-<p><span class="math display">\[X^\top X = \sum_{k=1}^{K} X_k^\top X_k, \qquad X^\top y = \sum_{k=1}^{K} X_k^\top y_k .\]</span></p>
+<p><span class="math display">\[X^\top X = \sum_{k=1}^{K} X_k^\top X_k, \qquad X^\top y = \sum_{k=1}^{K} X_k^\top y_k \tag{SO.4}\]</span></p>
 <p>Chaque morceau calcule ses deux petits tableaux sur ses lignes seulement. On additionne, puis on résout.</p>
+<p>En effet, si l’on empile les morceaux :</p>
+<p><span class="math display">\[
+X = \begin{pmatrix} X_1 \\ \vdots \\ X_K \end{pmatrix} \quad \Longrightarrow \quad
+X^\top X = \begin{pmatrix} X_1^\top &amp; \cdots &amp; X_K^\top \end{pmatrix} \begin{pmatrix} X_1 \\ \vdots \\ X_K \end{pmatrix} = X_1^\top X_1 + \dots + X_K^\top X_K
+\]</span></p>
 <section id="à-la-main-une-droite-deux-morceaux" class="level3">
 <h3 class="anchored" data-anchor-id="à-la-main-une-droite-deux-morceaux">À la main : une droite, deux morceaux</h3>
 <p>Modèle <span class="math inline">\(y = \beta_0 + \beta_1 x\)</span>. Premier morceau : <span class="math inline">\((x, y) = (1, 2), (2, 3)\)</span>. Second morceau : <span class="math inline">\((3, 5), (4, 6)\)</span>.</p>
@@ -691,6 +701,12 @@ window.Quarto = {
 </tbody>
 </table>
 <p><span class="math display">\[\hat{\beta}_1 = \frac{n\sum xy - \sum x \sum y}{n \sum x^2 - (\sum x)^2} = \frac{4 \times 47 - 10 \times 16}{4 \times 30 - 10^2} = \frac{28}{20} = 1{,}4, \qquad \hat{\beta}_0 = \frac{16 - 1{,}4 \times 10}{4} = 0{,}5 .\]</span></p>
+<p>Les mêmes nombres, en matrices :</p>
+<p><span class="math display">\[
+\underbrace{\begin{pmatrix} 2 &amp; 3 \\ 3 &amp; 5 \end{pmatrix}}_{X_1^\top X_1} + \underbrace{\begin{pmatrix} 2 &amp; 7 \\ 7 &amp; 25 \end{pmatrix}}_{X_2^\top X_2}
+= \begin{pmatrix} 4 &amp; 10 \\ 10 &amp; 30 \end{pmatrix}, \qquad
+\begin{pmatrix} 5 \\ 8 \end{pmatrix} + \begin{pmatrix} 11 \\ 39 \end{pmatrix} = \begin{pmatrix} 16 \\ 47 \end{pmatrix}
+\]</span></p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(<span class="fu">lm</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">5</span>, <span class="dv">6</span>) <span class="sc">~</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>)))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -703,6 +719,29 @@ window.Quarto = {
 <section id="quatre-morceaux-une-régression" class="level3">
 <h3 class="anchored" data-anchor-id="quatre-morceaux-une-régression">Quatre morceaux, une régression</h3>
 <p>On coupe la table en quatre. La fonction <code>tableau()</code> construit <span class="math inline">\(X\)</span> et <span class="math inline">\(y\)</span> pour un morceau : le logarithme de la quantité, puis une colonne 0/1 par produit, sans constante commune (<code>~ 0 +</code>).</p>
+<p>Chaque ligne de <span class="math inline">\(X\)</span> contient <span class="math inline">\(\ln(\text{quantité})\)</span>, puis un seul 1, dans la colonne de son produit :</p>
+<p><span class="math display">\[
+X = \begin{pmatrix} \ln q_1 &amp; 0 &amp; 1 &amp; 0 &amp; 0 &amp; 0 &amp; 0 \\ \ln q_2 &amp; 0 &amp; 0 &amp; 0 &amp; 0 &amp; 1 &amp; 0 \\ \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots &amp; \vdots \end{pmatrix}, \qquad
+\beta = \begin{pmatrix} b \\ a_1 \\ \vdots \\ a_6 \end{pmatrix}
+\]</span></p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : les moindres carrés par morceaux
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Mettre <span class="math inline">\(A\)</span> et <span class="math inline">\(c\)</span> à zéro.</li>
+<li>Pour chaque morceau <span class="math inline">\(k\)</span> : construire <span class="math inline">\(X_k\)</span> et <span class="math inline">\(y_k\)</span> ; ajouter <span class="math inline">\(X_k^\top X_k\)</span> à <span class="math inline">\(A\)</span> et <span class="math inline">\(X_k^\top y_k\)</span> à <span class="math inline">\(c\)</span> (SO.4).</li>
+<li>Résoudre <span class="math inline">\(A \beta = c\)</span> (SO.3).</li>
+</ol>
+</div>
+</div>
+<p><strong>À la main</strong>, les tailles : <span class="math inline">\(98\,900/4 = 24\,725\)</span> lignes par morceau, et <span class="math inline">\(p = 1 + 6 = 7\)</span> colonnes. <span class="math inline">\(A\)</span> est de taille <span class="math inline">\(7 \times 7\)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>morceau <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(d))</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>tableau <span class="ot">&lt;-</span> <span class="cf">function</span>(m)</span>
@@ -747,8 +786,38 @@ window.Quarto = {
 <section id="quand-les-sommes-ne-suffisent-plus-les-petits-lots" class="level2">
 <h2 class="anchored" data-anchor-id="quand-les-sommes-ne-suffisent-plus-les-petits-lots">Quand les sommes ne suffisent plus : les petits lots</h2>
 <p>Avec 100 000 variables, <span class="math inline">\(X^\top X\)</span> aurait <span class="math inline">\(10^{10}\)</span> cases. Et un modèle non linéaire n’a pas d’équations normales. On procède alors par descente de gradient : on part d’une valeur quelconque et, à chaque lot de <span class="math inline">\(B\)</span> lignes, on corrige les paramètres dans le sens qui réduit l’erreur sur ce lot,</p>
-<p><span class="math display">\[\beta \leftarrow \beta - \eta\, \nabla L_{\text{lot}}(\beta), \qquad \nabla L_{\text{lot}}(\beta) = -\frac{2}{B}\, X_{\text{lot}}^\top \bigl(y_{\text{lot}} - X_{\text{lot}}\, \beta\bigr) .\]</span></p>
+<p><span class="math display">\[\beta \leftarrow \beta - \eta\, \nabla L_{\text{lot}}(\beta), \qquad \nabla L_{\text{lot}}(\beta) = -\frac{2}{B}\, X_{\text{lot}}^\top \bigl(y_{\text{lot}} - X_{\text{lot}}\, \beta\bigr) \tag{SO.5}\]</span></p>
 <p><span class="math inline">\(\eta\)</span> est le pas. On l’essaie sur une droite pour le blé, <span class="math inline">\(\ln(\text{valeur}_i) = a + s\, x_i\)</span>, où <span class="math inline">\(x_i\)</span> est le logarithme de la quantité, centré. Centrer <span class="math inline">\(x\)</span> rend les deux corrections indépendantes : la descente va plus vite.</p>
+<p><strong>Pour une droite</strong>, avec <span class="math inline">\(e_i = y_i - a - s x_i\)</span> l’erreur de la ligne <span class="math inline">\(i\)</span>, (SO.5) devient deux moyennes sur le lot :</p>
+<p><span class="math display">\[
+a \leftarrow a + 2\eta\, \overline{e}, \qquad s \leftarrow s + 2\eta\, \overline{e x} \tag{SO.6}
+\]</span></p>
+<p><strong>À la main</strong>, un pas avec <span class="math inline">\(\eta = 0{,}1\)</span> sur les quatre points de tout à l’heure. On centre <span class="math inline">\(x\)</span> : <span class="math inline">\((-1{,}5 \,;\, -0{,}5 \,;\, 0{,}5 \,;\, 1{,}5)\)</span> ; <span class="math inline">\(y = (2, 3, 5, 6)\)</span> ; on part de <span class="math inline">\(a = s = 0\)</span>, donc <span class="math inline">\(e = y\)</span>.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\overline{e} &amp;= 16/4 = 4, &amp; a &amp;= 0 + 0{,}2 \times 4 = 0{,}80 \\
+\overline{e x} &amp;= (-3 - 1{,}5 + 2{,}5 + 9)/4 = 1{,}75, &amp; s &amp;= 0 + 0{,}2 \times 1{,}75 = 0{,}35
+\end{aligned}
+\]</span></p>
+<p>Les bonnes valeurs sont <span class="math inline">\(\bar y = 4\)</span> et <span class="math inline">\(1{,}4\)</span> : un pas en a fait 20 % et 25 % du chemin.</p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : la descente par petits lots
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Partir de <span class="math inline">\(a = s = 0\)</span>.</li>
+<li>À chaque époque : mélanger les lignes, les couper en lots de <span class="math inline">\(B\)</span>.</li>
+<li>Pour chaque lot : calculer les erreurs, puis corriger <span class="math inline">\(a\)</span> et <span class="math inline">\(s\)</span> par (SO.6).</li>
+</ol>
+</div>
+</div>
+<p>Ici <span class="math inline">\(24\,925/500 \approx 50\)</span> lots par époque, et 150 pas en trois époques.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ble <span class="ot">&lt;-</span> d[d<span class="sc">$</span>code_hs6 <span class="sc">==</span> <span class="st">"100199"</span>, ]</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">log</span>(ble<span class="sc">$</span>quantite_kg); x <span class="ot">&lt;-</span> x <span class="sc">-</span> <span class="fu">mean</span>(x)                <span class="co"># centrer</span></span>
@@ -835,7 +904,7 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 <h2 class="anchored" data-anchor-id="exercices">Exercices</h2>
 <p><strong>Exercice 1</strong> (à la main). Ajoutez un troisième morceau, avec <span class="math inline">\((5, 6)\)</span> et <span class="math inline">\((6, 8)\)</span>. Recalculez <span class="math inline">\(\hat{\beta}_0\)</span> et <span class="math inline">\(\hat{\beta}_1\)</span> à partir des sommes, puis vérifiez avec <code>lm()</code>.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -844,7 +913,7 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Le troisième morceau apporte <span class="math inline">\(n = 2\)</span>, <span class="math inline">\(\sum x = 11\)</span>, <span class="math inline">\(\sum x^2 = 61\)</span>, <span class="math inline">\(\sum y = 14\)</span>, <span class="math inline">\(\sum xy = 78\)</span>. Totaux : <span class="math inline">\(n = 6\)</span>, <span class="math inline">\(\sum x = 21\)</span>, <span class="math inline">\(\sum x^2 = 91\)</span>, <span class="math inline">\(\sum y = 30\)</span>, <span class="math inline">\(\sum xy = 125\)</span>. D’où <span class="math inline">\(\hat{\beta}_1 = (6 \times 125 - 21 \times 30)/(6 \times 91 - 21^2) = 120/105\)</span> et <span class="math inline">\(\hat{\beta}_0 = (30 - \hat{\beta}_1 \times 21)/6\)</span>.</p>
 <div class="cell" data-layout-align="center">
@@ -864,7 +933,7 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 </div>
 <p><strong>Exercice 2</strong>. Coupez la table en dix morceaux au lieu de quatre. Le résultat change-t-il ? Pourquoi ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -873,8 +942,9 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
+<p><strong>La formule.</strong> (SO.4), avec <span class="math inline">\(K = 10\)</span> au lieu de 4. <strong>À la main</strong>, sur la droite : les sommes <span class="math inline">\(4 \,;\, 10 \,;\, 30 \,;\, 16 \,;\, 47\)</span> sont les mêmes si l’on coupe les quatre points en quatre morceaux d’un point. On attend donc le même résultat.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>morceau <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>, <span class="at">length.out =</span> <span class="fu">nrow</span>(d))</span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>A10 <span class="ot">&lt;-</span> <span class="dv">0</span>; b10 <span class="ot">&lt;-</span> <span class="dv">0</span></span>
@@ -893,7 +963,7 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 </div>
 <p><strong>Exercice 3</strong>. Ajoutez au modèle une colonne par bureau de douane. Combien de nombres chaque morceau doit-il transmettre ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -902,8 +972,9 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
+<p><strong>À la main.</strong> <span class="math inline">\(p = 1\)</span> (quantité) <span class="math inline">\(+ 6\)</span> (produits) <span class="math inline">\(+ 4\)</span> (cinq bureaux moins un) <span class="math inline">\(= 11\)</span>, donc <span class="math inline">\(p^2 + p = 121 + 11 = 132\)</span> nombres.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">model.matrix</span>(<span class="sc">~</span> <span class="dv">0</span> <span class="sc">+</span> <span class="fu">log</span>(quantite_kg) <span class="sc">+</span> code_hs6 <span class="sc">+</span> bureau, d[<span class="dv">1</span><span class="sc">:</span><span class="dv">1000</span>, ])</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">ncol</span>(X)</span>
@@ -919,7 +990,7 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 </div>
 <p><strong>Exercice 4</strong>. Refaites la descente par lots avec un pas de 0,5, puis de 0,01. Que se passe-t-il ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -928,8 +999,39 @@ Figure&nbsp;1: La pente estimée, lot après lot ; en pointillé, la pente de <c
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
+<p><strong>À la main.</strong> Pour la constante, (SO.6) rapproche <span class="math inline">\(a\)</span> de <span class="math inline">\(\bar y\)</span> d’une fraction <span class="math inline">\(2\eta\)</span> à chaque pas ; après 150 pas, il reste une part <span class="math inline">\((1 - 2\eta)^{150}\)</span> du chemin :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;"><span class="math inline">\(\eta\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(1 - 2\eta\)</span></th>
+<th style="text-align: right;">Reste après 150 pas</th>
+<th style="text-align: right;">Constante attendue</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0,5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">9,79 environ, celle du dernier lot</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">0,1</td>
+<td style="text-align: right;">0,8</td>
+<td style="text-align: right;"><span class="math inline">\(3 \times 10^{-15}\)</span></td>
+<td style="text-align: right;">9,79 environ</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">0,01</td>
+<td style="text-align: right;">0,98</td>
+<td style="text-align: right;">0,048</td>
+<td style="text-align: right;"><span class="math inline">\(9{,}79 \times 0{,}952 = 9{,}32\)</span></td>
+</tr>
+</tbody>
+</table>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>lots <span class="ot">&lt;-</span> <span class="cf">function</span>(eta) {</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">set.seed</span>(<span class="dv">2026</span>); a <span class="ot">&lt;-</span> <span class="dv">0</span>; s <span class="ot">&lt;-</span> <span class="dv">0</span></span>

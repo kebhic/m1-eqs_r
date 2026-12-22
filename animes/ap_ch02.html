@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écrire un package — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Écrire un package</h1><div class="sous">Chapitre 2 · Approfondissements</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Objectifs</li>
+<li>Pourquoi un package</li>
+<li>Les fonctions du package, avant le code</li>
+<li>Anatomie</li>
+<li>Construire un package à la main</li>
+<li>Les outils</li>
+<li>Partager</li>
+<li>Vers Python</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Dire ce qu’est un package, et quand en écrire un.</li>
+<li>Construire un package minimal <strong>à la main</strong>,
+l’installer et l’employer.</li>
+<li>Comprendre le rôle de chaque fichier : <code>DESCRIPTION</code>,
+<code>NAMESPACE</code>, <code>R/</code>, <code>man/</code>,
+<code>tests/</code>.</li>
+<li>Connaître les outils qui automatisent ce travail.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Pourquoi un package">
+<h2>Pourquoi un package</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Au fil du cours, on a écrit des fonctions qui resservent :
+<code>van()</code>, <code>gini()</code>, <code>auc()</code>. Trois
+façons de les réemployer, de la plus fragile à la plus solide.</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Méthode</th>
+<th>Limite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copier-coller d’un script à l’autre</td>
+<td>Dix copies, dont neuf ne recevront pas la correction</td>
+</tr>
+<tr>
+<td>Un fichier <code>fonctions.R</code>, appelé par
+<code>source()</code></td>
+<td>Bien pour un projet ; pas de documentation, pas de contrôle, chemin
+à gérer</td>
+</tr>
+<tr>
+<td>Un <strong>package</strong></td>
+<td>Documentation, tests, dépendances déclarées, installation en une
+ligne</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Un package n’est pas réservé aux statisticiens qui publient sur le
+CRAN. C’est la forme normale d’un ensemble de fonctions que l’on emploie
+dans plusieurs projets, ou que l’on partage avec une équipe.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les fonctions du package, avant le code">
+<h2>Les fonctions du package, avant le code (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le package contiendra deux fonctions. On les définit d’abord, et l’on
+calcule à la main les valeurs qui serviront de
+<strong>tests</strong>.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition PK.1 (Valeur actuelle nette)">
+<p>Pour des flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>0</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>F</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">F_0, \dots, F_T</annotation></semantics></math>
+et un taux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">VAN</mtext><mo stretchy="false" form="prefix">(</mo><mi>r</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>T</mi></munderover><mfrac><msub><mi>F</mi><mi>t</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(PK.1)</mtext></mrow><annotation encoding="application/x-tex">
+\text{VAN}(r) = \sum_{t=0}^{T} \frac{F_t}{(1 + r)^t} \qquad \text{(PK.1)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>400</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>400</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>400</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(-1\,000 \,;\, 400 \,;\, 400 \,;\, 400)</annotation></semantics></math>
+à 8 % :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mfrac><mn>400</mn><mrow><mn>1</mn><mo>,</mo><mn>08</mn></mrow></mfrac><mo>+</mo><mfrac><mn>400</mn><mrow><mn>1</mn><mo>,</mo><mn>1664</mn></mrow></mfrac><mo>+</mo><mfrac><mn>400</mn><mrow><mn>1</mn><mo>,</mo><mn>2597</mn></mrow></mfrac><mo>=</mo><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>370</mn><mo>,</mo><mn>37</mn><mo>+</mo><mn>342</mn><mo>,</mo><mn>94</mn><mo>+</mo><mn>317</mn><mo>,</mo><mn>53</mn><mo>=</mo><mn>30</mn><mo>,</mo><mn>84</mn></mrow><annotation encoding="application/x-tex">
+-1\,000 + \frac{400}{1{,}08} + \frac{400}{1{,}1664} + \frac{400}{1{,}2597} = -1\,000 + 370{,}37 + 342{,}94 + 317{,}53 = 30{,}84
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Un cas plus simple encore :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>100</mn><mo>+</mo><mn>110</mn><mi>/</mi><mn>1</mn><mo>,</mo><mn>10</mn><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">-100 + 110/1{,}10 = 0</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Les fonctions du package, avant le code">
+<h2>Les fonctions du package, avant le code (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition PK.2 (Indice de Gini)">
+<p>Pour des revenus rangés dans l’ordre croissant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>≤</mo><mi>…</mi><mo>≤</mo><msub><mi>x</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">x_{(1)} \le \dots \le x_{(n)}</annotation></semantics></math>
+:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mi>i</mi><mo>−</mo><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>x</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub></mrow><mrow><mi>n</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>x</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo></mrow></msub></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(PK.2)</mtext></mrow><annotation encoding="application/x-tex">
+G = \frac{\sum_{i=1}^{n} (2i - n - 1)\, x_{(i)}}{n \sum_{i=1}^{n} x_{(i)}} \qquad \text{(PK.2)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo>,</mo><mn>20</mn><mo>,</mo><mn>30</mn><mo>,</mo><mn>40</mn><mo>,</mo><mn>100</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(10, 20, 30, 40, 100)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">n = 5</annotation></semantics></math>
+et les poids
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>i</mi><mo>−</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">2i - 6</annotation></semantics></math>
+sont
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>4</mn><mo>,</mo><mi>−</mi><mn>2</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">-4, -2, 0, 2, 4</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mfrac><mrow><mi>−</mi><mn>40</mn><mo>−</mo><mn>40</mn><mo>+</mo><mn>0</mn><mo>+</mo><mn>80</mn><mo>+</mo><mn>400</mn></mrow><mrow><mn>5</mn><mo>×</mo><mn>200</mn></mrow></mfrac><mo>=</mo><mfrac><mn>400</mn><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow></mfrac><mo>=</mo><mn>0</mn><mo>,</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">
+G = \frac{-40 - 40 + 0 + 80 + 400}{5 \times 200} = \frac{400}{1\,000} = 0{,}40
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Si tous les revenus sont égaux, les poids s’annulent et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G = 0</annotation></semantics></math>.
+Si une seule personne sur quatre a tout,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>3</mn><mo>×</mo><mn>100</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mo>×</mo><mn>100</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mo>,</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">G = 3 \times 100/(4 \times 100) = 0{,}75</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Anatomie">
+<h2>Anatomie</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>ecooutils/
+  DESCRIPTION      la carte d&#39;identité : nom, version, auteur, dépendances
+  NAMESPACE        ce que le package montre, ce qu&#39;il emprunte
+  R/               le code : des fichiers .R qui ne contiennent que des fonctions
+  man/             la documentation, un fichier par fonction
+  tests/           les tests</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>Construire un package à la main</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On le construit ici dans un dossier temporaire, avec les seules
+fonctions de base de R, pour voir chaque pièce. Dans la pratique, on
+emploie les outils de la section suivante.</p>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>1. Les dossiers et le code (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>L’algorithme de chaque fonction.</strong> <code>van</code> :
+numéroter les flux de 0 à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>,
+diviser chacun par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow><annotation encoding="application/x-tex">(1 + r)^t</annotation></semantics></math>,
+additionner (PK.1). <code>gini</code> : écarter les valeurs manquantes,
+trier, former les poids, appliquer (PK.2).</p>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>1. Les dossiers et le code (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.1" lang="R">
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>racine <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">&quot;ecooutils&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="fu">file.path</span>(racine, <span class="st">&quot;R&quot;</span>), <span class="at">recursive =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="fu">c</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;van &lt;- function(flux, taux) {&quot;</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;  stopifnot(is.numeric(flux), is.numeric(taux), length(taux) == 1)&quot;</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;  sum(flux / (1 + taux)^(seq_along(flux) - 1))&quot;</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;}&quot;</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;&quot;</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;gini &lt;- function(x) {&quot;</span>,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;  x &lt;- sort(x[!is.na(x)])&quot;</span>,</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;  n &lt;- length(x)&quot;</span>,</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;  sum((2 * seq_len(n) - n - 1) * x) / (n * sum(x))&quot;</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;}&quot;</span>,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;&quot;</span>,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;verifier_positif &lt;- function(x) stopifnot(all(x &gt;= 0))   # fonction interne&quot;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>), <span class="fu">file.path</span>(racine, <span class="st">&quot;R&quot;</span>, <span class="st">&quot;fonctions.R&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>1. Les dossiers et le code (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les fichiers de <code>R/</code> ne contiennent <strong>que des
+définitions de fonctions</strong> : ni <code>library()</code>, ni
+<code>setwd()</code>, ni calcul exécuté au chargement.</p>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>2. <code>DESCRIPTION</code> (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="fu">c</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Package: ecooutils&quot;</span>,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Title: Petits outils pour l&#39;économiste&quot;</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Version: 0.1.0&quot;</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Authors@R: person(&#39;Prenom&#39;, &#39;Nom&#39;, email = &#39;adresse@exemple.dz&#39;, role = c(&#39;aut&#39;, &#39;cre&#39;))&quot;</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Description: Valeur actuelle nette et indice de Gini, fonctions du cours de M1.&quot;</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;License: MIT + file LICENSE&quot;</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="st">&quot;Encoding: UTF-8&quot;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>), <span class="fu">file.path</span>(racine, <span class="st">&quot;DESCRIPTION&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>2. <code>DESCRIPTION</code> (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Champ</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Package</code></td>
+<td>Le nom : lettres, chiffres et points, sans espace</td>
+</tr>
+<tr>
+<td><code>Version</code></td>
+<td>Trois nombres : majeur, mineur, correctif</td>
+</tr>
+<tr>
+<td><code>Authors@R</code></td>
+<td>Auteurs et rôles ; <code>cre</code> désigne le responsable</td>
+</tr>
+<tr>
+<td><code>Imports</code></td>
+<td>Les packages dont celui-ci a besoin : ils seront installés avec
+lui</td>
+</tr>
+<tr>
+<td><code>License</code></td>
+<td>Ce que les autres ont le droit de faire du code</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>3. <code>NAMESPACE</code></h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.3" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">writeLines</span>(<span class="st">&quot;export(van, gini)&quot;</span>, <span class="fu">file.path</span>(racine, <span class="st">&quot;NAMESPACE&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Le fichier dit ce que le package <strong>exporte</strong> :
+<code>van</code> et <code>gini</code> seront visibles de l’utilisateur ;
+<code>verifier_positif</code>, non exportée, reste interne. Il dit aussi
+ce que le package <strong>importe</strong> d’autres packages, par
+<code>importFrom(stats, sd)</code> par exemple.</p>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>4. Installer et employer (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Résultats attendus, d’après les calculs à la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>,</mo><mn>84</mn></mrow><annotation encoding="application/x-tex">30{,}84</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">0{,}40</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.4" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>bibliotheque <span class="ot">&lt;-</span> <span class="fu">file.path</span>(<span class="fu">tempdir</span>(), <span class="st">&quot;bibliotheque&quot;</span>)     <span class="co"># pour ne pas toucher à l&#39;installation</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(bibliotheque)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(racine, <span class="at">repos =</span> <span class="cn">NULL</span>, <span class="at">type =</span> <span class="st">&quot;source&quot;</span>, <span class="at">lib =</span> bibliotheque, <span class="at">quiet =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ecooutils, <span class="at">lib.loc =</span> bibliotheque)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000</span>, <span class="dv">400</span>, <span class="dv">400</span>, <span class="dv">400</span>), <span class="fl">0.08</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.4">
+<pre><code>[1] 30.83879</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>4. Installer et employer (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.5" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gini</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>, <span class="dv">100</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.5">
+<pre><code>[1] 0.4</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.6" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">packageVersion</span>(<span class="st">&quot;ecooutils&quot;</span>, <span class="at">lib.loc =</span> bibliotheque)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.6">
+<pre><code>[1] &#39;0.1.0&#39;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>repos = NULL, type = "source"</code> installe depuis un
+dossier. Dans la pratique, on omet <code>lib</code> : le package va dans
+la bibliothèque habituelle.</p>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>5. Ce que l’espace de noms protège (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.7" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">exists</span>(<span class="st">&quot;verifier_positif&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.7">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.8" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">verifier_positif</span>(<span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 2.8">
+<pre><code>Error in `verifier_positif()`:
+! could not find function &quot;verifier_positif&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>5. Ce que l’espace de noms protège (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.9" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is.function</span>(ecooutils<span class="sc">:::</span>verifier_positif)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.9">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.10" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(ecooutils<span class="sc">::</span><span class="fu">van</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">100</span>, <span class="dv">110</span>), <span class="fl">0.1</span>), <span class="dv">10</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.10">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>5. Ce que l’espace de noms protège (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La fonction interne n’est pas visible ; <code>:::</code> permet d’y
+accéder quand même, ce que l’on évite. <code>::</code> appelle une
+fonction exportée <strong>sans charger</strong> le package : c’est la
+notation <code>lmtest::bptest()</code> rencontrée dans le cours.</p>
+</div>
+<div class="etape">
+<p>L’espace de noms est un environnement (manuel, chapitre 13) : les
+fonctions du package y trouvent leurs voisines, même si l’utilisateur a
+défini un objet du même nom.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.11" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>sum <span class="ot">&lt;-</span> <span class="cf">function</span>(...) <span class="st">&quot;j&#39;ai redéfini sum&quot;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000</span>, <span class="dv">400</span>, <span class="dv">400</span>, <span class="dv">400</span>), <span class="fl">0.08</span>)        <span class="co"># le package emploie toujours le vrai sum()</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.11">
+<pre><code>[1] 30.83879</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>5. Ce que l’espace de noms protège (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.12" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span>(sum)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>6. Documenter (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La documentation de chaque fonction est un fichier de
+<code>man/</code>, que l’on n’écrit pas à la main : on place des
+commentaires spéciaux <strong>au-dessus de la fonction</strong>, et le
+package <code>roxygen2</code> fabrique les fichiers.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.13" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39; Valeur actuelle nette</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39;</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39; @param flux Vecteur numérique des flux, le premier à la date 0.</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39; @param taux Taux d&#39;actualisation par période, un nombre.</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39; @return La valeur actuelle nette, un nombre.</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39; @examples</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39; van(c(-1000, 400, 400, 400), 0.08)</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&#39; @export</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>(<span class="fu">seq_along</span>(flux) <span class="sc">-</span> <span class="dv">1</span>))</span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>6. Documenter (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>@export</code> remplit aussi le fichier <code>NAMESPACE</code>.
+Une fonction documentée dit : ce qu’elle fait, ce qu’elle attend, ce
+qu’elle rend, et donne un exemple qui tourne.</p>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>7. Tester (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un test est un bout de code qui <strong>échoue</strong> si la
+fonction ne fait plus ce qu’elle doit.</p>
+</div>
+<div class="etape">
+<p>Les trois tests ci-dessous sont les trois cas calculés à la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">VAN</mtext><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\text{VAN} = 0</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">G = 0</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>75</mn></mrow><annotation encoding="application/x-tex">G = 0{,}75</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.14" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">all.equal</span>(<span class="fu">van</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">100</span>, <span class="dv">110</span>), <span class="fl">0.10</span>), <span class="dv">0</span>),                 <span class="co"># un cas dont on connaît la réponse</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">all.equal</span>(<span class="fu">gini</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>, <span class="dv">5</span>)), <span class="dv">0</span>),                     <span class="co"># égalité parfaite</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">gini</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">100</span>)) <span class="sc">&gt;</span> <span class="fl">0.7</span>                            <span class="co"># forte inégalité</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="st">&quot;tous les tests passent&quot;</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 2.14">
+<pre><code>[1] &quot;tous les tests passent&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Construire un package à la main">
+<h2>7. Tester (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.15" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(<span class="st">&quot;mille&quot;</span>, <span class="fl">0.08</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 2.15">
+<pre><code>Error in `van()`:
+! is.numeric(flux) is not TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le dernier appel échoue comme il doit : un bon test vérifie aussi que
+la fonction <strong>refuse</strong> une entrée fausse. Dans un package,
+ces vérifications vont dans <code>tests/</code> ; le package
+<code>testthat</code> les organise.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les outils">
+<h2>Les outils (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Trois packages automatisent tout ce qui précède. Les commandes
+ci-dessous sont celles de leur usage courant ; elles <strong>n’ont pas
+été exécutées</strong> pour ce chapitre.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 2.16" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>usethis<span class="sc">::</span><span class="fu">create_package</span>(<span class="st">&quot;chemin/ecooutils&quot;</span>)   <span class="co"># crée le squelette et ouvre le projet</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>usethis<span class="sc">::</span><span class="fu">use_r</span>(<span class="st">&quot;van&quot;</span>)                         <span class="co"># crée R/van.R</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>usethis<span class="sc">::</span><span class="fu">use_mit_license</span>()                    <span class="co"># ajoute la licence</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>usethis<span class="sc">::</span><span class="fu">use_testthat</span>()                       <span class="co"># prépare tests/</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>usethis<span class="sc">::</span><span class="fu">use_test</span>(<span class="st">&quot;van&quot;</span>)                      <span class="co"># crée le fichier de tests de van()</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">load_all</span>()                          <span class="co"># charge le package en cours d&#39;écriture</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">document</span>()                          <span class="co"># fabrique man/ et NAMESPACE (roxygen2)</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">test</span>()                              <span class="co"># lance les tests</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">check</span>()                             <span class="co"># le contrôle complet</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">install</span>()                           <span class="co"># installe le package</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les outils">
+<h2>Les outils (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le cycle de travail : modifier une fonction, <code>load_all()</code>,
+essayer, <code>test()</code>, et de temps en temps
+<code>check()</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Partager">
+<h2>Partager</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Moyen</th>
+<th>Pour qui</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Le dossier, ou l’archive <code>.tar.gz</code></td>
+<td>Un collègue :
+<code>install.packages("fichier.tar.gz", repos = NULL)</code></td>
+</tr>
+<tr>
+<td>Un dépôt GitHub (manuel, chapitre 33)</td>
+<td>Une équipe, des étudiants : installation depuis le dépôt</td>
+</tr>
+<tr>
+<td>Le CRAN</td>
+<td>Tout le monde ; contrôles stricts</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Vers Python">
+<h2>Vers Python</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En Python, l’unité de réemploi s’appelle <strong>module</strong> (un
+fichier) ou <strong>package</strong> (un dossier de modules).
+<code>import numpy as np</code> puis <code>np.mean()</code> joue le rôle
+de <code>stats::sd()</code> : le préfixe dit d’où vient la fonction.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>1.</strong> Ajoutez au package une fonction
+<code>tri(flux)</code> qui rend le taux de rendement interne, en
+employant <code>van()</code> et <code>uniroot()</code>. Que faut-il
+changer dans <code>NAMESPACE</code> ?</p>
+</div>
+<div class="etape">
+<p><strong>2.</strong> Écrivez trois tests pour <code>tri()</code>.</p>
+</div>
+<div class="etape">
+<p><strong>3.</strong> Pourquoi un fichier de <code>R/</code> ne doit-il
+pas contenir <code>library(dplyr)</code> ? Que fait-on à la place ?</p>
+</div>
+<div class="etape">
+<p><strong>4.</strong> Passez la version à 0.2.0, réinstallez,
+vérifiez.</p>
+</div>
+<div class="etape">
+<p><strong>5.</strong> Quelle différence entre <code>Imports</code> dans
+<code>DESCRIPTION</code> et <code>importFrom()</code> dans
+<code>NAMESPACE</code> ?</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Approfondissements · chapitre 2</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

@@ -625,6 +625,11 @@ window.Quarto = {
 </section>
 <section id="une-différence-trompeuse" class="level2">
 <h2 class="anchored" data-anchor-id="une-différence-trompeuse">Une différence trompeuse</h2>
+<p>Pour chaque entreprise, <span class="math inline">\(D_i = 1\)</span> si elle a un crédit, <span class="math inline">\(Y_i\)</span> est son investissement. La première idée est de comparer deux moyennes :</p>
+<p><span class="math display">\[
+\hat\Delta = \bar Y_{D=1} - \bar Y_{D=0} \tag{LA.1}
+\]</span></p>
+<p><strong>À la main</strong> : les 948 entreprises avec crédit investissent <span class="math inline">\(5{,}66\)</span> en moyenne, les 1 052 autres <span class="math inline">\(0{,}52\)</span>. La différence est <span class="math inline">\(5{,}14\)</span>, loin de l’effet vrai, 2.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>cr <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"evaluer/donnees/credit_entreprises.csv"</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">entreprises =</span> <span class="fu">nrow</span>(cr), <span class="at">avec_credit =</span> <span class="fu">sum</span>(cr<span class="sc">$</span>credit))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
@@ -641,6 +646,29 @@ window.Quarto = {
 </section>
 <section id="les-bons-contrôles-et-un-mauvais" class="level2">
 <h2 class="anchored" data-anchor-id="les-bons-contrôles-et-un-mauvais">Les bons contrôles, et un mauvais</h2>
+<p>Le modèle avec contrôles :</p>
+<p><span class="math display">\[
+Y_i = \alpha + \tau D_i + x_i^\top \beta + \varepsilon_i \tag{LA.2}
+\]</span></p>
+<div class="theoreme callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proposition LA.1 (Le biais de variable omise)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Si l’on oublie un contrôle <span class="math inline">\(x\)</span> de coefficient <span class="math inline">\(\beta\)</span>, le coefficient estimé de <span class="math inline">\(D\)</span> devient</p>
+<p><span class="math display">\[
+\tilde\tau = \hat\tau + \hat\beta\, \hat\delta, \qquad \hat\delta = \frac{\operatorname{cov}(D, x)}{\operatorname{var}(D)} \tag{LA.3}
+\]</span></p>
+<p>Le biais est nul si <span class="math inline">\(x\)</span> n’agit pas sur <span class="math inline">\(Y\)</span> (<span class="math inline">\(\beta = 0\)</span>) ou s’il n’est pas lié à <span class="math inline">\(D\)</span> (<span class="math inline">\(\delta = 0\)</span>).</p>
+</div>
+</div>
+<p><em>Démonstration.</em> On remplace <span class="math inline">\(Y = \hat\alpha + \hat\tau D + \hat\beta x + \hat\varepsilon\)</span> dans <span class="math inline">\(\operatorname{cov}(D, Y)/\operatorname{var}(D)\)</span> ; <span class="math inline">\(\hat\varepsilon\)</span> n’est pas corrélé à <span class="math inline">\(D\)</span>. <span class="math inline">\(\square\)</span></p>
+<p><strong>À la main</strong> : si la taille ajoute <span class="math inline">\(1{,}5\)</span> à l’investissement par unité, et si les entreprises avec crédit ont une taille plus grande de <span class="math inline">\(0{,}8\)</span> en moyenne, l’oubli de la taille gonfle l’effet de <span class="math inline">\(1{,}5 \times 0{,}8 = 1{,}2\)</span> : on lirait <span class="math inline">\(3{,}2\)</span> au lieu de 2.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>m  <span class="ot">&lt;-</span> <span class="fu">lm</span>(invest <span class="sc">~</span> credit <span class="sc">+</span> taille <span class="sc">+</span> <span class="fu">I</span>(taille<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> rentabilite <span class="sc">+</span> dette <span class="sc">+</span> garantie <span class="sc">+</span> export, <span class="at">data =</span> cr)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>m2 <span class="ot">&lt;-</span> <span class="fu">update</span>(m, . <span class="sc">~</span> . <span class="sc">+</span> ventes)</span>
@@ -651,17 +679,33 @@ window.Quarto = {
 </div>
 </div>
 <p>Avec les causes communes du crédit et de l’investissement, l’effet tombe près de 2, la vraie valeur moyenne. Les ventes, elles, sont une <strong>conséquence</strong> de l’investissement : les contrôler retire une partie de l’effet. Une cause commune se garde ; une conséquence s’écarte.</p>
-<p>Dans une vraie base, on ne sait pas lesquels sont les bons. Ici, les candidats sont trente : cinq caractéristiques de l’entreprise, dix variables sans rapport (<code>b01</code> à <code>b10</code>) et leurs carrés.</p>
+<p>Dans une vraie base, on ne sait pas lesquels sont les bons. Ici, les candidats sont vingt-neuf : cinq caractéristiques de l’entreprise, dix variables sans rapport (<code>b01</code> à <code>b10</code>) et leurs carrés, sauf celui de <code>export</code>, qui vaut 0 ou 1.</p>
 </section>
 <section id="le-lasso-une-pénalité-qui-met-des-coefficients-à-zéro" class="level2">
 <h2 class="anchored" data-anchor-id="le-lasso-une-pénalité-qui-met-des-coefficients-à-zéro">Le LASSO : une pénalité qui met des coefficients à zéro</h2>
-<p><span class="math display">\[\hat{\beta}^{\text{LASSO}} = \arg\min_{\beta}\ \frac{1}{2n} \sum_{i=1}^{n} (y_i - x_i^\top\beta)^2 + \lambda \sum_{j=1}^{p} |\beta_j| .\]</span></p>
+<p><span class="math display">\[\hat{\beta}^{\text{LASSO}} = \arg\min_{\beta}\ \frac{1}{2n} \sum_{i=1}^{n} (y_i - x_i^\top\beta)^2 + \lambda \sum_{j=1}^{p} |\beta_j| \tag{LA.4}\]</span></p>
 <p>Ce sont les moindres carrés, plus une pénalité sur la somme des valeurs absolues des coefficients (Tibshirani, 1996). <span class="math inline">\(\lambda\)</span> règle la force de la pénalité. Elle rétrécit les grands coefficients et met exactement à zéro les petits : le LASSO estime et sélectionne en même temps.</p>
 <section id="le-seuillage-doux-à-la-main" class="level3">
 <h3 class="anchored" data-anchor-id="le-seuillage-doux-à-la-main">Le seuillage doux, à la main</h3>
 <p>Quand les variables sont centrées, réduites et orthogonales, le coefficient du LASSO se déduit de celui des moindres carrés par une formule :</p>
-<p><span class="math display">\[\hat{\beta}_j^{\text{LASSO}} = \operatorname{signe}(\hat{\beta}_j)\, \bigl(|\hat{\beta}_j| - \lambda\bigr)_+ .\]</span></p>
+<p><span class="math display">\[\hat{\beta}_j^{\text{LASSO}} = \operatorname{signe}(\hat{\beta}_j)\, \bigl(|\hat{\beta}_j| - \lambda\bigr)_+ \tag{LA.5}\]</span></p>
 <p>Avec <span class="math inline">\(\lambda = 0{,}5\)</span> : 3 devient 2,5 ; 0,8 devient 0,3 ; −0,3 devient 0. Tout coefficient entre −0,5 et 0,5 est mis à zéro. On le vérifie sur huit observations où <span class="math inline">\(x_1\)</span>, <span class="math inline">\(x_2\)</span>, <span class="math inline">\(x_3\)</span> valent <span class="math inline">\(\pm 1\)</span> et sont orthogonales.</p>
+<p><span class="math display">\[
+\begin{array}{c|rrrrrrrr}
+x_1 &amp; 1 &amp; -1 &amp; 1 &amp; -1 &amp; 1 &amp; -1 &amp; 1 &amp; -1 \\
+x_2 &amp; 1 &amp; 1 &amp; -1 &amp; -1 &amp; 1 &amp; 1 &amp; -1 &amp; -1 \\
+x_3 = x_1 x_2 &amp; 1 &amp; -1 &amp; -1 &amp; 1 &amp; 1 &amp; -1 &amp; -1 &amp; 1 \\ \hline
+y &amp; 14{,}0 &amp; 8{,}6 &amp; 13{,}0 &amp; 6{,}4 &amp; 13{,}0 &amp; 7{,}6 &amp; 12{,}0 &amp; 5{,}4
+\end{array}
+\]</span></p>
+<p>Comme les colonnes sont orthogonales et <span class="math inline">\(\sum_i x_{ij}^2 = 8\)</span>, chaque coefficient des moindres carrés est <span class="math inline">\(\hat\beta_j = \frac{1}{8} \sum_i x_{ij} y_i\)</span> :</p>
+<p><span class="math display">\[
+\begin{aligned}
+\hat\beta_1 &amp;= (14{,}0 - 8{,}6 + 13{,}0 - 6{,}4 + 13{,}0 - 7{,}6 + 12{,}0 - 5{,}4)/8 = 24/8 = 3 \\
+\hat\beta_2 &amp;= (14{,}0 + 8{,}6 - 13{,}0 - 6{,}4 + 13{,}0 + 7{,}6 - 12{,}0 - 5{,}4)/8 = 6{,}4/8 = 0{,}8 \\
+\hat\beta_3 &amp;= (14{,}0 - 8{,}6 - 13{,}0 + 6{,}4 + 13{,}0 - 7{,}6 - 12{,}0 + 5{,}4)/8 = -2{,}4/8 = -0{,}3
+\end{aligned}
+\]</span></p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>x1 <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>), <span class="dv">4</span>); x2 <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>), <span class="dv">2</span>); x3 <span class="ot">&lt;-</span> x1 <span class="sc">*</span> x2</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>e <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="fl">0.5</span>, <span class="sc">-</span><span class="fl">0.5</span>), <span class="at">each =</span> <span class="dv">4</span>)</span>
@@ -693,6 +737,11 @@ window.Quarto = {
 <section id="le-piège-dune-seule-sélection" class="level2">
 <h2 class="anchored" data-anchor-id="le-piège-dune-seule-sélection">Le piège d’une seule sélection</h2>
 <p>On laisse le LASSO choisir les contrôles qui prévoient l’investissement, une fois le crédit retiré.</p>
+<p><strong>Les formules.</strong> On réduit chaque candidat ; on retire le crédit en soustrayant la moyenne de chaque groupe ; on applique (LA.4) :</p>
+<p><span class="math display">\[
+z_{ij} = \frac{x_{ij} - \bar x_j}{s_j}, \qquad \tilde Y_i = Y_i - \bar Y_{D_i}, \qquad \tilde z_{ij} = z_{ij} - \bar z_{j, D_i} \tag{LA.6}
+\]</span></p>
+<p><strong>À la main</strong>, le nombre de candidats : 5 caractéristiques, 10 variables sans rapport et 14 carrés (celui de <code>export</code> serait la même variable), soit 29 colonnes. Et <span class="math inline">\(\tilde Y\)</span> pour la première entreprise du fichier, qui a un crédit et investit <span class="math inline">\(2{,}86\)</span> : <span class="math inline">\(2{,}86 - 5{,}66 = -2{,}80\)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>base <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"taille"</span>, <span class="st">"rentabilite"</span>, <span class="st">"dette"</span>, <span class="st">"garantie"</span>, <span class="st">"export"</span>, <span class="fu">sprintf</span>(<span class="st">"b%02d"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>))</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>cont <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(base, <span class="st">"export"</span>)                            <span class="co"># pas de carré d'une variable 0/1</span></span>
@@ -719,6 +768,25 @@ window.Quarto = {
 <section id="la-double-sélection" class="level2">
 <h2 class="anchored" data-anchor-id="la-double-sélection">La double sélection</h2>
 <p>On fait deux sélections : les contrôles qui prévoient l’investissement, et ceux qui prévoient le crédit. On réunit les deux listes, puis on fait une régression ordinaire, sans pénalité, de l’investissement sur le crédit et la liste réunie (Belloni, Chernozhukov et Hansen, 2014).</p>
+<div class="methode callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Astuce</span>Algorithme : la double sélection
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>LASSO de <span class="math inline">\(Y\)</span> sur les candidats (le crédit retiré) : liste <span class="math inline">\(S_Y\)</span>.</li>
+<li>LASSO de <span class="math inline">\(D\)</span> sur les candidats : liste <span class="math inline">\(S_D\)</span>.</li>
+<li>Réunir : <span class="math inline">\(S = S_Y \cup S_D\)</span>.</li>
+<li>Moindres carrés ordinaires de <span class="math inline">\(Y\)</span> sur <span class="math inline">\(D\)</span> et les variables de <span class="math inline">\(S\)</span> ; lire <span class="math inline">\(\hat\tau\)</span>.</li>
+</ol>
+</div>
+</div>
+<p><strong>Pourquoi deux listes ?</strong> D’après (LA.3), le biais est un produit <span class="math inline">\(\beta \delta\)</span>. <span class="math inline">\(S_Y\)</span> garde les variables où <span class="math inline">\(\beta\)</span> est grand, <span class="math inline">\(S_D\)</span> celles où <span class="math inline">\(\delta\)</span> est grand. Une variable oubliée a donc un petit <span class="math inline">\(\beta\)</span> <strong>et</strong> un petit <span class="math inline">\(\delta\)</span> : leur produit est très petit. <strong>À la main</strong> : <span class="math inline">\(0{,}1 \times 0{,}1 = 0{,}01\)</span>, alors qu’une seule sélection peut laisser <span class="math inline">\(0{,}1 \times 2{,}5 = 0{,}25\)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>l2 <span class="ot">&lt;-</span> <span class="fu">glmnet</span>(Zs, cr<span class="sc">$</span>credit, <span class="at">lambda =</span> <span class="fl">0.05</span>, <span class="at">standardize =</span> <span class="cn">FALSE</span>)</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>pour_d <span class="ot">&lt;-</span> <span class="fu">colnames</span>(Z)[<span class="fu">as.numeric</span>(<span class="fu">coef</span>(l2))[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">!=</span> <span class="dv">0</span>]</span>
@@ -762,7 +830,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="exercices">Exercices</h2>
 <p><strong>Exercice 1</strong> (à la main). Avec <span class="math inline">\(\lambda = 1\)</span>, que deviennent les coefficients 3, 0,8 et −0,3 ? Et avec <span class="math inline">\(\lambda = 3{,}5\)</span> ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -771,8 +839,9 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
+<p><strong>À la main</strong>, par (LA.5) : <span class="math inline">\(3 - 1 = 2\)</span> ; <span class="math inline">\(0{,}8 &lt; 1\)</span> donne 0 ; <span class="math inline">\(0{,}3 &lt; 1\)</span> donne 0. Avec <span class="math inline">\(\lambda = 3{,}5\)</span>, les trois valeurs absolues sont inférieures à <span class="math inline">\(\lambda\)</span> : trois zéros.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">seuil</span>(<span class="fu">c</span>(<span class="dv">3</span>, <span class="fl">0.8</span>, <span class="sc">-</span><span class="fl">0.3</span>), <span class="dv">1</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -789,7 +858,7 @@ window.Quarto = {
 </div>
 <p><strong>Exercice 2</strong>. Refaites le LASSO de l’investissement avec <span class="math inline">\(\lambda = 0{,}2\)</span>, puis <span class="math inline">\(\lambda = 1\)</span>. Combien de contrôles restent ? Que devient l’effet d’une seule sélection ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -798,8 +867,9 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
+<p><strong>Ce que l’on attend.</strong> D’après (LA.5), un <span class="math inline">\(\lambda\)</span> plus grand met plus de coefficients à zéro. D’après (LA.3), chaque cause commune oubliée ajoute son biais <span class="math inline">\(\beta\delta\)</span>. L’effet doit donc s’éloigner de 2 quand <span class="math inline">\(\lambda\)</span> augmente.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>une <span class="ot">&lt;-</span> <span class="cf">function</span>(lambda) {</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  l <span class="ot">&lt;-</span> <span class="fu">glmnet</span>(<span class="fu">apply</span>(Zs, <span class="dv">2</span>, sans_credit), <span class="fu">sans_credit</span>(cr<span class="sc">$</span>invest), <span class="at">lambda =</span> lambda,</span>
@@ -821,7 +891,7 @@ window.Quarto = {
 </div>
 <p><strong>Exercice 3</strong>. Ajoutez <code>ventes</code> aux candidats. La double sélection la garde-t-elle ? Quel effet obtenez-vous ? Pourquoi est-ce faux ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -830,8 +900,9 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
+<p><strong>Le raisonnement, avant le calcul.</strong> Le crédit augmente l’investissement, et l’investissement augmente les ventes : <span class="math inline">\(D \to Y \to \text{ventes}\)</span>. À ventes égales, on compare des entreprises dont l’investissement est déjà proche : une partie de l’effet disparaît.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>Zv <span class="ot">&lt;-</span> <span class="fu">cbind</span>(Z, <span class="at">ventes =</span> cr<span class="sc">$</span>ventes); Zvs <span class="ot">&lt;-</span> <span class="fu">apply</span>(Zv, <span class="dv">2</span>, reduire)</span>
 <span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>a1 <span class="ot">&lt;-</span> <span class="fu">glmnet</span>(<span class="fu">apply</span>(Zvs, <span class="dv">2</span>, sans_credit), <span class="fu">sans_credit</span>(cr<span class="sc">$</span>invest), <span class="at">lambda =</span> <span class="fl">0.5</span>,</span>
@@ -853,7 +924,7 @@ window.Quarto = {
 </div>
 <p><strong>Exercice 4</strong>. Remplacez la pénalité fixée par celle de la validation croisée : <code>cv.glmnet()</code> sur l’investissement, avec <code>set.seed(2026)</code>. Quelle pénalité choisit-elle, et combien de contrôles garde-t-elle ?</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -862,8 +933,13 @@ window.Quarto = {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
+<p><strong>La formule.</strong> La validation croisée choisit</p>
+<p><span class="math display">\[
+\hat\lambda = \arg\min_\lambda \frac{1}{n} \sum_{k=1}^{10} \sum_{i \in \text{pli } k} \big( \tilde Y_i - \tilde z_i^\top \hat\beta^{(-k)}_\lambda \big)^2
+\]</span></p>
+<p>où <span class="math inline">\(\hat\beta^{(-k)}_\lambda\)</span> est estimé sans le pli <span class="math inline">\(k\)</span>. C’est un critère de prévision ; il ne pénalise pas la présence de quelques variables inutiles.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
 <span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>cv <span class="ot">&lt;-</span> <span class="fu">cv.glmnet</span>(<span class="fu">apply</span>(Zs, <span class="dv">2</span>, sans_credit), <span class="fu">sans_credit</span>(cr<span class="sc">$</span>invest), <span class="at">standardize =</span> <span class="cn">FALSE</span>, <span class="at">intercept =</span> <span class="cn">FALSE</span>)</span>

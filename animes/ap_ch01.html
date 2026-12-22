@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes S4 et R6 — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Classes S4 et R6</h1><div class="sous">Chapitre 1 · Approfondissements</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Objectifs</li>
+<li>Le problème, écrit avant le code</li>
+<li>Ce qui manque à S3</li>
+<li>S4 : des classes déclarées</li>
+<li>R6 : des objets qui changent d’état</li>
+<li>Lequel choisir</li>
+<li>Vers Python</li>
+<li>Exercices</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Dire ce qui manque au système S3, et ce que S4 y ajoute.</li>
+<li>Définir une classe S4 : attributs typés, validité, méthodes,
+héritage.</li>
+<li>Définir une classe R6, et comprendre qu’un objet R6 <strong>se
+modifie sur place</strong>.</li>
+<li>Choisir entre S3, S4 et R6.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Le problème, écrit avant le code">
+<h2>Le problème, écrit avant le code (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une banque manipule des prêts. Quels nombres décrivent un prêt ?
+Lesquels sont admis ? Que calcule-t-on avec eux ?</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition OB.1 (Classe, objet, méthode)">
+<p>Une <strong>classe</strong> est un ensemble d’objets décrits par les
+mêmes attributs, et soumis aux mêmes conditions. Pour un prêt de montant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+(en DA), de taux annuel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+et de durée
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+(en mois) :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">𝒫</mi><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">{</mo><mo stretchy="false" form="prefix">(</mo><mi>K</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.278em"></mspace><mo>:</mo><mspace width="0.278em"></mspace><mi>K</mi><mo>&gt;</mo><mn>0</mn><mo>,</mo><mspace width="1.0em"></mspace><mn>0</mn><mo>≤</mo><mi>τ</mi><mo>≤</mo><mn>1</mn><mo>,</mo><mspace width="1.0em"></mspace><mi>n</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mi>…</mi><mo stretchy="false" form="postfix">}</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">}</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(OB.1)</mtext></mrow><annotation encoding="application/x-tex">
+\mathcal{P} = \big\{ (K, \tau, n) \;:\; K &gt; 0, \quad 0 \le \tau \le 1, \quad n \in \{1, 2, 3, \dots\} \big\} \qquad \text{(OB.1)}
+</annotation></semantics></math></p>
+<p>Un <strong>objet</strong> est un élément de cet ensemble. Une
+<strong>méthode</strong> est une fonction définie sur la classe, par
+exemple
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>:</mo><mi mathvariant="script">𝒫</mi><mo>→</mo><mi mathvariant="double-struck">ℝ</mi></mrow><annotation encoding="application/x-tex">m : \mathcal{P} \to \mathbb{R}</annotation></semantics></math>.</p>
+</div>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>06</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>60</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1\,000\,000 \,;\, 0{,}06 \,;\, 60)</annotation></semantics></math>
+est dans
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="script">𝒫</mi><annotation encoding="application/x-tex">\mathcal{P}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>6</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>60</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1\,000\,000 \,;\, 6 \,;\, 60)</annotation></semantics></math>
+n’y est pas, car
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">6 &gt; 1</annotation></semantics></math>
+; « beaucoup » n’est pas un nombre.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le problème, écrit avant le code">
+<h2>Le problème, écrit avant le code (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note theoreme"
+data-title="Proposition OB.1 (La mensualité constante)">
+<p>Pour un taux mensuel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mi>τ</mi><mi>/</mi><mn>12</mn><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">i = \tau/12 &gt; 0</annotation></semantics></math>,
+la mensualité qui rembourse
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+en
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+mois est</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mfrac><mrow><mi>K</mi><mspace width="0.167em"></mspace><mi>i</mi></mrow><mrow><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>n</mi></mrow></msup></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">intérêts</mtext><mo>=</mo><mi>n</mi><mspace width="0.167em"></mspace><mi>m</mi><mo>−</mo><mi>K</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(OB.2)</mtext></mrow><annotation encoding="application/x-tex">
+m = \frac{K\, i}{1 - (1 + i)^{-n}}, \qquad \text{intérêts} = n\, m - K \qquad \text{(OB.2)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p><em>Démonstration.</em> Le capital est la valeur actuelle des
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+mensualités :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mi>m</mi><msubsup><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>t</mi></mrow></msup><mo>=</mo><mi>m</mi><mspace width="0.167em"></mspace><mstyle displaystyle="true"><mfrac><mrow><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>n</mi></mrow></msup></mrow><mi>i</mi></mfrac></mstyle></mrow><annotation encoding="application/x-tex">K = m \sum_{t=1}^{n} (1 + i)^{-t} = m\, \dfrac{1 - (1 + i)^{-n}}{i}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>▫</mi><annotation encoding="application/x-tex">\square</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Le problème, écrit avant le code">
+<h2>Le problème, écrit avant le code (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À la main</strong>, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">K = 1\,000\,000</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>06</mn></mrow><annotation encoding="application/x-tex">\tau = 0{,}06</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">n = 60</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>i</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>0</mn><mo>,</mo><mn>06</mn><mi>/</mi><mn>12</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>005</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mn>1</mn><mo>,</mo><msup><mn>005</mn><mrow><mi>−</mi><mn>60</mn></mrow></msup></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>0</mn><mo>,</mo><mn>74137</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>m</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>74137</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>5</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>25863</mn><mo>=</mo><mn>19</mn><mspace width="0.167em"></mspace><mn>333</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> DA</mtext></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">intérêts</mtext></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>60</mn><mo>×</mo><mn>19</mn><mspace width="0.167em"></mspace><mn>332</mn><mo>,</mo><mn>80</mn><mo>−</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>159</mn><mspace width="0.167em"></mspace><mn>968</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> DA</mtext></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+i &amp;= 0{,}06/12 = 0{,}005 \\
+1{,}005^{-60} &amp;= 0{,}74137 \\
+m &amp;= 5\,000 / (1 - 0{,}74137) = 5\,000/0{,}25863 = 19\,333 \text{ DA} \\
+\text{intérêts} &amp;= 60 \times 19\,332{,}80 - 1\,000\,000 = 159\,968 \text{ DA}
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Les trois systèmes de R traduisent cette définition, avec plus ou
+moins de garanties.</p>
+</div>
+</section>
+<section class="diapo" data-section="Ce qui manque à S3">
+<h2>Ce qui manque à S3</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En S3, une classe est une <strong>étiquette</strong> posée sur un
+objet (manuel, chapitre 13).</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>pret <span class="ot">&lt;-</span> <span class="fu">structure</span>(<span class="fu">list</span>(<span class="at">montant =</span> <span class="dv">1000000</span>, <span class="at">taux =</span> <span class="fl">0.06</span>, <span class="at">duree =</span> <span class="dv">60</span>), <span class="at">class =</span> <span class="st">&quot;pret&quot;</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>faux <span class="ot">&lt;-</span> <span class="fu">structure</span>(<span class="fu">list</span>(<span class="at">montant =</span> <span class="st">&quot;beaucoup&quot;</span>, <span class="at">taux =</span> <span class="sc">-</span><span class="dv">3</span>), <span class="at">class =</span> <span class="st">&quot;pret&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">class</span>(faux)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.1">
+<pre><code>[1] &quot;pret&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Rien ne vérifie que l’objet a les bons éléments, du bon type.
+<code>faux</code> est un « prêt » dont le montant est du texte, le taux
+négatif et la durée absente : l’erreur surgira plus tard, loin de sa
+cause. S3 est souple et suffit le plus souvent ; il ne
+<strong>garantit</strong> rien.</p>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Définir (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La fonction <code>validity</code> écrit les conditions de (OB.1), une
+par une.</p>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Définir (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(<span class="st">&quot;Pret&quot;</span>,</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">representation</span>(<span class="at">montant =</span> <span class="st">&quot;numeric&quot;</span>, <span class="at">taux =</span> <span class="st">&quot;numeric&quot;</span>, <span class="at">duree =</span> <span class="st">&quot;numeric&quot;</span>),</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">validity =</span> <span class="cf">function</span>(object) {</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(object<span class="sc">@</span>montant) <span class="sc">!=</span> <span class="dv">1</span> <span class="sc">||</span> object<span class="sc">@</span>montant <span class="sc">&lt;=</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="st">&quot;le montant doit être un nombre positif&quot;</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (object<span class="sc">@</span>taux <span class="sc">&lt;</span> <span class="dv">0</span> <span class="sc">||</span> object<span class="sc">@</span>taux <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="fu">return</span>(<span class="st">&quot;le taux annuel doit être entre 0 et 1&quot;</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (object<span class="sc">@</span>duree <span class="sc">&lt;</span> <span class="dv">1</span> <span class="sc">||</span> object<span class="sc">@</span>duree <span class="sc">!=</span> <span class="fu">round</span>(object<span class="sc">@</span>duree)) <span class="fu">return</span>(<span class="st">&quot;la durée est un nombre entier de mois&quot;</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cn">TRUE</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">&quot;Pret&quot;</span>, <span class="at">montant =</span> <span class="dv">1000000</span>, <span class="at">taux =</span> <span class="fl">0.06</span>, <span class="at">duree =</span> <span class="dv">60</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>p<span class="sc">@</span>montant                        <span class="co"># un attribut se lit avec @</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Définir (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.2">
+<pre><code>[1] 1e+06</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">isVirtualClass</span>(<span class="st">&quot;Pret&quot;</span>); <span class="fu">is</span>(p, <span class="st">&quot;Pret&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.3">
+<pre><code>[1] FALSE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.3">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Définir (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><code>representation()</code> déclare les <strong>attributs</strong>
+(<em>slots</em>) et leur type.</li>
+<li><code>validity</code> est une fonction qui rend <code>TRUE</code>,
+ou un message.</li>
+<li><code>new()</code> crée l’objet et le
+<strong>contrôle</strong>.</li>
+</ul>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.4" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">new</span>(<span class="st">&quot;Pret&quot;</span>, <span class="at">montant =</span> <span class="st">&quot;beaucoup&quot;</span>, <span class="at">taux =</span> <span class="fl">0.06</span>, <span class="at">duree =</span> <span class="dv">60</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 1.4">
+<pre><code>Error in `validObject()`:
+! invalid class &quot;Pret&quot; object: invalid object for slot &quot;montant&quot; in class &quot;Pret&quot;: got class &quot;character&quot;, should be or extend class &quot;numeric&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Définir (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.5" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">new</span>(<span class="st">&quot;Pret&quot;</span>, <span class="at">montant =</span> <span class="dv">1000000</span>, <span class="at">taux =</span> <span class="dv">6</span>, <span class="at">duree =</span> <span class="dv">60</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 1.5">
+<pre><code>Error in `validObject()`:
+! invalid class &quot;Pret&quot; object: le taux annuel doit être entre 0 et 1</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les deux objets fautifs sont refusés <strong>à la création</strong>,
+avec un message clair : le premier pour son type, le second par la règle
+de validité. C’est ce que S3 ne faisait pas.</p>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Méthodes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction générique se déclare, puis on écrit sa méthode pour la
+classe.</p>
+</div>
+<div class="etape">
+<p>La méthode <code>mensualite</code> est la formule (OB.2).</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.6" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setGeneric</span>(<span class="st">&quot;mensualite&quot;</span>, <span class="cf">function</span>(objet) <span class="fu">standardGeneric</span>(<span class="st">&quot;mensualite&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.6">
+<pre><code>[1] &quot;mensualite&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Méthodes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.7" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">&quot;mensualite&quot;</span>, <span class="st">&quot;Pret&quot;</span>, <span class="cf">function</span>(objet) {</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  i <span class="ot">&lt;-</span> objet<span class="sc">@</span>taux <span class="sc">/</span> <span class="dv">12</span>                                   <span class="co"># taux mensuel</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  objet<span class="sc">@</span>montant <span class="sc">*</span> i <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> i)<span class="sc">^</span>(<span class="sc">-</span>objet<span class="sc">@</span>duree))</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">&quot;show&quot;</span>, <span class="st">&quot;Pret&quot;</span>, <span class="cf">function</span>(object) {</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;Prêt de&quot;</span>, <span class="fu">format</span>(object<span class="sc">@</span>montant, <span class="at">big.mark =</span> <span class="st">&quot; &quot;</span>, <span class="at">scientific =</span> <span class="cn">FALSE</span>), <span class="st">&quot;DA sur&quot;</span>, object<span class="sc">@</span>duree, <span class="st">&quot;mois à&quot;</span>,</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>      <span class="dv">100</span> <span class="sc">*</span> object<span class="sc">@</span>taux, <span class="st">&quot;% l&#39;an</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="st">&quot;Mensualité :&quot;</span>, <span class="fu">format</span>(<span class="fu">round</span>(<span class="fu">mensualite</span>(object)), <span class="at">big.mark =</span> <span class="st">&quot; &quot;</span>), <span class="st">&quot;DA</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>p</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Méthodes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.7">
+<pre><code>Prêt de 1 000 000 DA sur 60 mois à 6 % l&#39;an
+Mensualité : 19 333 DA</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La mensualité constante d’un prêt de capital
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>,
+au taux mensuel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+mois, est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mspace width="0.167em"></mspace><mi>i</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>n</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">K\,i / (1 - (1+i)^{-n})</annotation></semantics></math>.
+<code>show</code> est la méthode qu’appelle R pour afficher un objet S4
+: l’équivalent de <code>print</code> en S3.</p>
+</div>
+<div class="etape">
+<p><strong>Vérification</strong> : le total remboursé dépasse le capital
+du montant des intérêts.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.8" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">total_rembourse =</span> <span class="fu">mensualite</span>(p) <span class="sc">*</span> p<span class="sc">@</span>duree, <span class="at">interets =</span> <span class="fu">mensualite</span>(p) <span class="sc">*</span> p<span class="sc">@</span>duree <span class="sc">-</span> p<span class="sc">@</span>montant)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.8">
+<pre><code>total_rembourse        interets 
+      1159968.1        159968.1 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Héritage (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>En mathématiques.</strong> Un prêt bonifié est un prêt, avec
+un attribut de plus : la part
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+de la mensualité que l’État prend en charge.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">𝒫</mi><mi>B</mi></msub><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">{</mo><mo stretchy="false" form="prefix">(</mo><mi>K</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>n</mi><mo>,</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.278em"></mspace><mo>:</mo><mspace width="0.278em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>K</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo>∈</mo><mi mathvariant="script">𝒫</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>m</mi><mi>B</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>β</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>m</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(OB.3)</mtext></mrow><annotation encoding="application/x-tex">
+\mathcal{P}_B = \big\{ (K, \tau, n, \beta) \;:\; (K, \tau, n) \in \mathcal{P} \big\}, \qquad m_B = (1 - \beta)\, m \qquad \text{(OB.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\beta = 0{,}2</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>B</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>8</mn><mo>×</mo><mn>19</mn><mspace width="0.167em"></mspace><mn>332</mn><mo>,</mo><mn>80</mn><mo>=</mo><mn>15</mn><mspace width="0.167em"></mspace><mn>466</mn><mo>,</mo><mn>24</mn></mrow><annotation encoding="application/x-tex">m_B = 0{,}8 \times 19\,332{,}80 = 15\,466{,}24</annotation></semantics></math>
+DA.</p>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Héritage (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.9" lang="R">
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setClass</span>(<span class="st">&quot;PretBonifie&quot;</span>, <span class="at">contains =</span> <span class="st">&quot;Pret&quot;</span>, <span class="fu">representation</span>(<span class="at">bonification =</span> <span class="st">&quot;numeric&quot;</span>))</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="fu">setMethod</span>(<span class="st">&quot;mensualite&quot;</span>, <span class="st">&quot;PretBonifie&quot;</span>, <span class="cf">function</span>(objet) {</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  pleine <span class="ot">&lt;-</span> <span class="fu">callNextMethod</span>()                             <span class="co"># la méthode de la classe mère</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>  pleine <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> objet<span class="sc">@</span>bonification)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">new</span>(<span class="st">&quot;PretBonifie&quot;</span>, <span class="at">montant =</span> <span class="dv">1000000</span>, <span class="at">taux =</span> <span class="fl">0.06</span>, <span class="at">duree =</span> <span class="dv">60</span>, <span class="at">bonification =</span> <span class="fl">0.2</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(b)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.9">
+<pre><code>[1] 15466.24</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Héritage (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.10" lang="R">
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">is</span>(b, <span class="st">&quot;Pret&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.10">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.11" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>b</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.11">
+<pre><code>Prêt de 1 000 000 DA sur 60 mois à 6 % l&#39;an
+Mensualité : 15 466 DA</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="S4 : des classes déclarées">
+<h2>Héritage (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>contains</code> fait hériter attributs, validité et méthodes.
+<code>callNextMethod()</code> appelle la méthode de la classe mère.
+L’affichage, non redéfini, est hérité : il appelle
+<code>mensualite()</code>, qui est celle de la classe fille. Chaque
+objet répond selon sa classe : c’est le
+<strong>polymorphisme</strong>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Le principe (1/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>En S3 comme en S4, un objet R se <strong>copie</strong> quand on le
+modifie : une fonction ne change jamais son argument (manuel, chapitre
+11). Certains objets ont pourtant un <strong>état</strong> qui évolue :
+un compte, un stock, une simulation en cours.</p>
+</div>
+<div class="etape">
+<p><strong>L’algorithme d’un compte.</strong> L’état est le solde
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>t</mi></msub><annotation encoding="application/x-tex">S_t</annotation></semantics></math>
+et le nombre d’opérations
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>t</mi></msub><annotation encoding="application/x-tex">N_t</annotation></semantics></math>.
+Chaque méthode fait passer d’un état au suivant :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">déposer </mtext><mspace width="0.333em"></mspace></mrow><mi>d</mi><mo>&gt;</mo><mn>0</mn><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>S</mi><mi>t</mi></msub><mo>+</mo><mi>d</mi><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>N</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>N</mi><mi>t</mi></msub><mo>+</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mrow><mtext mathvariant="normal">retirer </mtext><mspace width="0.333em"></mspace></mrow><mi>r</mi><mo>≤</mo><msub><mi>S</mi><mi>t</mi></msub><mo>:</mo><mspace width="1.0em"></mspace></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>S</mi><mi>t</mi></msub><mo>−</mo><mi>r</mi><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>N</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><msub><mi>N</mi><mi>t</mi></msub><mo>+</mo><mn>1</mn></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(OB.4)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{aligned}
+\text{déposer } d &gt; 0 : \quad &amp; S_{t+1} = S_t + d, &amp; N_{t+1} &amp;= N_t + 1 \\
+\text{retirer } r \le S_t : \quad &amp; S_{t+1} = S_t - r, &amp; N_{t+1} &amp;= N_t + 1
+\end{aligned} \qquad \text{(OB.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>0</mn></msub><mo>=</mo><mn>10</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">S_0 = 10\,000</annotation></semantics></math>
+; on dépose 5 000,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>1</mn></msub><mo>=</mo><mn>15</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">S_1 = 15\,000</annotation></semantics></math>
+; on retire 2 000,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>2</mn></msub><mo>=</mo><mn>13</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">S_2 = 13\,000</annotation></semantics></math>.
+Deux opérations. Un retrait de 50 000 est refusé, car
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>&gt;</mo><mn>13</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">50\,000 &gt; 13\,000</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Le principe (2/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.12" lang="R">
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(R6)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>Compte <span class="ot">&lt;-</span> <span class="fu">R6Class</span>(<span class="st">&quot;Compte&quot;</span>,</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">public =</span> <span class="fu">list</span>(</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">titulaire =</span> <span class="cn">NULL</span>,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">solde =</span> <span class="dv">0</span>,</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">initialize =</span> <span class="cf">function</span>(titulaire, <span class="at">solde =</span> <span class="dv">0</span>) {        <span class="co"># appelée par $new()</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>      self<span class="sc">$</span>titulaire <span class="ot">&lt;-</span> titulaire</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>      self<span class="sc">$</span>solde <span class="ot">&lt;-</span> solde</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">deposer =</span> <span class="cf">function</span>(montant) {</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>      <span class="fu">stopifnot</span>(montant <span class="sc">&gt;</span> <span class="dv">0</span>)</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>      self<span class="sc">$</span>solde <span class="ot">&lt;-</span> self<span class="sc">$</span>solde <span class="sc">+</span> montant</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>      private<span class="sc">$</span>journal <span class="ot">&lt;-</span> <span class="fu">c</span>(private<span class="sc">$</span>journal, montant)</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>      <span class="fu">invisible</span>(self)                                    <span class="co"># permet d&#39;enchaîner les appels</span></span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">retirer =</span> <span class="cf">function</span>(montant) {</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (montant <span class="sc">&gt;</span> self<span class="sc">$</span>solde) <span class="fu">stop</span>(<span class="st">&quot;solde insuffisant&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Le principe (3/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.12 (suite)" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>      self<span class="sc">$</span>solde <span class="ot">&lt;-</span> self<span class="sc">$</span>solde <span class="sc">-</span> montant</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>      private<span class="sc">$</span>journal <span class="ot">&lt;-</span> <span class="fu">c</span>(private<span class="sc">$</span>journal, <span class="sc">-</span>montant)</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>      <span class="fu">invisible</span>(self)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    <span class="er">}</span>,</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>    operations <span class="ot">=</span> <span class="cf">function</span>() <span class="fu">length</span>(private<span class="sc">$</span>journal)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>  <span class="er">)</span>,</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>  private <span class="ot">=</span> <span class="fu">list</span>(<span class="at">journal =</span> <span class="fu">numeric</span>(<span class="dv">0</span>))                   <span class="co"># inaccessible de l&#39;extérieur</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="er">)</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>compte <span class="ot">&lt;-</span> Compte<span class="sc">$</span><span class="fu">new</span>(<span class="st">&quot;Amine&quot;</span>, <span class="dv">10000</span>)</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>compte<span class="sc">$</span><span class="fu">deposer</span>(<span class="dv">5000</span>)<span class="sc">$</span><span class="fu">retirer</span>(<span class="dv">2000</span>)                       <span class="co"># appels enchaînés</span></span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>compte<span class="sc">$</span>solde</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.12">
+<pre><code>[1] 13000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Le principe (4/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.13" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>compte<span class="sc">$</span><span class="fu">operations</span>()</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.13">
+<pre><code>[1] 2</code></pre>
+</div>
+</div>
+<div class="etape">
+<ul>
+<li><code>Classe$new(…)</code> crée un objet ; <code>initialize</code>
+en est le constructeur.</li>
+<li><code>self</code> désigne l’objet lui-même, à l’intérieur de ses
+méthodes.</li>
+<li><code>public</code> : ce que l’on peut lire et appeler ;
+<code>private</code> : ce qui reste interne.</li>
+<li>Une méthode s’appelle <strong>après</strong> l’objet :
+<code>compte$deposer(5000)</code>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Le principe (5/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.14" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>compte<span class="sc">$</span><span class="fu">retirer</span>(<span class="dv">50000</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 1.14">
+<pre><code>Error in `compte$retirer()`:
+! solde insuffisant</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.15" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>compte<span class="sc">$</span>journal</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.15">
+<pre><code>NULL</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Le principe (6/6)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le retrait impossible est refusé. Le journal, privé, n’est pas
+visible de l’extérieur : <code>compte$journal</code> rend
+<code>NULL</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>La différence essentielle (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À prévoir, avant de lancer.</strong> Le solde est de 13
+000.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th style="text-align: right;"><code>compte</code></th>
+<th style="text-align: right;"><code>autre</code></th>
+<th style="text-align: right;"><code>copie</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>autre &lt;- compte</code></td>
+<td style="text-align: right;">13 000</td>
+<td style="text-align: right;">le même objet</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td><code>autre$deposer(1000)</code></td>
+<td style="text-align: right;"><strong>14 000</strong></td>
+<td style="text-align: right;">14 000</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td><code>copie &lt;- compte$clone()</code></td>
+<td style="text-align: right;">14 000</td>
+<td style="text-align: right;">14 000</td>
+<td style="text-align: right;">14 000</td>
+</tr>
+<tr>
+<td><code>copie$deposer(1000000)</code></td>
+<td style="text-align: right;">14 000</td>
+<td style="text-align: right;">14 000</td>
+<td style="text-align: right;">1 014 000</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.16" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>autre <span class="ot">&lt;-</span> compte                   <span class="co"># PAS une copie : un second nom pour le même compte</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>autre<span class="sc">$</span><span class="fu">deposer</span>(<span class="dv">1000</span>)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>compte<span class="sc">$</span>solde                      <span class="co"># le compte d&#39;origine a changé</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.16">
+<pre><code>[1] 14000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>La différence essentielle (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.17" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>copie <span class="ot">&lt;-</span> compte<span class="sc">$</span><span class="fu">clone</span>()           <span class="co"># une vraie copie</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>copie<span class="sc">$</span><span class="fu">deposer</span>(<span class="dv">1000000</span>)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>compte<span class="sc">$</span>solde                      <span class="co"># inchangé</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.17">
+<pre><code>[1] 14000</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>autre &lt;- compte</code> ne copie pas : les deux noms
+désignent <strong>le même objet</strong>. C’est le contraire de tout ce
+que l’on a vu en R, et c’est exactement le comportement des objets en
+Python. Pour copier, <code>$clone()</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Héritage (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un compte d’épargne ajoute un taux annuel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+et une méthode :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>S</mi><mi>t</mi></msub><mo>+</mo><mi>τ</mi><msub><mi>S</mi><mi>t</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mi>S</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">S_{t+1} = S_t + \tau S_t = (1 + \tau)\, S_t</annotation></semantics></math>,
+donc</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>n</mi></msub><mo>=</mo><msub><mi>S</mi><mn>0</mn></msub><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>τ</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>n</mi></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(OB.5)</mtext></mrow><annotation encoding="application/x-tex">
+S_n = S_0\, (1 + \tau)^n \qquad \text{(OB.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>×</mo><mn>1</mn><mo>,</mo><mn>03</mn><mo>=</mo><mn>103</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">100\,000 \times 1{,}03 = 103\,000</annotation></semantics></math>,
+puis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>103</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>×</mo><mn>1</mn><mo>,</mo><mn>03</mn><mo>=</mo><mn>106</mn><mspace width="0.167em"></mspace><mn>090</mn></mrow><annotation encoding="application/x-tex">103\,000 \times 1{,}03 = 106\,090</annotation></semantics></math>
+DA.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Héritage (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.18" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>CompteEpargne <span class="ot">&lt;-</span> <span class="fu">R6Class</span>(<span class="st">&quot;CompteEpargne&quot;</span>, <span class="at">inherit =</span> Compte,</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">public =</span> <span class="fu">list</span>(</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">taux =</span> <span class="fl">0.03</span>,</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">capitaliser =</span> <span class="cf">function</span>() {</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>      self<span class="sc">$</span><span class="fu">deposer</span>(self<span class="sc">$</span>solde <span class="sc">*</span> self<span class="sc">$</span>taux)               <span class="co"># emploie la méthode héritée</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">invisible</span>(self)</span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a>  ))</span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>epargne <span class="ot">&lt;-</span> CompteEpargne<span class="sc">$</span><span class="fu">new</span>(<span class="st">&quot;Lina&quot;</span>, <span class="dv">100000</span>)</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>epargne<span class="sc">$</span><span class="fu">capitaliser</span>()<span class="sc">$</span><span class="fu">capitaliser</span>()</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>epargne<span class="sc">$</span>solde</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.18">
+<pre><code>[1] 106090</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="R6 : des objets qui changent d’état">
+<h2>Héritage (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.19" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="dv">100000</span> <span class="sc">*</span> <span class="fl">1.03</span><span class="sc">^</span><span class="dv">2</span>                                          <span class="co"># vérification</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.19">
+<pre><code>[1] 106090</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Lequel choisir">
+<h2>Lequel choisir (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>S3</th>
+<th>S4</th>
+<th>R6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Définition</td>
+<td>Une étiquette</td>
+<td>Classe déclarée, attributs typés</td>
+<td>Classe déclarée, méthodes dans l’objet</td>
+</tr>
+<tr>
+<td>Contrôle à la création</td>
+<td>Aucun</td>
+<td>Types et validité</td>
+<td>Ce que l’on écrit dans <code>initialize</code></td>
+</tr>
+<tr>
+<td>Appel d’une méthode</td>
+<td><code>f(objet)</code></td>
+<td><code>f(objet)</code></td>
+<td><code>objet$f()</code></td>
+</tr>
+<tr>
+<td>Modification</td>
+<td>Par copie</td>
+<td>Par copie</td>
+<td><strong>Sur place</strong></td>
+</tr>
+<tr>
+<td>Fourni avec R</td>
+<td>Oui</td>
+<td>Oui</td>
+<td>Package <code>R6</code></td>
+</tr>
+<tr>
+<td>Usage typique</td>
+<td>Résultats de modèles : <code>lm</code>, <code>glm</code></td>
+<td>Objets complexes à garantir</td>
+<td>Objets à état : comptes, simulations, connexions</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Lequel choisir">
+<h2>Lequel choisir (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Règle pratique : <strong>S3</strong> par défaut ; <strong>S4</strong>
+quand la validité des objets compte ; <strong>R6</strong> quand l’objet
+a un état qui évolue. La plupart des analyses de données n’ont besoin
+d’aucune classe nouvelle : des fonctions et des tableaux suffisent.</p>
+</div>
+</section>
+<section class="diapo" data-section="Vers Python">
+<h2>Vers Python</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Notion</th>
+<th>R6</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Définir une classe</td>
+<td><code>R6Class("Compte", public = list(…))</code></td>
+<td><code>class Compte:</code></td>
+</tr>
+<tr>
+<td>Constructeur</td>
+<td><code>initialize = function(…)</code></td>
+<td><code>def __init__(self, …):</code></td>
+</tr>
+<tr>
+<td>L’objet lui-même</td>
+<td><code>self</code></td>
+<td><code>self</code></td>
+</tr>
+<tr>
+<td>Créer un objet</td>
+<td><code>Compte$new(…)</code></td>
+<td><code>Compte(…)</code></td>
+</tr>
+<tr>
+<td>Attribut, méthode</td>
+<td><code>compte$solde</code>, <code>compte$deposer(5)</code></td>
+<td><code>compte.solde</code>, <code>compte.deposer(5)</code></td>
+</tr>
+<tr>
+<td>Héritage</td>
+<td><code>inherit = Compte</code></td>
+<td><code>class CompteEpargne(Compte):</code></td>
+</tr>
+<tr>
+<td>Affecter</td>
+<td>Ne copie pas</td>
+<td>Ne copie pas</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Qui a compris R6 a compris l’essentiel des classes de Python.</p>
+</div>
+</section>
+<section class="diapo" data-section="Exercices">
+<h2>Exercices</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>1.</strong> Ajoutez à la classe S4 <code>Pret</code> une
+méthode <code>cout_total()</code> qui rend le total des intérêts.</p>
+</div>
+<div class="etape">
+<p><strong>2.</strong> Créez une classe S4 <code>Menage</code> (revenu,
+taille), dont la validité exige un revenu positif et une taille entière
+d’au moins 1, et une méthode <code>revenu_par_tete()</code>.</p>
+</div>
+<div class="etape">
+<p><strong>3.</strong> Ajoutez à <code>Compte</code> une méthode
+<code>releve()</code> qui affiche le titulaire, le solde et le nombre
+d’opérations.</p>
+</div>
+<div class="etape">
+<p><strong>4.</strong> Écrivez une classe R6 <code>Stock</code>
+(quantité, seuil d’alerte) avec <code>entrer()</code>,
+<code>sortir()</code> et un message quand la quantité passe sous le
+seuil.</p>
+</div>
+<div class="etape">
+<p><strong>5.</strong> Expliquez pourquoi
+<code>f &lt;- function(compte) compte$deposer(100)</code> modifie le
+compte passé en argument, alors qu’une fonction ne modifie pas un
+vecteur.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Approfondissements · chapitre 1</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
