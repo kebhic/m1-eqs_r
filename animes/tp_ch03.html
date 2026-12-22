@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vecteurs et sélection : analyser une série économique — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Vecteurs et sélection : analyser une série économique</h1><div class="sous">Chapitre 3 · Travaux pratiques</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>Objectifs</li>
+<li>Prérequis</li>
+<li>Données</li>
+<li>Organisation</li>
+<li>Étape 1 — Ranger et décrire la série (15 min)</li>
+<li>Étape 2 — Les taux de croissance, avec une boucle (20 min)</li>
+<li>Étape 3 — Les mêmes taux, en calcul vectorisé (15 min)</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="8" type="1">
+<li>Étape 4 — Sélectionner des années (20 min)</li>
+<li>Étape 5 — Indice et taux annuel moyen (10 min)</li>
+<li>Étape 6 — Classer des pays (10 min)</li>
+<li>Interprétation</li>
+<li>Questions d’approfondissement</li>
+<li>Ce qu’il faut rendre</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de la séance, vous savez :</p>
+</div>
+<div class="etape">
+<ul>
+<li>ranger une série dans un vecteur nommé et la résumer ;</li>
+<li>calculer des taux de croissance avec une boucle, puis en calcul
+vectorisé ;</li>
+<li>calculer un indice et un taux de croissance annuel moyen ;</li>
+<li>sélectionner des années selon une condition ;</li>
+<li>classer des pays selon un indicateur, en présence d’une valeur
+manquante.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Prérequis">
+<h2>Prérequis</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Chapitre 5 et chapitre 6.</li>
+<li>TP 2 : script commenté, exécution depuis une session vide.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Données">
+<h2>Données</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le PIB d’un pays de 2015 à 2024, en milliards (valeurs d’exemple)
+:</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>2015</th>
+<th>2016</th>
+<th>2017</th>
+<th>2018</th>
+<th>2019</th>
+<th>2020</th>
+<th>2021</th>
+<th>2022</th>
+<th>2023</th>
+<th>2024</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>180</td>
+<td>186</td>
+<td>191</td>
+<td>189</td>
+<td>172</td>
+<td>181</td>
+<td>195</td>
+<td>204</td>
+<td>212</td>
+<td>221</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Organisation">
+<h2>Organisation</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Script <code>scripts/03_serie_pib.R</code>, avec en-tête et une
+section par étape. Écrivez votre prévision avant chaque exécution.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Ranger et décrire la série (15 min)">
+<h2>Étape 1 — Ranger et décrire la série (15 min) (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Créez le vecteur des années et celui du PIB. Nommez les éléments du
+PIB par les années. Donnez sa longueur, sa moyenne, sa médiane, son
+écart-type, son minimum et son maximum.</p>
+</div>
+<div class="etape">
+<p><strong>Les définitions</strong>, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">n = 10</annotation></semantics></math>
+valeurs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>y</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">y_1, \dots, y_n</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>y</mi><mi>i</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>s</mi><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></msqrt><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">médiane</mtext><mo>=</mo><mfrac><mrow><msub><mi>y</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>+</mo><msub><mi>y</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>6</mn><mo stretchy="false" form="postfix">)</mo></mrow></msub></mrow><mn>2</mn></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(3.1)</mtext></mrow><annotation encoding="application/x-tex">
+\bar y = \frac{1}{n} \sum_i y_i, \qquad s = \sqrt{\frac{1}{n - 1} \sum_i (y_i - \bar y)^2}, \qquad
+\text{médiane} = \frac{y_{(5)} + y_{(6)}}{2} \qquad \text{(3.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msub><mo>≤</mo><mi>…</mi><mo>≤</mo><msub><mi>y</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mo stretchy="false" form="postfix">)</mo></mrow></msub></mrow><annotation encoding="application/x-tex">y_{(1)} \le \dots \le y_{(10)}</annotation></semantics></math>
+sont les valeurs rangées.</p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> : la somme est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>931</mn></mrow><annotation encoding="application/x-tex">1\,931</annotation></semantics></math>,
+donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>193</mn><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\bar y = 193{,}1</annotation></semantics></math>.
+Rangées : 172, 180, 181, 186, <strong>189</strong>,
+<strong>191</strong>, 195, 204, 212, 221 ; la médiane est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>189</mn><mo>+</mo><mn>191</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mo>=</mo><mn>190</mn></mrow><annotation encoding="application/x-tex">(189 + 191)/2 = 190</annotation></semantics></math>.
+L’étendue va de 172 (en 2019) à 221.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Ranger et décrire la série (15 min)">
+<h2>Étape 1 — Ranger et décrire la série (15 min) (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>annees <span class="ot">&lt;-</span> <span class="dv">2015</span><span class="sc">:</span><span class="dv">2024</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>pib <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">180</span>, <span class="dv">186</span>, <span class="dv">191</span>, <span class="dv">189</span>, <span class="dv">172</span>, <span class="dv">181</span>, <span class="dv">195</span>, <span class="dv">204</span>, <span class="dv">212</span>, <span class="dv">221</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(pib) <span class="ot">&lt;-</span> annees</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>pib</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.1">
+<pre><code>2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 
+ 180  186  191  189  172  181  195  204  212  221 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Ranger et décrire la série (15 min)">
+<h2>Étape 1 — Ranger et décrire la série (15 min) (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(pib)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.2">
+<pre><code>[1] 10</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(pib)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.3">
+<pre><code>[1] 193.1</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Ranger et décrire la série (15 min)">
+<h2>Étape 1 — Ranger et décrire la série (15 min) (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">median</span>(pib)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.4">
+<pre><code>[1] 190</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sd</span>(pib), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.5">
+<pre><code>[1] 15.2</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Ranger et décrire la série (15 min)">
+<h2>Étape 1 — Ranger et décrire la série (15 min) (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(pib)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.6">
+<pre><code>[1] 172 221</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> Moyenne 193,1 ; médiane 190 ;
+écart-type 15,2 ; étendue de 172 à 221.</p>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> En quelle année le PIB est-il le plus bas
+? Répondez avec <code>which.min()</code>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>annees[<span class="fu">which.min</span>(pib)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.7">
+<pre><code>[1] 2019</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Les taux de croissance, avec une boucle (20 min)">
+<h2>Étape 2 — Les taux de croissance, avec une boucle (20 min)
+(1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>Y</mi><mi>t</mi></msub><mo>−</mo><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mo>×</mo><mn>100</mn><mspace width="2.0em"></mspace><mtext mathvariant="normal">(3.2)</mtext></mrow><annotation encoding="application/x-tex">
+g_t = \frac{Y_t - Y_{t-1}}{Y_{t-1}} \times 100 \qquad \text{(3.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculez à la main les taux de 2016 et de 2017.</li>
+<li>Combien de taux peut-on calculer avec dix années ?</li>
+<li>Écrivez la boucle : préparez un vecteur vide de la bonne longueur,
+puis remplissez-le.</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>2016</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>186</mn><mo>−</mo><mn>180</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>180</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">g_{2016} = (186 - 180)/180 = 3{,}3\,\%</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mn>2017</mn></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>191</mn><mo>−</mo><mn>186</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>186</mn><mo>=</mo><mn>2</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">g_{2017} = (191 - 186)/186 = 2{,}7\,\%</annotation></semantics></math>.
+Dix années donnent neuf taux : le premier demanderait la valeur de
+2014.</p>
+</div>
+<div class="etape">
+<p><strong>L’algorithme.</strong> Préparer neuf cases. Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+de 1 à 9 : lire
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi>k</mi></msub><annotation encoding="application/x-tex">y_k</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">y_{k+1}</annotation></semantics></math>,
+calculer (3.2), ranger dans la case
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Les taux de croissance, avec une boucle (20 min)">
+<h2>Étape 2 — Les taux de croissance, avec une boucle (20 min)
+(2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">unname</span>(pib)                    <span class="co"># les valeurs sans les noms</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>g_boucle <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="dv">9</span>)              <span class="co"># neuf taux pour dix années</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (k <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">9</span>) {</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  g_boucle[k] <span class="ot">&lt;-</span> (y[k <span class="sc">+</span> <span class="dv">1</span>] <span class="sc">-</span> y[k]) <span class="sc">/</span> y[k] <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(g_boucle, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.8">
+<pre><code>[1]  3.3  2.7 -1.0 -9.0  5.2  7.7  4.6  3.9  4.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> À la main : 6 / 180 = 3,3 % et 5
+/ 186 = 2,7 %. La boucle donne
+<code>3.3 2.7 -1.0 -9.0 5.2 7.7 4.6 3.9 4.2</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les mêmes taux, en calcul vectorisé (15 min)">
+<h2>Étape 3 — Les mêmes taux, en calcul vectorisé (15 min) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Écrivez le calcul en une ligne, de deux façons : avec
+<code>diff()</code> et <code>head()</code>, puis par décalage avec des
+indices négatifs. Vérifiez que les trois résultats sont identiques.</p>
+</div>
+<div class="etape">
+<p><strong>En vecteurs.</strong> On fait les neuf divisions d’un coup,
+terme à terme :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>g</mi><mn>2016</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>g</mi><mn>2017</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>g</mi><mn>2024</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>100</mn><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>186</mn><mo>−</mo><mn>180</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>191</mn><mo>−</mo><mn>186</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>221</mn><mo>−</mo><mn>212</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>⊘</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>180</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>186</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>212</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mn>100</mn><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>Y</mi><mi>t</mi></msub><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">(3.3)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{pmatrix} g_{2016} \\ g_{2017} \\ \vdots \\ g_{2024} \end{pmatrix} = 100 \times
+\begin{pmatrix} 186 - 180 \\ 191 - 186 \\ \vdots \\ 221 - 212 \end{pmatrix} \oslash
+\begin{pmatrix} 180 \\ 186 \\ \vdots \\ 212 \end{pmatrix}, \qquad g_t = 100 \left( \frac{Y_t}{Y_{t-1}} - 1 \right) \qquad \text{(3.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>⊘</mi><annotation encoding="application/x-tex">\oslash</annotation></semantics></math>
+est la division terme à terme.) Le numérateur est <code>diff(y)</code> ;
+le dénominateur, la série sans sa dernière valeur.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les mêmes taux, en calcul vectorisé (15 min)">
+<h2>Étape 3 — Les mêmes taux, en calcul vectorisé (15 min) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>g1 <span class="ot">&lt;-</span> <span class="fu">diff</span>(y) <span class="sc">/</span> <span class="fu">head</span>(y, <span class="sc">-</span><span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>g2 <span class="ot">&lt;-</span> (y[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">/</span> y[<span class="sc">-</span><span class="fu">length</span>(y)] <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(g1, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.9">
+<pre><code>[1]  3.3  2.7 -1.0 -9.0  5.2  7.7  4.6  3.9  4.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(g1, g_boucle))     <span class="co"># comparaison avec tolérance, chapitre 4</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.10">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les mêmes taux, en calcul vectorisé (15 min)">
+<h2>Étape 3 — Les mêmes taux, en calcul vectorisé (15 min) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(g2, g_boucle))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.11">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> Deux fois <code>TRUE</code>.</p>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> Pourquoi comparer avec
+<code>all.equal()</code> plutôt qu’avec <code>==</code> ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Sélectionner des années (20 min)">
+<h2>Étape 4 — Sélectionner des années (20 min) (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les neuf taux correspondent aux années 2016 à 2024. Nommez-les, puis
+répondez.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Quelles années le PIB a-t-il reculé ?</li>
+<li>Quelle est l’année de plus forte croissance ?</li>
+<li>Quel est le PIB moyen depuis 2020 ?</li>
+<li>Quelles années le PIB est-il inférieur à 185 ?</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>En ensembles.</strong> Chaque question demande de décrire un
+ensemble d’années :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>t</mi><mo>:</mo><msub><mi>g</mi><mi>t</mi></msub><mo>&lt;</mo><mn>0</mn><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><mrow><mi mathvariant="normal">arg</mi><mo>&#8289;</mo></mrow><munder><mi mathvariant="normal">max</mi><mi>t</mi></munder><msub><mi>g</mi><mi>t</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mfrac><mn>1</mn><mn>5</mn></mfrac><munder><mo>∑</mo><mrow><mi>t</mi><mo>≥</mo><mn>2020</mn></mrow></munder><msub><mi>Y</mi><mi>t</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mo stretchy="false" form="prefix">{</mo><mi>t</mi><mo>:</mo><msub><mi>Y</mi><mi>t</mi></msub><mo>&lt;</mo><mn>185</mn><mo stretchy="false" form="postfix">}</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(3.4)</mtext></mrow><annotation encoding="application/x-tex">
+\{t : g_t &lt; 0\}, \qquad \arg\max_t g_t, \qquad \frac{1}{5} \sum_{t \ge 2020} Y_t, \qquad \{t : Y_t &lt; 185\} \qquad \text{(3.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> : le PIB moyen depuis 2020 est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>181</mn><mo>+</mo><mn>195</mn><mo>+</mo><mn>204</mn><mo>+</mo><mn>212</mn><mo>+</mo><mn>221</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>5</mn><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>013</mn><mi>/</mi><mn>5</mn><mo>=</mo><mn>202</mn><mo>,</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">(181 + 195 + 204 + 212 + 221)/5 = 1\,013/5 = 202{,}6</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Sélectionner des années (20 min)">
+<h2>Étape 4 — Sélectionner des années (20 min) (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(g1) <span class="ot">&lt;-</span> annees[<span class="sc">-</span><span class="dv">1</span>]             <span class="co"># les taux commencent en 2016</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(g1, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.12">
+<pre><code>2016 2017 2018 2019 2020 2021 2022 2023 2024 
+ 3.3  2.7 -1.0 -9.0  5.2  7.7  4.6  3.9  4.2 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(g1)[g1 <span class="sc">&lt;</span> <span class="dv">0</span>]                   <span class="co"># années de recul</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.13">
+<pre><code>[1] &quot;2018&quot; &quot;2019&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Sélectionner des années (20 min)">
+<h2>Étape 4 — Sélectionner des années (20 min) (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(g1)[<span class="fu">which.max</span>(g1)]            <span class="co"># plus forte croissance</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.14">
+<pre><code>[1] &quot;2021&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(pib[annees <span class="sc">&gt;=</span> <span class="dv">2020</span>])           <span class="co"># PIB moyen depuis 2020</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.15">
+<pre><code>[1] 202.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Sélectionner des années (20 min)">
+<h2>Étape 4 — Sélectionner des années (20 min) (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>annees[pib <span class="sc">&lt;</span> <span class="dv">185</span>]                   <span class="co"># années sous 185</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.16">
+<pre><code>[1] 2015 2019 2020</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> Recul en 2018 et 2019 ; plus
+forte croissance en 2021 ; moyenne de 202,6 depuis 2020 ; PIB inférieur
+à 185 en 2015, 2019 et 2020.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Indice et taux annuel moyen (10 min)">
+<h2>Étape 5 — Indice et taux annuel moyen (10 min) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Calculez l’indice base 100 en 2015, puis le taux de croissance annuel
+moyen sur la période.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>t</mi></msub><mo>=</mo><mfrac><msub><mi>Y</mi><mi>t</mi></msub><msub><mi>Y</mi><mn>2015</mn></msub></mfrac><mo>×</mo><mn>100</mn><mspace width="2.0em"></mspace><mover><mi>g</mi><mo accent="true">‾</mo></mover><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>Y</mi><mn>2024</mn></msub><msub><mi>Y</mi><mn>2015</mn></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>9</mn></mrow></msup><mo>−</mo><mn>1</mn><mspace width="2.0em"></mspace><mtext mathvariant="normal">(3.5)</mtext></mrow><annotation encoding="application/x-tex">
+I_t = \frac{Y_t}{Y_{2015}} \times 100
+\qquad
+\bar g = \left(\frac{Y_{2024}}{Y_{2015}}\right)^{1/9} - 1 \qquad \text{(3.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>2024</mn></msub><mo>=</mo><mn>221</mn><mi>/</mi><mn>180</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>122</mn><mo>,</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">I_{2024} = 221/180 \times 100 = 122{,}8</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>g</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>1</mn><mo>,</mo><msup><mn>22778</mn><mrow><mn>1</mn><mi>/</mi><mn>9</mn></mrow></msup><mo>−</mo><mn>1</mn><mo>=</mo><msup><mi>e</mi><mrow><mn>0</mn><mo>,</mo><mn>20521</mn><mi>/</mi><mn>9</mn></mrow></msup><mo>−</mo><mn>1</mn><mo>=</mo><mn>2</mn><mo>,</mo><mn>31</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">\bar g = 1{,}22778^{1/9} - 1 = e^{0{,}20521/9} - 1 = 2{,}31\,\%</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(pib <span class="sc">/</span> pib[<span class="st">&quot;2015&quot;</span>] <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.17">
+<pre><code> 2015  2016  2017  2018  2019  2020  2021  2022  2023  2024 
+100.0 103.3 106.1 105.0  95.6 100.6 108.3 113.3 117.8 122.8 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Indice et taux annuel moyen (10 min)">
+<h2>Étape 5 — Indice et taux annuel moyen (10 min) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>tcam <span class="ot">&lt;-</span> (y[<span class="dv">10</span>] <span class="sc">/</span> y[<span class="dv">1</span>])<span class="sc">^</span>(<span class="dv">1</span> <span class="sc">/</span> <span class="dv">9</span>) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(tcam <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.18">
+<pre><code>[1] 2.31</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">mean</span>(g1), <span class="dv">2</span>)                  <span class="co"># moyenne arithmétique des taux, pour comparer</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.19">
+<pre><code>[1] 2.41</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Indice et taux annuel moyen (10 min)">
+<h2>Étape 5 — Indice et taux annuel moyen (10 min) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> Indice de 122,8 en 2024 ; taux
+annuel moyen de 2,31 % ; moyenne arithmétique de 2,41 %.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 6 — Classer des pays (10 min)">
+<h2>Étape 6 — Classer des pays (10 min) (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Cinq pays ont pour taux de croissance, en % : A 3,2 ; B −0,5 ; C 6,1
+; D 1,8 ; E non disponible.</p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> : dans l’ordre décroissant, C (6,1), A
+(3,2), D (1,8), B (−0,5) ; E ne se classe pas. Au-dessus de 2 : A et C.
+La moyenne des quatre valeurs connues est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>3</mn><mo>,</mo><mn>2</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>5</mn><mo>+</mo><mn>6</mn><mo>,</mo><mn>1</mn><mo>+</mo><mn>1</mn><mo>,</mo><mn>8</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>4</mn><mo>=</mo><mn>10</mn><mo>,</mo><mn>6</mn><mi>/</mi><mn>4</mn><mo>=</mo><mn>2</mn><mo>,</mo><mn>65</mn></mrow><annotation encoding="application/x-tex">(3{,}2 - 0{,}5 + 6{,}1 + 1{,}8)/4 = 10{,}6/4 = 2{,}65</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>La logique d’une valeur inconnue</strong> : « inconnu
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&gt;</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">&gt; 2</annotation></semantics></math>
+» n’est ni vrai ni faux, c’est inconnu. Le filtre correct ajoute une
+condition : connu <strong>et</strong> supérieur à 2.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 6 — Classer des pays (10 min)">
+<h2>Étape 6 — Classer des pays (10 min) (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>pays <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;A&quot;</span>, <span class="st">&quot;B&quot;</span>, <span class="st">&quot;C&quot;</span>, <span class="st">&quot;D&quot;</span>, <span class="st">&quot;E&quot;</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>croissance <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">3.2</span>, <span class="sc">-</span><span class="fl">0.5</span>, <span class="fl">6.1</span>, <span class="fl">1.8</span>, <span class="cn">NA</span>)</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>pays[<span class="fu">order</span>(croissance, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)]    <span class="co"># classement ; le NA va en dernier</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.20">
+<pre><code>[1] &quot;C&quot; &quot;A&quot; &quot;D&quot; &quot;B&quot; &quot;E&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="fu">which.max</span>(croissance)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.21">
+<pre><code>[1] &quot;C&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 6 — Classer des pays (10 min)">
+<h2>Étape 6 — Classer des pays (10 min) (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>pays[croissance <span class="sc">&gt;</span> <span class="dv">2</span>]                          <span class="co"># filtre naïf</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.22">
+<pre><code>[1] &quot;A&quot; &quot;C&quot; NA </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="sc">!</span><span class="fu">is.na</span>(croissance) <span class="sc">&amp;</span> croissance <span class="sc">&gt;</span> <span class="dv">2</span>]     <span class="co"># filtre correct</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.23">
+<pre><code>[1] &quot;A&quot; &quot;C&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 6 — Classer des pays (10 min)">
+<h2>Étape 6 — Classer des pays (10 min) (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 3.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(croissance, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 3.24">
+<pre><code>[1] 2.65</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>À observer.</strong> Le filtre naïf renvoie
+<code>"A" "C" NA</code> : le pays E, dont on ignore la croissance,
+produit une valeur manquante dans le résultat.</p>
+</div>
+</section>
+<section class="diapo" data-section="Interprétation">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>La série.</strong> Le PIB progresse de 22,8 % en neuf ans,
+soit 2,31 % par an en moyenne. La trajectoire n’est pas régulière : deux
+années de recul, dont une chute de 9 % en 2019, suivies d’un rattrapage
+en 2020 et 2021. Le niveau de 2018 n’est retrouvé qu’en 2021.</li>
+<li><strong>Deux moyennes.</strong> La moyenne arithmétique des taux
+(2,41 %) surestime la croissance réelle. Seul le taux annuel moyen (2,31
+%), appliqué neuf fois, fait passer de 180 à 221. L’écart vient de la
+chute de 2019 : après −9 %, il faut +9,9 % pour revenir au point de
+départ.</li>
+<li><strong>Les valeurs manquantes.</strong> Le classement place le pays
+E en dernier, ce qui peut faire croire qu’il a la plus faible
+croissance. Dans un rapport, on le présente à part, avec la mention «
+non disponible ».</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Questions d’approfondissement">
+<h2>Questions d’approfondissement</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculez la croissance cumulée entre 2019 et 2024 à partir de
+l’indice.</li>
+<li>Sans boucle, comptez les années où la croissance dépasse le taux
+annuel moyen.</li>
+<li>Quelle croissance faut-il en 2025 pour que le taux annuel moyen sur
+2015-2025 atteigne 2,5 % ?</li>
+<li>Refaites l’étape 4 sans nommer les taux, en utilisant
+<code>annees[-1]</code>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Ce qu’il faut rendre">
+<h2>Ce qu’il faut rendre</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le script <code>03_serie_pib.R</code>, commenté, qui s’exécute sans
+erreur depuis une session vide, avec en commentaire vos réponses aux
+questions des étapes 3 et 6.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Travaux pratiques · séance 3</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

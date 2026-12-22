@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Du fichier brut à la table d'analyse — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Du fichier brut à la table d'analyse</h1><div class="sous">Chapitre 8 · Travaux pratiques</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>Objectifs</li>
+<li>Prérequis</li>
+<li>Données</li>
+<li>La question économique</li>
+<li>Organisation</li>
+<li>Étape 1 — Regarder, importer, diagnostiquer (20 min)</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="7" type="1">
+<li>Étape 2 — Nettoyer (35 min)</li>
+<li>Étape 3 — Joindre et analyser (25 min)</li>
+<li>Interprétation</li>
+<li>Questions d’approfondissement</li>
+<li>Ce qu’il faut rendre</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de la séance, vous savez :</p>
+</div>
+<div class="etape">
+<ul>
+<li>importer un fichier au format français et en dresser le diagnostic
+;</li>
+<li>le nettoyer selon des règles explicites, en tenant un journal ;</li>
+<li>le joindre à un référentiel et contrôler la jointure ;</li>
+<li>produire un tableau de résultats par groupe et l’interpréter ;</li>
+<li>organiser ce travail en trois scripts qui s’enchaînent.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Prérequis">
+<h2>Prérequis</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Chapitres 18, 19 et 20.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Données">
+<h2>Données</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Deux fichiers <strong>fictifs</strong>, fabriqués pour ce TP, décrits
+à la rubrique Données du site :</p>
+</div>
+<div class="etape">
+<ul>
+<li><code>data/menages_brut.csv</code> : une enquête auprès de ménages,
+en mars 2026. Par ménage : la wilaya, la taille, le revenu mensuel, la
+dépense d’alimentation et la dépense de logement, en DA.</li>
+<li><code>data/wilayas_regions.csv</code> : la région de chaque
+wilaya.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="La question économique">
+<h2>La question économique (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La <strong>loi d’Engel</strong> énonce que la part du revenu
+consacrée à l’alimentation diminue quand le revenu augmente.
+L’observe-t-on dans cette enquête ? La part de l’alimentation
+diffère-t-elle selon la région ?</p>
+</div>
+<div class="etape">
+<p>On note
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mstyle displaystyle="true"><mfrac><mtext mathvariant="normal">dépense d’alimentation</mtext><mtext mathvariant="normal">revenu</mtext></mfrac></mstyle></mrow><annotation encoding="application/x-tex">w = \dfrac{\text{dépense d&#39;alimentation}}{\text{revenu}}</annotation></semantics></math>
+le <strong>coefficient budgétaire</strong> de l’alimentation.</p>
+</div>
+<div class="etape">
+<p><strong>En mathématiques.</strong> Pour le ménage
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+de revenu
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>i</mi></msub><annotation encoding="application/x-tex">R_i</annotation></semantics></math>
+et de dépense d’alimentation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mi>i</mi></msub><annotation encoding="application/x-tex">A_i</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mfrac><msub><mi>A</mi><mi>i</mi></msub><msub><mi>R</mi><mi>i</mi></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>w</mi><mo accent="true">‾</mo></mover><mi>G</mi></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>n</mi><mi>G</mi></msub></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>G</mi></mrow></munder><msub><mi>w</mi><mi>i</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8.1)</mtext></mrow><annotation encoding="application/x-tex">
+w_i = 100\, \frac{A_i}{R_i}, \qquad \bar w_G = \frac{1}{n_G} \sum_{i \in G} w_i \qquad \text{(8.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>La loi d’Engel dit que
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>w</mi><mo accent="true">‾</mo></mover><mi>G</mi></msub><annotation encoding="application/x-tex">\bar w_G</annotation></semantics></math>
+diminue quand on passe d’une classe de revenu à la suivante.</p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, sur les trois premiers ménages du fichier
+:</p>
+</div>
+</section>
+<section class="diapo" data-section="La question économique">
+<h2>La question économique (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Ménage</th>
+<th style="text-align: right;">Revenu</th>
+<th style="text-align: right;">Alimentation</th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>i</mi></msub><annotation encoding="application/x-tex">w_i</annotation></semantics></math></th>
+<th>Classe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">5001</td>
+<td style="text-align: right;">113 800</td>
+<td style="text-align: right;">41 130</td>
+<td style="text-align: right;">36,1 %</td>
+<td>plus de 100 000</td>
+</tr>
+<tr>
+<td style="text-align: center;">5002</td>
+<td style="text-align: right;">92 300</td>
+<td style="text-align: right;">34 830</td>
+<td style="text-align: right;">37,7 %</td>
+<td>60 000 à 100 000</td>
+</tr>
+<tr>
+<td style="text-align: center;">5003</td>
+<td style="text-align: right;">37 000</td>
+<td style="text-align: right;">25 970</td>
+<td style="text-align: right;">70,2 %</td>
+<td>moins de 60 000</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Le ménage modeste consacre 70 % de son revenu à l’alimentation, les
+deux autres un peu plus du tiers. Trois ménages ne prouvent rien : le TP
+fait ce calcul sur toute l’enquête, après l’avoir nettoyée.</p>
+</div>
+</section>
+<section class="diapo" data-section="Organisation">
+<h2>Organisation</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Trois scripts, dans <code>scripts/</code> :</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Script</th>
+<th>Lit</th>
+<th>Écrit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>08a_importation.R</code></td>
+<td><code>data/menages_brut.csv</code></td>
+<td>rien : un diagnostic</td>
+</tr>
+<tr>
+<td><code>08b_nettoyage.R</code></td>
+<td><code>data/menages_brut.csv</code></td>
+<td><code>sorties/menages_propres.rds</code></td>
+</tr>
+<tr>
+<td><code>08c_analyse.R</code></td>
+<td><code>sorties/menages_propres.rds</code>,
+<code>data/wilayas_regions.csv</code></td>
+<td><code>sorties/engel_par_classe.csv</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Regarder, importer, diagnostiquer (20 min)">
+<h2>Étape 1 — Regarder, importer, diagnostiquer (20 min) (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>1a.</strong> Affichez les trois premières lignes brutes. Quel
+est le format ?</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">readLines</span>(<span class="st">&quot;data/menages_brut.csv&quot;</span>, <span class="at">n =</span> <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.1">
+<pre><code>[1] &quot;id_menage;date_enquete;wilaya;taille;revenu;alimentation;logement&quot;
+[2] &quot;5001;25/03/2026;ORAN;5;113 800,00;41130,00;20190,00&quot;              
+[3] &quot;5002;26/03/2026; oran;5;92 300,00;34 830,00;16790,00&quot;             </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>1b.</strong> Importez, en déclarant les codes de valeurs
+manquantes.</p>
+</div>
+<div class="etape">
+<p><strong>Ce que l’on observe à l’œil</strong>, sur ces trois lignes :
+le séparateur est le point-virgule, la décimale est la virgule, un
+espace sépare parfois les milliers, et <code>ORAN</code> et
+<code>oran</code> désignent la même wilaya.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Regarder, importer, diagnostiquer (20 min)">
+<h2>Étape 1 — Regarder, importer, diagnostiquer (20 min) (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>menages <span class="ot">&lt;-</span> <span class="fu">read.csv2</span>(<span class="st">&quot;data/menages_brut.csv&quot;</span>, <span class="at">na.strings =</span> <span class="fu">c</span>(<span class="st">&quot;&quot;</span>, <span class="st">&quot;n.d.&quot;</span>))</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>n_lu <span class="ot">&lt;-</span> <span class="fu">nrow</span>(menages)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(menages)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.2">
+<pre><code>&#39;data.frame&#39;:   83 obs. of  7 variables:
+ $ id_menage   : int  5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 ...
+ $ date_enquete: chr  &quot;25/03/2026&quot; &quot;26/03/2026&quot; &quot;04/03/2026&quot; &quot;19/03/2026&quot; ...
+ $ wilaya      : chr  &quot;ORAN&quot; &quot; oran&quot; &quot;ALGER&quot; &quot; blida&quot; ...
+ $ taille      : int  5 5 4 6 NA 3 3 2 6 1 ...
+ $ revenu      : chr  &quot;113 800,00&quot; &quot;92 300,00&quot; &quot;37 000,00&quot; &quot;64 000,00&quot; ...
+ $ alimentation: chr  &quot;41130,00&quot; &quot;34 830,00&quot; &quot;25970,00&quot; &quot;35 170,00&quot; ...
+ $ logement    : chr  &quot;20190,00&quot; &quot;16790,00&quot; &quot;4 370,00&quot; &quot;9400,00&quot; ...</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>1c.</strong> Dressez le diagnostic : valeurs manquantes,
+identifiants répétés, nombre d’écritures de la wilaya.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Regarder, importer, diagnostiquer (20 min)">
+<h2>Étape 1 — Regarder, importer, diagnostiquer (20 min) (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Trois comptages.</strong> Pour chaque colonne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>,
+le nombre de cases vides
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>i</mi></msub><mn mathvariant="double-struck">𝟙</mn><mo stretchy="false" form="prefix">{</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> manquant</mtext></mrow><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\sum_i \mathbb{1}\{x_{ij} \text{ manquant}\}</annotation></semantics></math>
+; le nombre de lignes moins le nombre d’identifiants différents, qui
+compte les répétitions ; le nombre d’écritures différentes de la
+wilaya.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(menages))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.3">
+<pre><code>   id_menage date_enquete       wilaya       taille       revenu alimentation 
+           0            0            0            1            1            1 
+    logement 
+           0 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Regarder, importer, diagnostiquer (20 min)">
+<h2>Étape 1 — Regarder, importer, diagnostiquer (20 min) (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>n_lu <span class="sc">-</span> <span class="fu">length</span>(<span class="fu">unique</span>(menages<span class="sc">$</span>id_menage))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.4">
+<pre><code>[1] 3</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(<span class="fu">unique</span>(menages<span class="sc">$</span>wilaya))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.5">
+<pre><code>[1] 25</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> Listez les défauts dans un commentaire,
+avant d’aller plus loin. Combien de wilayas différentes attendez-vous
+?</p>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (1/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Après <strong>chaque</strong> étape, un contrôle.</p>
+</div>
+<div class="etape">
+<p><strong>2a. Les doublons.</strong></p>
+</div>
+<div class="etape">
+<p><strong>La règle.</strong> On retire la ligne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+s’il existe une ligne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>&lt;</mo><mi>i</mi></mrow><annotation encoding="application/x-tex">j &lt; i</annotation></semantics></math>
+identique dans <strong>toutes</strong> les colonnes. On attend
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>83</mn><mo>−</mo><mn>3</mn><mo>=</mo><mn>80</mn></mrow><annotation encoding="application/x-tex">83 - 3 = 80</annotation></semantics></math>
+lignes.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>menages <span class="ot">&lt;-</span> menages[<span class="sc">!</span><span class="fu">duplicated</span>(menages), ]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(menages)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.6">
+<pre><code>[1] 80</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (2/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">anyDuplicated</span>(menages<span class="sc">$</span>id_menage)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.7">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>2b. La wilaya.</strong></p>
+</div>
+<div class="etape">
+<p><strong>L’algorithme</strong>, sur <code>oran</code> et
+<code>ORAN</code> : retirer les espaces des bords (<code>oran</code>,
+<code>ORAN</code>) ; tout mettre en minuscules (<code>oran</code>,
+<code>oran</code>) ; mettre la première lettre en majuscule
+(<code>Oran</code>, <code>Oran</code>).</p>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (3/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">tolower</span>(<span class="fu">trimws</span>(menages<span class="sc">$</span>wilaya))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>menages<span class="sc">$</span>wilaya <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="fu">toupper</span>(<span class="fu">substr</span>(w, <span class="dv">1</span>, <span class="dv">1</span>)), <span class="fu">substr</span>(w, <span class="dv">2</span>, <span class="fu">nchar</span>(w)))</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(menages<span class="sc">$</span>wilaya)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.8">
+<pre><code>
+      Alger      Annaba       Blida Constantine        Oran       Sétif 
+          9          13          12          15          19           1 
+    Tlemcen 
+         11 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>2c. Les trois montants.</strong> La même opération sur trois
+colonnes : une fonction.</p>
+</div>
+<div class="etape">
+<p><strong>L’algorithme</strong>, sur <code>"113 800,00"</code> :
+retirer l’espace, <code>"113800,00"</code> ; remplacer la virgule par un
+point, <code>"113800.00"</code> ; convertir,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>113</mn><mspace width="0.167em"></mspace><mn>800</mn></mrow><annotation encoding="application/x-tex">113\,800</annotation></semantics></math>.
+C’est la suite d’opérations du TP 2.</p>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (4/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>en_nombre <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">as.numeric</span>(<span class="fu">sub</span>(<span class="st">&quot;,&quot;</span>, <span class="st">&quot;.&quot;</span>, <span class="fu">gsub</span>(<span class="st">&quot; &quot;</span>, <span class="st">&quot;&quot;</span>, x, <span class="at">fixed =</span> <span class="cn">TRUE</span>), <span class="at">fixed =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (v <span class="cf">in</span> <span class="fu">c</span>(<span class="st">&quot;revenu&quot;</span>, <span class="st">&quot;alimentation&quot;</span>, <span class="st">&quot;logement&quot;</span>)) {</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  menages[[v]] <span class="ot">&lt;-</span> <span class="fu">en_nombre</span>(menages[[v]])</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(menages[, <span class="fu">c</span>(<span class="st">&quot;revenu&quot;</span>, <span class="st">&quot;alimentation&quot;</span>, <span class="st">&quot;logement&quot;</span>)], class)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.9">
+<pre><code>      revenu alimentation     logement 
+   &quot;numeric&quot;    &quot;numeric&quot;    &quot;numeric&quot; </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (5/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(<span class="fu">is.na</span>(menages))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.10">
+<pre><code>   id_menage date_enquete       wilaya       taille       revenu alimentation 
+           0            0            0            1            1            1 
+    logement 
+           0 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Contrôle.</strong> Aucun avertissement, et le nombre de
+valeurs manquantes ne doit pas avoir augmenté.</p>
+</div>
+<div class="etape">
+<p><strong>2d. Les dates.</strong></p>
+</div>
+<div class="etape">
+<p><strong>La règle.</strong> Une date qui commence par quatre chiffres
+et un tiret est au format année-mois-jour ; les autres sont au format
+jour/mois/année. Une date qui n’existe pas, comme un treizième mois,
+devient manquante.</p>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (6/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>iso <span class="ot">&lt;-</span> <span class="fu">grepl</span>(<span class="st">&quot;^[0-9]{4}-&quot;</span>, menages<span class="sc">$</span>date_enquete)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>dates <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(menages<span class="sc">$</span>date_enquete, <span class="at">format =</span> <span class="st">&quot;%d/%m/%Y&quot;</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>dates[iso] <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(menages<span class="sc">$</span>date_enquete[iso])</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>menages<span class="sc">$</span>date_enquete[<span class="fu">is.na</span>(dates)]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.11">
+<pre><code>[1] &quot;17/13/2026&quot;</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (7/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>menages<span class="sc">$</span>date_enquete <span class="ot">&lt;-</span> dates</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(menages<span class="sc">$</span>date_enquete, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.12">
+<pre><code>[1] &quot;2026-03-01&quot; &quot;2026-03-30&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>2e. Les règles de vraisemblance.</strong> Un ménage compte au
+moins une personne ; la dépense d’alimentation ne dépasse pas le
+revenu.</p>
+</div>
+<div class="etape">
+<p><strong>Les règles, en logique</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext mathvariant="normal">taille</mtext><mi>i</mi></msub><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\text{taille}_i \ge 1</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mi>i</mi></msub><mo>≤</mo><msub><mi>R</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">A_i \le R_i</annotation></semantics></math>,
+c’est-à-dire
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>≤</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">w_i \le 100</annotation></semantics></math>.
+On cherche les lignes qui les violent. <strong>À la main</strong> : une
+dépense de 116 900 DA pour un revenu de 83 500 DA donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>140</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">w = 140\,\%</annotation></semantics></math>
+: c’est invraisemblable.</p>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (8/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(menages[, <span class="fu">c</span>(<span class="st">&quot;taille&quot;</span>, <span class="st">&quot;revenu&quot;</span>, <span class="st">&quot;alimentation&quot;</span>, <span class="st">&quot;logement&quot;</span>)])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.13">
+<pre><code>     taille          revenu        alimentation       logement    
+ Min.   :0.000   Min.   : 30900   Min.   : 11340   Min.   : 3620  
+ 1st Qu.:3.000   1st Qu.: 54850   1st Qu.: 25310   1st Qu.:10375  
+ Median :3.000   Median : 87900   Median : 32500   Median :16525  
+ Mean   :3.608   Mean   : 90363   Mean   : 32665   Mean   :16330  
+ 3rd Qu.:5.000   3rd Qu.:125350   3rd Qu.: 37905   3rd Qu.:23320  
+ Max.   :7.000   Max.   :153600   Max.   :116900   Max.   :29010  
+ NA&#39;s   :1       NA&#39;s   :1        NA&#39;s   :1                       </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (9/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>menages[<span class="fu">which</span>(menages<span class="sc">$</span>taille <span class="sc">&lt;</span> <span class="dv">1</span>), ]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.14">
+<pre><code>   id_menage date_enquete wilaya taille revenu alimentation logement
+24      5023   2026-03-16   Oran      0 107500        46400    17800</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (10/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>menages[<span class="fu">which</span>(menages<span class="sc">$</span>alimentation <span class="sc">&gt;</span> menages<span class="sc">$</span>revenu), ]</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.15">
+<pre><code>   id_menage date_enquete wilaya taille revenu alimentation logement
+63      5061   2026-03-08   Oran      5  83500       116900    16660</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Décision.</strong> Rien ne permet de retrouver la bonne
+valeur : on déclare manquantes la taille nulle et la dépense
+d’alimentation invraisemblable. Les ménages sont conservés.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>menages<span class="sc">$</span>taille[<span class="fu">which</span>(menages<span class="sc">$</span>taille <span class="sc">&lt;</span> <span class="dv">1</span>)] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>menages<span class="sc">$</span>alimentation[<span class="fu">which</span>(menages<span class="sc">$</span>alimentation <span class="sc">&gt;</span> menages<span class="sc">$</span>revenu)] <span class="ot">&lt;-</span> <span class="cn">NA</span></span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (11/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>2f. Le journal, et l’enregistrement.</strong></p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.17" lang="R">
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>journal <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">lignes_lues =</span> n_lu, <span class="at">doublons =</span> n_lu <span class="sc">-</span> <span class="fu">nrow</span>(menages), <span class="at">conservees =</span> <span class="fu">nrow</span>(menages),</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>             <span class="fu">colSums</span>(<span class="fu">is.na</span>(menages))[<span class="fu">c</span>(<span class="st">&quot;taille&quot;</span>, <span class="st">&quot;revenu&quot;</span>, <span class="st">&quot;alimentation&quot;</span>, <span class="st">&quot;date_enquete&quot;</span>)])</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>journal</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.17">
+<pre><code> lignes_lues     doublons   conservees       taille       revenu alimentation 
+          83            3           80            2            1            2 
+date_enquete 
+           1 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Étape 2 — Nettoyer (35 min)">
+<h2>Étape 2 — Nettoyer (35 min) (12/12)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.18" lang="R">
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dir.create</span>(<span class="st">&quot;sorties&quot;</span>, <span class="at">showWarnings =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(menages, <span class="st">&quot;sorties/menages_propres.rds&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> Pourquoi <code>saveRDS()</code> plutôt que
+<code>write.csv()</code> pour ce fichier intermédiaire ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (1/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>3a. La jointure</strong>, et ses trois contrôles.</p>
+</div>
+<div class="etape">
+<p><strong>La jointure, en mathématiques.</strong> Le référentiel est
+une fonction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>:</mo><mtext mathvariant="normal">wilaya</mtext><mo>↦</mo><mtext mathvariant="normal">région</mtext></mrow><annotation encoding="application/x-tex">\rho : \text{wilaya} \mapsto \text{région}</annotation></semantics></math>
+; joindre, c’est ajouter la colonne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo stretchy="false" form="prefix">(</mo><msub><mtext mathvariant="normal">wilaya</mtext><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\rho(\text{wilaya}_i)</annotation></semantics></math>.
+Il faut donc que chaque wilaya n’apparaisse qu’<strong>une fois</strong>
+dans le référentiel : sinon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+n’est pas une fonction, et des lignes se dédoublent.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.19" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>menages <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">&quot;sorties/menages_propres.rds&quot;</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>regions <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/wilayas_regions.csv&quot;</span>)</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="fu">anyDuplicated</span>(regions<span class="sc">$</span>wilaya)                           <span class="co"># clé unique ?</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.19">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (2/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.20" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setdiff</span>(menages<span class="sc">$</span>wilaya, regions<span class="sc">$</span>wilaya)                 <span class="co"># wilayas sans région ?</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.20">
+<pre><code>[1] &quot;Sétif&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.21" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>table_analyse <span class="ot">&lt;-</span> <span class="fu">merge</span>(menages, regions, <span class="at">by =</span> <span class="st">&quot;wilaya&quot;</span>, <span class="at">all.x =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(table_analyse) <span class="sc">==</span> <span class="fu">nrow</span>(menages)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.21">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (3/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.22" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(table_analyse<span class="sc">$</span>region, <span class="at">useNA =</span> <span class="st">&quot;ifany&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.22">
+<pre><code>
+Centre    Est  Ouest   &lt;NA&gt; 
+    21     28     30      1 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>3b. Le coefficient budgétaire.</strong></p>
+</div>
+<div class="etape">
+<p>C’est la formule (8.1), appliquée à chaque ligne. Le premier ménage
+doit donner
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>36</mn><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">36{,}1</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (4/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.23" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>table_analyse<span class="sc">$</span>part_alim <span class="ot">&lt;-</span> table_analyse<span class="sc">$</span>alimentation <span class="sc">/</span> table_analyse<span class="sc">$</span>revenu <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(table_analyse<span class="sc">$</span>part_alim)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.23">
+<pre><code>   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.    NA&#39;s 
+  20.80   28.92   36.02   39.61   48.64   82.49       3 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>3c. Par classe de revenu.</strong></p>
+</div>
+<div class="etape">
+<p>Trois classes :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">]</mo><mn>0</mn><mo>;</mo><mn>60</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">]0 ; 60\,000]</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">]</mo><mn>60</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>;</mo><mn>100</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">]60\,000 ; 100\,000]</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">]</mo><mn>100</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>;</mo><mi>+</mi><mi>∞</mi><mo stretchy="false" form="prefix">[</mo></mrow><annotation encoding="application/x-tex">]100\,000 ; +\infty[</annotation></semantics></math>.
+Dans chacune, la moyenne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>w</mi><mo accent="true">‾</mo></mover><mi>G</mi></msub><annotation encoding="application/x-tex">\bar w_G</annotation></semantics></math>
+de (8.1) et l’effectif
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mi>G</mi></msub><annotation encoding="application/x-tex">n_G</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (5/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.24" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>table_analyse<span class="sc">$</span>classe <span class="ot">&lt;-</span> <span class="fu">cut</span>(table_analyse<span class="sc">$</span>revenu,</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>                            <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">60000</span>, <span class="dv">100000</span>, <span class="cn">Inf</span>),</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>                            <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;moins de 60 000&quot;</span>, <span class="st">&quot;60 000 à 100 000&quot;</span>, <span class="st">&quot;plus de 100 000&quot;</span>))</span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>engel <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(part_alim <span class="sc">~</span> classe, <span class="at">data =</span> table_analyse,</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>                   <span class="at">FUN =</span> <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">part_moyenne =</span> <span class="fu">mean</span>(x), <span class="at">menages =</span> <span class="fu">length</span>(x)))</span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a>engel <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">classe =</span> engel<span class="sc">$</span>classe, <span class="fu">as.data.frame</span>(engel<span class="sc">$</span>part_alim))</span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>engel</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.24">
+<pre><code>            classe part_moyenne menages
+1  moins de 60 000     53.17829      23
+2 60 000 à 100 000     39.94661      21
+3  plus de 100 000     29.94089      33</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (6/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.25" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="fu">write.csv</span>(engel, <span class="st">&quot;sorties/engel_par_classe.csv&quot;</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>3d. Par région.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (7/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.26" lang="R">
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(<span class="fu">cbind</span>(revenu, part_alim) <span class="sc">~</span> region, <span class="at">data =</span> table_analyse, <span class="at">FUN =</span> mean)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.26">
+<pre><code>  region   revenu part_alim
+1 Centre 82242.86  40.41026
+2    Est 94321.43  36.84535
+3  Ouest 92518.52  40.48694</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (8/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>3e. Une mesure d’association.</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>i</mi></msub><mo>−</mo><mover><mi>R</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>w</mi><mi>i</mi></msub><mo>−</mo><mover><mi>w</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><msqrt><mrow><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">(</mo><msub><mi>R</mi><mi>i</mi></msub><mo>−</mo><mover><mi>R</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mspace width="0.167em"></mspace><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">(</mo><msub><mi>w</mi><mi>i</mi></msub><mo>−</mo><mover><mi>w</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></msqrt></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8.2)</mtext></mrow><annotation encoding="application/x-tex">
+r = \frac{\sum_i (R_i - \bar R)(w_i - \bar w)}{\sqrt{\sum_i (R_i - \bar R)^2\, \sum_i (w_i - \bar w)^2}} \qquad \text{(8.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Si la loi d’Engel est vraie, les grands revenus vont avec de petites
+parts : les produits sont surtout négatifs, et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">r &lt; 0</annotation></semantics></math>.
+<strong>À la main</strong>, sur les trois ménages du début :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>R</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>81</mn><mspace width="0.167em"></mspace><mn>033</mn></mrow><annotation encoding="application/x-tex">\bar R = 81\,033</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>w</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>48</mn><mo>,</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\bar w = 48{,}0</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>≈</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>97</mn></mrow><annotation encoding="application/x-tex">r \approx -0{,}97</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Joindre et analyser (25 min)">
+<h2>Étape 3 — Joindre et analyser (25 min) (9/9)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.27" lang="R">
+<div class="sourceCode" id="cb50"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cor</span>(table_analyse<span class="sc">$</span>revenu, table_analyse<span class="sc">$</span>part_alim, <span class="at">use =</span> <span class="st">&quot;complete.obs&quot;</span>), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.27">
+<pre><code>[1] -0.737</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.28" lang="R">
+<div class="sourceCode" id="cb52"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">complete.cases</span>(table_analyse[, <span class="fu">c</span>(<span class="st">&quot;revenu&quot;</span>, <span class="st">&quot;part_alim&quot;</span>)]))   <span class="co"># ménages entrant dans le calcul</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.28">
+<pre><code>[1] 77</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Interprétation">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Rédigez, en commentaire dans <code>08c_analyse.R</code>, huit à dix
+lignes :</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>La loi d’Engel est-elle observée ? Citez les trois parts moyennes et
+les effectifs.</li>
+<li>Les régions diffèrent-elles ? L’écart de part tient-il à la région,
+ou au revenu moyen de la région ?</li>
+<li>Sur combien de ménages portent vos calculs, et combien en avez-vous
+écarté, pour quelle raison ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Questions d’approfondissement">
+<h2>Questions d’approfondissement</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculez la dépense d’alimentation <strong>par personne</strong> et
+refaites le tableau par classe.</li>
+<li>Construisez le tableau croisé de la part moyenne par région et par
+classe de revenu.</li>
+<li>Refaites l’étape 3 avec <code>dplyr</code>. Les résultats sont-ils
+identiques ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Ce qu’il faut rendre">
+<h2>Ce qu’il faut rendre</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les trois scripts et le fichier
+<code>sorties/engel_par_classe.csv</code>. Chaque script doit s’exécuter
+depuis une session vide, dans l’ordre.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Travaux pratiques · séance 8</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

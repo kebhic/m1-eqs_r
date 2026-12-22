@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systèmes linéaires, moindres carrés et optimisation — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Systèmes linéaires, moindres carrés et optimisation</h1><div class="sous">Chapitre 7 · Travaux pratiques</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>Objectifs</li>
+<li>Prérequis</li>
+<li>Données</li>
+<li>Organisation</li>
+<li>Étape 1 — Un système linéaire (10 min)</li>
+<li>Étape 2 — Le modèle de Leontief (25 min)</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="7" type="1">
+<li>Étape 3 — Les moindres carrés par les matrices (25 min)</li>
+<li>Étape 4 — La même droite, par optimisation (15 min)</li>
+<li>Étape 5 — Un profit à maximiser (15 min)</li>
+<li>Interprétation</li>
+<li>Questions d’approfondissement</li>
+<li>Ce qu’il faut rendre</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de la séance, vous savez :</p>
+</div>
+<div class="etape">
+<ul>
+<li>résoudre un système linéaire et vérifier sa solution ;</li>
+<li>calculer l’inverse de Leontief et simuler un choc de demande ;</li>
+<li>estimer une régression par les équations normales et retrouver
+<code>lm()</code> ;</li>
+<li>retrouver cette estimation en minimisant une somme de carrés avec
+<code>optim()</code> ;</li>
+<li>maximiser un profit avec <code>optimize()</code> et contrôler le
+résultat.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Prérequis">
+<h2>Prérequis</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Chapitre 15 et chapitre 16.</li>
+<li>TP 4 : matrices, fichier <code>longley</code>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Données">
+<h2>Données</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><code>data/longley.csv</code>, décrit à la rubrique Données du
+site.</li>
+<li>Un tableau entrées-sorties à trois branches (valeurs d’exemple)
+:</li>
+</ul>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Ventes de ↓ à →</th>
+<th>Agriculture</th>
+<th>Industrie</th>
+<th>Services</th>
+<th>Production</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agriculture</td>
+<td>30</td>
+<td>20</td>
+<td>10</td>
+<td>150</td>
+</tr>
+<tr>
+<td>Industrie</td>
+<td>20</td>
+<td>80</td>
+<td>40</td>
+<td>400</td>
+</tr>
+<tr>
+<td>Services</td>
+<td>10</td>
+<td>50</td>
+<td>60</td>
+<td>300</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Organisation">
+<h2>Organisation</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un script, <code>scripts/07_matrices_optimisation.R</code>, avec un
+titre de section par étape. Après chaque calcul, une ligne de
+vérification.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Un système linéaire (10 min)">
+<h2>Étape 1 — Un système linéaire (10 min) (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Deux biens sont liés : la demande de chacun dépend des deux prix.
+L’équilibre vérifie</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>5</mn><mspace width="0.167em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mo>−</mo><msub><mi>p</mi><mn>2</mn></msub><mo>=</mo><mn>70</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mi>−</mi><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>p</mi><mn>1</mn></msub><mo>+</mo><mn>6</mn><mspace width="0.167em"></mspace><msub><mi>p</mi><mn>2</mn></msub><mo>=</mo><mn>84</mn></mtd></mtr></mtable></mrow><annotation encoding="application/x-tex">
+\begin{cases} 5\,p_1 - p_2 = 70 \\ -2\,p_1 + 6\,p_2 = 84 \end{cases}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Résolvez à la main.</li>
+<li>Résolvez avec <code>solve()</code> et vérifiez.</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>À la main.</strong> La première équation donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>2</mn></msub><mo>=</mo><mn>5</mn><msub><mi>p</mi><mn>1</mn></msub><mo>−</mo><mn>70</mn></mrow><annotation encoding="application/x-tex">p_2 = 5p_1 - 70</annotation></semantics></math>
+; la seconde devient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2</mn><msub><mi>p</mi><mn>1</mn></msub><mo>+</mo><mn>30</mn><msub><mi>p</mi><mn>1</mn></msub><mo>−</mo><mn>420</mn><mo>=</mo><mn>84</mn></mrow><annotation encoding="application/x-tex">-2p_1 + 30p_1 - 420 = 84</annotation></semantics></math>,
+donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>1</mn></msub><mo>=</mo><mn>504</mn><mi>/</mi><mn>28</mn><mo>=</mo><mn>18</mn></mrow><annotation encoding="application/x-tex">p_1 = 504/28 = 18</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mn>2</mn></msub><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">p_2 = 20</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Un système linéaire (10 min)">
+<h2>Étape 1 — Un système linéaire (10 min) (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>En matrices</strong>, avec le déterminant :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><munder><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>5</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>6</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo accent="true">⏟</mo></munder><mi>A</mi></munder><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>p</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>p</mi><mn>2</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>70</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>84</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>p</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>p</mi><mn>2</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mn>28</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>6</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>5</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>70</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>84</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mn>28</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>504</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>560</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>18</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>20</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.1)</mtext></mrow><annotation encoding="application/x-tex">
+\underbrace{\begin{pmatrix} 5 &amp; -1 \\ -2 &amp; 6 \end{pmatrix}}_{A} \begin{pmatrix} p_1 \\ p_2 \end{pmatrix} = \begin{pmatrix} 70 \\ 84 \end{pmatrix}, \qquad
+\begin{pmatrix} p_1 \\ p_2 \end{pmatrix} = \frac{1}{28} \begin{pmatrix} 6 &amp; 1 \\ 2 &amp; 5 \end{pmatrix} \begin{pmatrix} 70 \\ 84 \end{pmatrix}
+= \frac{1}{28} \begin{pmatrix} 504 \\ 560 \end{pmatrix} = \begin{pmatrix} 18 \\ 20 \end{pmatrix} \qquad \text{(7.1)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Un système linéaire (10 min)">
+<h2>Étape 1 — Un système linéaire (10 min) (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>( <span class="dv">5</span>, <span class="sc">-</span><span class="dv">1</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>              <span class="sc">-</span><span class="dv">2</span>,  <span class="dv">6</span>), <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">70</span>, <span class="dv">84</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>prix <span class="ot">&lt;-</span> <span class="fu">solve</span>(A, b)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>prix</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.1">
+<pre><code>[1] 18 20</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Un système linéaire (10 min)">
+<h2>Étape 1 — Un système linéaire (10 min) (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> prix                       <span class="co"># vérification</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.2">
+<pre><code>     [,1]
+[1,]   70
+[2,]   84</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (1/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>La théorie.</strong> On note
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">z_{ij}</annotation></semantics></math>
+ce que la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+achète à la branche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>j</mi></msub><annotation encoding="application/x-tex">x_j</annotation></semantics></math>
+la production et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>i</mi></msub><annotation encoding="application/x-tex">f_i</annotation></semantics></math>
+la demande finale.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>x</mi><mi>j</mi></msub></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>x</mi><mo>=</mo><mi>A</mi><mi>x</mi><mo>+</mo><mi>f</mi><mspace width="0.278em"></mspace><mo>⇒</mo><mspace width="0.278em"></mspace><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>−</mo><mi>A</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>f</mi><mo>=</mo><mi>L</mi><mi>f</mi><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>m</mi><mi>j</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>ℓ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.2)</mtext></mrow><annotation encoding="application/x-tex">
+a_{ij} = \frac{z_{ij}}{x_j}, \qquad x = Ax + f \;\Longrightarrow\; x = (I - A)^{-1} f = L f, \qquad m_j = \sum_i \ell_{ij} \qquad \text{(7.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main :</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>30</mn><mi>/</mi><mn>150</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>20</mn><mi>/</mi><mn>400</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>10</mn><mi>/</mi><mn>300</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>20</mn><mi>/</mi><mn>150</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>80</mn><mi>/</mi><mn>400</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>40</mn><mi>/</mi><mn>300</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>10</mn><mi>/</mi><mn>150</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>50</mn><mi>/</mi><mn>400</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>60</mn><mi>/</mi><mn>300</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2000</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>0500</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>0333</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1333</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2000</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1333</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>0667</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>1250</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>0</mn><mo>,</mo><mn>2000</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mi>f</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>150</mn><mo>−</mo><mn>60</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>400</mn><mo>−</mo><mn>140</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>300</mn><mo>−</mo><mn>120</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>90</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>260</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>180</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+A = \begin{pmatrix} 30/150 &amp; 20/400 &amp; 10/300 \\ 20/150 &amp; 80/400 &amp; 40/300 \\ 10/150 &amp; 50/400 &amp; 60/300 \end{pmatrix}
+= \begin{pmatrix} 0{,}2000 &amp; 0{,}0500 &amp; 0{,}0333 \\ 0{,}1333 &amp; 0{,}2000 &amp; 0{,}1333 \\ 0{,}0667 &amp; 0{,}1250 &amp; 0{,}2000 \end{pmatrix}, \qquad
+f = \begin{pmatrix} 150 - 60 \\ 400 - 140 \\ 300 - 120 \end{pmatrix} = \begin{pmatrix} 90 \\ 260 \\ 180 \end{pmatrix}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (2/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>2a.</strong> Saisissez <code>Z</code> et <code>x</code>, avec
+les noms des branches. Calculez la matrice <code>A</code> des
+coefficients techniques et la demande finale <code>f</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (3/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>branches <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;agri&quot;</span>, <span class="st">&quot;indus&quot;</span>, <span class="st">&quot;serv&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">20</span>, <span class="dv">10</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>              <span class="dv">20</span>, <span class="dv">80</span>, <span class="dv">40</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>              <span class="dv">10</span>, <span class="dv">50</span>, <span class="dv">60</span>),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>, <span class="at">dimnames =</span> <span class="fu">list</span>(branches, branches))</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">agri =</span> <span class="dv">150</span>, <span class="at">indus =</span> <span class="dv">400</span>, <span class="at">serv =</span> <span class="dv">300</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">sweep</span>(Z, <span class="dv">2</span>, x, <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(A, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.3">
+<pre><code>        agri indus   serv
+agri  0.2000 0.050 0.0333
+indus 0.1333 0.200 0.1333
+serv  0.0667 0.125 0.2000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (4/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> x <span class="sc">-</span> <span class="fu">rowSums</span>(Z)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>f</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.4">
+<pre><code> agri indus  serv 
+   90   260   180 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Contrôle.</strong> Le coefficient de la ligne
+<code>indus</code>, colonne <code>serv</code>, doit valoir
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mi>/</mi><mn>300</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>1333</mn></mrow><annotation encoding="application/x-tex">40/300 = 0{,}1333</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>2b.</strong> Vérifiez que le modèle redonne les productions,
+puis calculez l’inverse de Leontief et les multiplicateurs.</p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, on vérifie l’équilibre de la première
+branche :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>2</mn><mo>×</mo><mn>150</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>05</mn><mo>×</mo><mn>400</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>0333</mn><mo>×</mo><mn>300</mn><mo>+</mo><mn>90</mn><mo>=</mo><mn>30</mn><mo>+</mo><mn>20</mn><mo>+</mo><mn>10</mn><mo>+</mo><mn>90</mn><mo>=</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">0{,}2 \times 150 + 0{,}05 \times 400 + 0{,}0333 \times 300 + 90 = 30 + 20 + 10 + 90 = 150</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (5/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’inverse d’une matrice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">3 \times 3</annotation></semantics></math>
+est longue à la main ; on en obtient une approximation par les premières
+vagues,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>≈</mo><mi>I</mi><mo>+</mo><mi>A</mi><mo>+</mo><msup><mi>A</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">L \approx I + A + A^2</annotation></semantics></math>.
+Pour la première case :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>05</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>1333</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>0333</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>0667</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>,</mo><mn>249</mn></mrow><annotation encoding="application/x-tex">1 + 0{,}2 + (0{,}2 \times 0{,}2 + 0{,}05 \times 0{,}1333 + 0{,}0333 \times 0{,}0667) = 1{,}249</annotation></semantics></math>.
+La valeur exacte est un peu plus grande.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>Id <span class="ot">&lt;-</span> <span class="fu">diag</span>(<span class="dv">3</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fu">solve</span>(Id <span class="sc">-</span> A, f), x)   <span class="co"># le modèle redonne la production observée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.5">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (6/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>L <span class="ot">&lt;-</span> <span class="fu">solve</span>(Id <span class="sc">-</span> A)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(L, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.6">
+<pre><code>        agri  indus   serv
+agri  1.2707 0.0900 0.0680
+indus 0.2356 1.3001 0.2265
+serv  0.1427 0.2106 1.2911</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (7/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">colSums</span>(L), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.7">
+<pre><code>  agri  indus   serv 
+1.6489 1.6008 1.5855 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>2c.</strong> La demande finale adressée à l’agriculture
+augmente de 20. Calculez la variation de production de chaque branche de
+<strong>deux</strong> façons.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi><mo>=</mo><mi>L</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mi>f</mi><mo>=</mo><mn>20</mn><mo>×</mo><mo stretchy="false" form="prefix">(</mo><mrow><mtext mathvariant="normal">première colonne de </mtext><mspace width="0.333em"></mspace></mrow><mi>L</mi><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.3)</mtext></mrow><annotation encoding="application/x-tex">
+\Delta x = L\, \Delta f = 20 \times (\text{première colonne de } L) \qquad \text{(7.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, avec la colonne <code>agri</code> de
+<code>L</code>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2707</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>2356</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>0</mn><mo>,</mo><mn>1427</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1{,}2707 \,;\, 0{,}2356 \,;\, 0{,}1427)</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>25</mn><mo>,</mo><mn>41</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>4</mn><mo>,</mo><mn>71</mn><mspace width="0.167em"></mspace><mo>;</mo><mspace width="0.167em"></mspace><mn>2</mn><mo>,</mo><mn>85</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\Delta x = (25{,}41 \,;\, 4{,}71 \,;\, 2{,}85)</annotation></semantics></math>,
+et la somme,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>32</mn><mo>,</mo><mn>98</mn></mrow><annotation encoding="application/x-tex">32{,}98</annotation></semantics></math>,
+vaut
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn><mo>×</mo><mn>1</mn><mo>,</mo><mn>6489</mn></mrow><annotation encoding="application/x-tex">20 \times 1{,}6489</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (8/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>f_nouveau <span class="ot">&lt;-</span> f</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>f_nouveau[<span class="st">&quot;agri&quot;</span>] <span class="ot">&lt;-</span> f[<span class="st">&quot;agri&quot;</span>] <span class="sc">+</span> <span class="dv">20</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>variation <span class="ot">&lt;-</span> <span class="fu">solve</span>(Id <span class="sc">-</span> A, f_nouveau) <span class="sc">-</span> x</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(variation, <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.8">
+<pre><code>  agri  indus   serv 
+25.413  4.711  2.854 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (9/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(L[, <span class="st">&quot;agri&quot;</span>] <span class="sc">*</span> <span class="dv">20</span>, <span class="dv">3</span>)       <span class="co"># seconde façon : la colonne de l&#39;inverse</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.9">
+<pre><code>  agri  indus   serv 
+25.413  4.711  2.854 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sum</span>(variation), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.10">
+<pre><code>[1] 32.978</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Questions.</strong></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le modèle de Leontief (25 min)">
+<h2>Étape 2 — Le modèle de Leontief (25 min) (10/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Pourquoi l’industrie et les services produisent-ils davantage, alors
+qu’on ne leur demande rien de plus ?</li>
+<li>Quelle branche a le plus fort multiplicateur ? Que signifie-t-il
+?</li>
+<li>Que vaut la somme des variations, rapportée au choc de 20 ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (1/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>3a.</strong> Estimez <code>Employed</code> en fonction de
+<code>GNP</code> par les équations normales.</p>
+</div>
+<div class="etape">
+<p><strong>La théorie.</strong> On cherche
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+qui minimise
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mi>X</mi><mi>β</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>⊤</mi></msup><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mi>X</mi><mi>β</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(y - X\beta)^\top (y - X\beta)</annotation></semantics></math>.
+La dérivée s’annule quand</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><mspace width="0.167em"></mspace><mover><mi>β</mi><mo accent="true">̂</mo></mover><mo>=</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>y</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.4)</mtext></mrow><annotation encoding="application/x-tex">
+X^\top X\, \hat\beta = X^\top y \qquad \text{(7.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>Avec les nombres du fichier</strong>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">n = 16</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>234</mn><mo>,</mo><mn>289</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>259</mn><mo>,</mo><mn>426</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><munder><munder><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>16</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>6</mn><mspace width="0.167em"></mspace><mn>203</mn><mo>,</mo><mn>2</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>6</mn><mspace width="0.167em"></mspace><mn>203</mn><mo>,</mo><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>2</mn><mspace width="0.167em"></mspace><mn>553</mn><mspace width="0.167em"></mspace><mn>152</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo accent="true">⏟</mo></munder><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><munder><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn><mspace width="0.167em"></mspace><mn>045</mn><mo>,</mo><mn>07</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>410</mn><mspace width="0.167em"></mspace><mn>323</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mo accent="true">⏟</mo></munder><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>y</mi></mrow></munder></mrow><annotation encoding="application/x-tex">
+X = \begin{pmatrix} 1 &amp; 234{,}289 \\ 1 &amp; 259{,}426 \\ \vdots &amp; \vdots \end{pmatrix}, \qquad
+\underbrace{\begin{pmatrix} 16 &amp; 6\,203{,}2 \\ 6\,203{,}2 &amp; 2\,553\,152 \end{pmatrix}}_{X^\top X} \begin{pmatrix} \hat\beta_0 \\ \hat\beta_1 \end{pmatrix}
+= \underbrace{\begin{pmatrix} 1\,045{,}07 \\ 410\,323 \end{pmatrix}}_{X^\top y}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (2/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À la main</strong>, on passe par les écarts à la moyenne,
+plus sûrs :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mo>∑</mo><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>−</mo><mover><mi>x</mi><mo accent="true">‾</mo></mover><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow></mfrac></mstyle><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mn>5</mn><mspace width="0.167em"></mspace><mn>149</mn><mo>,</mo><mn>95</mn></mrow><mrow><mn>148</mn><mspace width="0.167em"></mspace><mn>190</mn><mo>,</mo><mn>3</mn></mrow></mfrac></mstyle><mo>=</mo><mn>0</mn><mo>,</mo><mn>03475</mn></mrow><annotation encoding="application/x-tex">\hat\beta_1 = \dfrac{\sum (x - \bar x)(y - \bar y)}{\sum (x - \bar x)^2} = \dfrac{5\,149{,}95}{148\,190{,}3} = 0{,}03475</annotation></semantics></math>,
+puis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>β</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo>=</mo><mn>65</mn><mo>,</mo><mn>317</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>034752</mn><mo>×</mo><mn>387</mn><mo>,</mo><mn>698</mn><mo>=</mo><mn>51</mn><mo>,</mo><mn>84</mn></mrow><annotation encoding="application/x-tex">\hat\beta_0 = 65{,}317 - 0{,}034752 \times 387{,}698 = 51{,}84</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>longley <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/longley.csv&quot;</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> longley<span class="sc">$</span>Employed</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">constante =</span> <span class="dv">1</span>, <span class="at">GNP =</span> longley<span class="sc">$</span>GNP)</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(X)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.11">
+<pre><code>[1] 16  2</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (3/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>beta <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X), <span class="fu">crossprod</span>(X, y))</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>beta</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.12">
+<pre><code>                 [,1]
+constante 51.84358978
+GNP        0.03475229</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>3b.</strong> Vérifiez avec <code>lm()</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (4/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>modele <span class="ot">&lt;-</span> <span class="fu">lm</span>(Employed <span class="sc">~</span> GNP, <span class="at">data =</span> longley)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fu">as.vector</span>(beta), <span class="fu">unname</span>(<span class="fu">coef</span>(modele)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.13">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>3c.</strong> Calculez les résidus, l’écart-type des erreurs
+et les écarts-types des coefficients. Comparez à
+<code>summary()</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (5/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Les formules :</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><mi>y</mi><mo>−</mo><mi>X</mi><mover><mi>β</mi><mo accent="true">̂</mo></mover><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><msup><mi>e</mi><mi>⊤</mi></msup><mi>e</mi></mrow><mrow><mi>n</mi><mo>−</mo><mi>k</mi></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mover><mi mathvariant="normal">Var</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mover><mi>β</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>s</mi><mn>2</mn></msup><mo stretchy="false" form="prefix">(</mo><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>X</mi><mi>⊤</mi></msup><mi>e</mi><mo>=</mo><mn>0</mn><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.5)</mtext></mrow><annotation encoding="application/x-tex">
+e = y - X\hat\beta, \qquad s^2 = \frac{e^\top e}{n - k}, \qquad \widehat{\operatorname{Var}}(\hat\beta) = s^2 (X^\top X)^{-1}, \qquad X^\top e = 0 \qquad \text{(7.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>La dernière égalité est (7.4), réécrite. <strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mi>⊤</mi></msup><mi>e</mi><mo>=</mo><mn>6</mn><mo>,</mo><mn>036</mn></mrow><annotation encoding="application/x-tex">e^\top e = 6{,}036</annotation></semantics></math>,
+donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>s</mi><mn>2</mn></msup><mo>=</mo><mn>6</mn><mo>,</mo><mn>036</mn><mi>/</mi><mn>14</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>431</mn></mrow><annotation encoding="application/x-tex">s^2 = 6{,}036/14 = 0{,}431</annotation></semantics></math>,
+et l’écart-type de la pente est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mn>0</mn><mo>,</mo><mn>431</mn><mi>/</mi><mn>148</mn><mspace width="0.167em"></mspace><mn>190</mn></mrow></msqrt><mo>=</mo><mn>0</mn><mo>,</mo><mn>0017</mn></mrow><annotation encoding="application/x-tex">\sqrt{0{,}431/148\,190} = 0{,}0017</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (6/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>e <span class="ot">&lt;-</span> y <span class="sc">-</span> X <span class="sc">%*%</span> beta</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(X); k <span class="ot">&lt;-</span> <span class="fu">ncol</span>(X)</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>s2 <span class="ot">&lt;-</span> <span class="fu">sum</span>(e<span class="sc">^</span><span class="dv">2</span>) <span class="sc">/</span> (n <span class="sc">-</span> k)</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>ecarts_types <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(s2 <span class="sc">*</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X))))</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(ecarts_types, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.14">
+<pre><code>constante       GNP 
+   0.6814    0.0017 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (7/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">summary</span>(modele)<span class="sc">$</span>coefficients[, <span class="st">&quot;Std. Error&quot;</span>], <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.15">
+<pre><code>(Intercept)         GNP 
+     0.6814      0.0017 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (8/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">t</span>(X) <span class="sc">%*%</span> e, <span class="dv">8</span>)             <span class="co"># les résidus sont orthogonaux aux colonnes de X</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.16">
+<pre><code>          [,1]
+constante    0
+GNP          0</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>3d.</strong> Ajoutez la variable <code>Armed.Forces</code>.
+Il suffit d’ajouter une colonne à <code>X</code> : le reste du code ne
+change pas.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (9/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+a maintenant trois colonnes ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mi>⊤</mi></msup><mi>X</mi></mrow><annotation encoding="application/x-tex">X^\top X</annotation></semantics></math>
+est de taille
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">3 \times 3</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>β</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\beta</annotation></semantics></math>
+a trois éléments. La formule (7.4) est la même.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.17" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>X3 <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">1</span>, longley<span class="sc">$</span>GNP, longley<span class="sc">$</span>Armed.Forces)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>beta3 <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X3), <span class="fu">crossprod</span>(X3, y))</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">as.vector</span>(beta3), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.17">
+<pre><code>[1] 51.6835  0.0344  0.0011</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Les moindres carrés par les matrices (25 min)">
+<h2>Étape 3 — Les moindres carrés par les matrices (25 min) (10/10)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.18" lang="R">
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">unname</span>(<span class="fu">coef</span>(<span class="fu">lm</span>(Employed <span class="sc">~</span> GNP <span class="sc">+</span> Armed.Forces, <span class="at">data =</span> longley))), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.18">
+<pre><code>[1] 51.6835  0.0344  0.0011</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> Que se passe-t-il si l’on oublie la
+colonne de 1 ? Essayez, et comparez la pente obtenue à celle de
+<code>lm()</code>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — La même droite, par optimisation (15 min)">
+<h2>Étape 4 — La même droite, par optimisation (15 min) (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>4a.</strong> Écrivez la somme des carrés des résidus comme
+une fonction d’un vecteur de deux paramètres, et minimisez-la.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>β</mi><mn>0</mn></msub><mo>,</mo><msub><mi>β</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mn>16</mn></munderover><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>β</mi><mn>0</mn></msub><mo>−</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>x</mi><mi>i</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.6)</mtext></mrow><annotation encoding="application/x-tex">
+S(\beta_0, \beta_1) = \sum_{i=1}^{16} (y_i - \beta_0 - \beta_1 x_i)^2 \qquad \text{(7.6)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
+est un bol : il n’a qu’un minimum, là où (7.4) est vérifiée.
+<code>optim()</code> descend dans ce bol depuis le point
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0, 0)</annotation></semantics></math>.
+<strong>À la main</strong>, au départ :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo>∑</mo><msubsup><mi>y</mi><mi>i</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">S(0, 0) = \sum y_i^2</annotation></semantics></math>,
+environ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16</mn><mo>×</mo><mn>65</mn><mo>,</mo><msup><mn>3</mn><mn>2</mn></msup><mo>≈</mo><mn>68</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">16 \times 65{,}3^2 \approx 68\,000</annotation></semantics></math>
+; au minimum,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>6</mn><mo>,</mo><mn>04</mn></mrow><annotation encoding="application/x-tex">S = 6{,}04</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — La même droite, par optimisation (15 min)">
+<h2>Étape 4 — La même droite, par optimisation (15 min) (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.19" lang="R">
+<div class="sourceCode" id="cb37"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>scr <span class="ot">&lt;-</span> <span class="cf">function</span>(par) <span class="fu">sum</span>((y <span class="sc">-</span> par[<span class="dv">1</span>] <span class="sc">-</span> par[<span class="dv">2</span>] <span class="sc">*</span> longley<span class="sc">$</span>GNP)<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> <span class="fu">optim</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>), scr, <span class="at">method =</span> <span class="st">&quot;BFGS&quot;</span>)</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(resultat<span class="sc">$</span>par, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.19">
+<pre><code>[1] 51.8436  0.0348</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>resultat<span class="sc">$</span>convergence</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.20">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — La même droite, par optimisation (15 min)">
+<h2>Étape 4 — La même droite, par optimisation (15 min) (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">optim =</span> resultat<span class="sc">$</span>value, <span class="at">lm =</span> <span class="fu">sum</span>(<span class="fu">residuals</span>(modele)<span class="sc">^</span><span class="dv">2</span>)), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.21">
+<pre><code> optim     lm 
+6.0361 6.0361 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>4b.</strong> Recommencez sans préciser la méthode. Les
+coefficients sont-ils exactement les mêmes ? <code>$convergence</code>
+le signale-t-il ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — La même droite, par optimisation (15 min)">
+<h2>Étape 4 — La même droite, par optimisation (15 min) (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>defaut <span class="ot">&lt;-</span> <span class="fu">optim</span>(<span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>), scr)</span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(defaut<span class="sc">$</span>par, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.22">
+<pre><code>[1] 51.8144  0.0348</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>defaut<span class="sc">$</span>convergence</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.23">
+<pre><code>[1] 0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Un profit à maximiser (15 min)">
+<h2>Étape 5 — Un profit à maximiser (15 min) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une entreprise vend au prix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mn>120</mn><mo>−</mo><mi>Q</mi></mrow><annotation encoding="application/x-tex">P = 120 - Q</annotation></semantics></math>
+et supporte le coût
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo stretchy="false" form="prefix">(</mo><mi>Q</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>500</mn><mo>+</mo><mn>20</mn><mi>Q</mi><mo>+</mo><msup><mi>Q</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">C(Q) = 500 + 20Q + Q^2</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Trouvez à la main la quantité qui maximise le profit, le prix et le
+profit.</li>
+<li>Retrouvez-les avec <code>optimize()</code>.</li>
+<li>Retirez <code>maximum = TRUE</code> : qu’obtient-on ?</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>À la main :</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mi>Q</mi><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>120</mn><mo>−</mo><mi>Q</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>Q</mi><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>500</mn><mo>+</mo><mn>20</mn><mi>Q</mi><mo>+</mo><msup><mi>Q</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mn>2</mn><msup><mi>Q</mi><mn>2</mn></msup><mo>+</mo><mn>100</mn><mi>Q</mi><mo>−</mo><mn>500</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msup><mi>π</mi><mo>′</mo></msup><mo stretchy="false" form="prefix">(</mo><mi>Q</mi><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mi>−</mi><mn>4</mn><mi>Q</mi><mo>+</mo><mn>100</mn><mo>=</mo><mn>0</mn><mspace width="0.278em"></mspace><mo>⇒</mo><mspace width="0.278em"></mspace><msup><mi>Q</mi><mo>*</mo></msup><mo>=</mo><mn>25</mn><mo>,</mo><mspace width="2.0em"></mspace><msup><mi>π</mi><mo>″</mo></msup><mo stretchy="false" form="prefix">(</mo><mi>Q</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mn>4</mn><mo>&lt;</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mi>P</mi></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>120</mn><mo>−</mo><mn>25</mn><mo>=</mo><mn>95</mn><mo>,</mo><mspace width="2.0em"></mspace><mi>π</mi><mo stretchy="false" form="prefix">(</mo><mn>25</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>250</mn><mo>+</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>500</mn><mo>−</mo><mn>500</mn><mo>=</mo><mn>750</mn></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.7)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{aligned}
+\pi(Q) &amp;= (120 - Q)\,Q - (500 + 20Q + Q^2) = -2Q^2 + 100Q - 500 \\
+\pi&#39;(Q) &amp;= -4Q + 100 = 0 \;\Longrightarrow\; Q^* = 25, \qquad \pi&#39;&#39;(Q) = -4 &lt; 0 \\
+P &amp;= 120 - 25 = 95, \qquad \pi(25) = -1\,250 + 2\,500 - 500 = 750
+\end{aligned} \qquad \text{(7.7)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Un profit à maximiser (15 min)">
+<h2>Étape 5 — Un profit à maximiser (15 min) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>profit <span class="ot">&lt;-</span> <span class="cf">function</span>(q) (<span class="dv">120</span> <span class="sc">-</span> q) <span class="sc">*</span> q <span class="sc">-</span> (<span class="dv">500</span> <span class="sc">+</span> <span class="dv">20</span> <span class="sc">*</span> q <span class="sc">+</span> q<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a>optimum <span class="ot">&lt;-</span> <span class="fu">optimize</span>(profit, <span class="at">interval =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">100</span>), <span class="at">maximum =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(optimum<span class="sc">$</span>maximum, <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.24">
+<pre><code>[1] 25</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.25" lang="R">
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(optimum<span class="sc">$</span>objective, <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.25">
+<pre><code>[1] 750</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Un profit à maximiser (15 min)">
+<h2>Étape 5 — Un profit à maximiser (15 min) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.26" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="dv">120</span> <span class="sc">-</span> <span class="fu">round</span>(optimum<span class="sc">$</span>maximum, <span class="dv">4</span>)  <span class="co"># prix</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.26">
+<pre><code>[1] 95</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.27" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">optimize</span>(profit, <span class="at">interval =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">100</span>))<span class="sc">$</span>minimum</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.27">
+<pre><code>[1] 99.99996</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Sans <code>maximum = TRUE</code>, <code>optimize()</code> renvoie la
+borne 100, où le profit est le plus <strong>bas</strong> de
+l’intervalle.</p>
+</div>
+</section>
+<section class="diapo" data-section="Interprétation">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Rédigez cinq à huit lignes dans votre script, en commentaire :</p>
+</div>
+<div class="etape">
+<ul>
+<li>ce que dit l’inverse de Leontief que le tableau entrées-sorties ne
+dit pas ;</li>
+<li>pourquoi la formule matricielle et <code>optim()</code> donnent la
+même droite ;</li>
+<li>les contrôles que vous avez faits, et celui qui vous a paru le plus
+utile.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Questions d’approfondissement">
+<h2>Questions d’approfondissement</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculez le conditionnement de <code>crossprod(X)</code> et de
+<code>crossprod(X3)</code>. Recommencez après avoir centré
+<code>GNP</code>.</li>
+<li>Simulez une hausse de 10 % de la demande finale de
+<strong>toutes</strong> les branches. La production augmente-t-elle de
+10 % partout ? Pourquoi ?</li>
+<li>Pour quelles quantités l’entreprise de l’étape 5 fait-elle un profit
+nul ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Ce qu’il faut rendre">
+<h2>Ce qu’il faut rendre</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le script <code>scripts/07_matrices_optimisation.R</code>, avec ses
+vérifications et son commentaire d’interprétation. Il doit s’exécuter
+depuis une session vide.</p>
+</div>
+<div class="etape">
+<p>Rappel : le <strong>jalon J2</strong> du projet est attendu cette
+semaine.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Travaux pratiques · séance 7</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

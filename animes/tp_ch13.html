@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une classe S3 pour un crédit, et un script à déboguer — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Une classe S3 pour un crédit, et un script à déboguer</h1><div class="sous">Chapitre 13 · Travaux pratiques</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<ol type="1">
+<li>Objectifs</li>
+<li>Prérequis</li>
+<li>Données et fichiers</li>
+<li>Partie A — Une classe « credit » (50 min)</li>
+<li>Partie B — Un script à déboguer (50 min)</li>
+<li>Partie C — Pour aller plus loin (20 min)</li>
+<li>À rendre</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce TP, vous savez :</p>
+</div>
+<div class="etape">
+<ul>
+<li>créer une classe S3 avec son constructeur et ses méthodes ;</li>
+<li>déclarer une fonction générique ;</li>
+<li>corriger un script en appliquant la méthode du chapitre 14 ;</li>
+<li>distinguer un défaut signalé d’un défaut silencieux ;</li>
+<li>vérifier un script dans une session neuve.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Prérequis">
+<h2>Prérequis</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Chapitre 13 et chapitre 14.</li>
+<li>TP 5 (tableau d’amortissement) et TP 6 (fichier
+<code>R/fonctions.R</code>).</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Données et fichiers">
+<h2>Données et fichiers</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><code>data/longley.csv</code>, décrit à la rubrique Données du
+site.</li>
+<li><code>tp13_script_a_corriger.R</code>, à enregistrer dans
+<code>scripts/</code>.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie A — Une classe « credit » (50 min)">
+<h2>Partie A — Une classe « credit » (50 min) (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un crédit à mensualités constantes est décrit par un capital, un taux
+annuel et un nombre de mois. Travaillez dans
+<code>scripts/13_classe_credit.R</code>.</p>
+</div>
+<div class="etape">
+<p><strong>La classe, en mathématiques.</strong> Un crédit est un
+élément de l’ensemble</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">𝒞</mi><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">{</mo><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mi>i</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.278em"></mspace><mo>:</mo><mspace width="0.278em"></mspace><mi>C</mi><mo>&gt;</mo><mn>0</mn><mo>,</mo><mspace width="1.0em"></mspace><mi>i</mi><mo>&gt;</mo><mn>0</mn><mo>,</mo><mspace width="1.0em"></mspace><mi>n</mi><mo>≥</mo><mn>1</mn><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">}</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(13.1)</mtext></mrow><annotation encoding="application/x-tex">
+\mathcal{C} = \big\{ (C, i, n) \;:\; C &gt; 0, \quad i &gt; 0, \quad n \ge 1 \big\} \qquad \text{(13.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le <strong>constructeur</strong> vérifie que l’on est dans
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="script">𝒞</mi><annotation encoding="application/x-tex">\mathcal{C}</annotation></semantics></math>.
+Une <strong>méthode</strong> est une fonction définie sur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="script">𝒞</mi><annotation encoding="application/x-tex">\mathcal{C}</annotation></semantics></math>
+: le résumé, l’échéancier.</p>
+</div>
+<div class="etape">
+<p><strong>A1. Le constructeur.</strong> Écrivez
+<code>credit(capital, taux_annuel, n_mois)</code>. Il refuse un capital
+ou un taux négatif ou nul, et un nombre de mois inférieur à 1. Il
+renvoie une liste de classe <code>"credit"</code>.</p>
+</div>
+<div class="etape">
+<p><strong>A2. L’affichage.</strong> Écrivez <code>print.credit</code>,
+qui affiche le capital, le taux en pourcentage et la durée.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie A — Une classe « credit » (50 min)">
+<h2>Partie A — Une classe « credit » (50 min) (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>A3. Le résumé.</strong> Écrivez <code>summary.credit</code>,
+qui renvoie un vecteur nommé : la mensualité, le total remboursé et le
+coût du crédit.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mi>C</mi><mspace width="0.167em"></mspace><mfrac><mi>r</mi><mrow><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>n</mi></mrow></msup></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>r</mi><mo>=</mo><mfrac><mtext mathvariant="normal">taux annuel</mtext><mn>12</mn></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(13.2)</mtext></mrow><annotation encoding="application/x-tex">
+m = C \, \frac{r}{1 - (1 + r)^{-n}}, \qquad r = \frac{\text{taux annuel}}{12} \qquad \text{(13.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>A4. Une générique.</strong> Déclarez la générique
+<code>echeancier()</code> et sa méthode pour la classe
+<code>"credit"</code> : elle renvoie un tableau de données d’une ligne
+par mois, avec le numéro du mois, l’intérêt, le capital remboursé et le
+capital restant dû.</p>
+</div>
+<div class="etape">
+<p>Chaque ligne se déduit de la précédente :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>t</mi></msub><mo>=</mo><mi>r</mi><mspace width="0.167em"></mspace><msub><mi>K</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>M</mi><mi>t</mi></msub><mo>=</mo><mi>m</mi><mo>−</mo><msub><mi>I</mi><mi>t</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>K</mi><mi>t</mi></msub><mo>=</mo><msub><mi>K</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>M</mi><mi>t</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>K</mi><mn>0</mn></msub><mo>=</mo><mi>C</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(13.3)</mtext></mrow><annotation encoding="application/x-tex">
+I_t = r\, K_{t-1}, \qquad M_t = m - I_t, \qquad K_t = K_{t-1} - M_t, \qquad K_0 = C \qquad \text{(13.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, pour 2 000 000 DA sur 60 mois à 6 %, avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>005</mn></mrow><annotation encoding="application/x-tex">r = 0{,}005</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>38</mn><mspace width="0.167em"></mspace><mn>665</mn><mo>,</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">m = 38\,665{,}60</annotation></semantics></math>
+:</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie A — Une classe « credit » (50 min)">
+<h2>Partie A — Une classe « credit » (50 min) (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">Mois</th>
+<th style="text-align: right;">Intérêt</th>
+<th style="text-align: right;">Capital remboursé</th>
+<th style="text-align: right;">Restant dû</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: right;">10 000,00</td>
+<td style="text-align: right;">28 665,60</td>
+<td style="text-align: right;">1 971 334,40</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: right;">9 856,67</td>
+<td style="text-align: right;">28 808,93</td>
+<td style="text-align: right;">1 942 525,47</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><strong>A5. Les contrôles.</strong> Pour un crédit de 2 000 000 DA
+sur 60 mois à 6 % :</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Contrôle</th>
+<th>Valeur attendue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mensualité</td>
+<td>38 665,60 DA (chapitre 4)</td>
+</tr>
+<tr>
+<td>Coût du crédit</td>
+<td>319 936,20 DA</td>
+</tr>
+<tr>
+<td>Nombre de lignes de l’échéancier</td>
+<td>60</td>
+</tr>
+<tr>
+<td>Capital restant dû à la dernière ligne</td>
+<td>0, à l’arrondi près</td>
+</tr>
+<tr>
+<td>Somme des intérêts de l’échéancier</td>
+<td>égale au coût du crédit</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie A — Une classe « credit » (50 min)">
+<h2>Partie A — Une classe « credit » (50 min) (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>A6. Une liste de crédits.</strong> Créez trois crédits de 2
+000 000 DA à 6 % sur 36, 60 et 120 mois. Avec <code>sapply()</code>,
+construisez le tableau de leurs mensualités et de leurs coûts. Que
+constate-t-on quand la durée s’allonge ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie B — Un script à déboguer (50 min)">
+<h2>Partie B — Un script à déboguer (50 min) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le script <code>tp13_script_a_corriger.R</code> doit calculer les
+taux de croissance annuels du produit national en valeur
+(<code>GNP</code>), l’année de la plus forte croissance, l’emploi moyen,
+et un tableau des résultats.</p>
+</div>
+<div class="etape">
+<p>Deux valeurs calculées à la main serviront de référence. Les trois
+premières lignes du fichier sont :</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Year</th>
+<th>GNP</th>
+<th>Employed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1947</td>
+<td>234,289</td>
+<td>60,323</td>
+</tr>
+<tr>
+<td>1948</td>
+<td>259,426</td>
+<td>61,122</td>
+</tr>
+<tr>
+<td>1949</td>
+<td>258,054</td>
+<td>60,171</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie B — Un script à déboguer (50 min)">
+<h2>Partie B — Un script à déboguer (50 min) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Rappel des formules, avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mi>t</mi></msub><annotation encoding="application/x-tex">Y_t</annotation></semantics></math>
+le produit national et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>t</mi></msub><annotation encoding="application/x-tex">N_t</annotation></semantics></math>
+l’emploi de l’année
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><msub><mi>g</mi><mi>t</mi></msub></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mfrac><mrow><msub><mi>Y</mi><mi>t</mi></msub><mo>−</mo><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo>=</mo><mn>1948</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>1962</mn><mo stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"><mtext mathvariant="normal">année la plus forte</mtext></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mo>=</mo><mrow><mi mathvariant="normal">arg</mi><mo>&#8289;</mo></mrow><munder><mi mathvariant="normal">max</mi><mi>t</mi></munder><msub><mi>g</mi><mi>t</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mover><mi>N</mi><mo accent="true">‾</mo></mover><mo>=</mo><mfrac><mn>1</mn><mn>16</mn></mfrac><munder><mo>∑</mo><mi>t</mi></munder><msub><mi>N</mi><mi>t</mi></msub></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(13.4)</mtext></mrow><annotation encoding="application/x-tex">
+\begin{aligned}
+g_t &amp;= 100\, \frac{Y_t - Y_{t-1}}{Y_{t-1}} \quad (t = 1948, \dots, 1962) \\
+\text{année la plus forte} &amp;= \arg\max_t g_t, \qquad \bar N = \frac{1}{16} \sum_t N_t
+\end{aligned} \qquad \text{(13.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Seize années, mais quinze taux : le taux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>t</mi></msub><annotation encoding="application/x-tex">g_t</annotation></semantics></math>
+porte le nom de l’année d’<strong>arrivée</strong>.</p>
+</div>
+<div class="etape">
+<p><strong>B1.</strong> Calculez à la main le taux de croissance de 1947
+à 1948, puis de 1948 à 1949.</p>
+</div>
+<div class="etape">
+<p><strong>B2.</strong> Exécutez le script ligne par ligne. Notez chaque
+signal de R : son texte, la ligne en cause.</p>
+</div>
+<div class="etape">
+<p><strong>B3.</strong> Pour chacun des quatre défauts, remplissez une
+fiche :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie B — Un script à déboguer (50 min)">
+<h2>Partie B — Un script à déboguer (50 min) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<tbody>
+<tr>
+<td>Symptôme</td>
+<td>Ce que l’on observe</td>
+</tr>
+<tr>
+<td>Cas de test</td>
+<td>La valeur attendue, et d’où elle vient</td>
+</tr>
+<tr>
+<td>Cause</td>
+<td>L’instruction fautive, et pourquoi</td>
+</tr>
+<tr>
+<td>Correction</td>
+<td>La ligne corrigée</td>
+</tr>
+<tr>
+<td>Vérification</td>
+<td>Le résultat après correction</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><strong>B4.</strong> Enregistrez la version corrigée sous
+<code>scripts/13_croissance.R</code>. Faites <em>Session &gt; Restart
+R</em>, puis exécutez le script en entier.</p>
+</div>
+<div class="etape">
+<p><strong>B5.</strong> Parmi les quatre défauts, lesquels auraient pu
+figurer dans un rapport sans que personne ne s’en aperçoive ? Qu’est-ce
+qui vous a permis de les trouver ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Partie C — Pour aller plus loin (20 min)">
+<h2>Partie C — Pour aller plus loin (20 min)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>C1.</strong> Ajoutez au constructeur <code>credit()</code> un
+avertissement quand la durée dépasse 300 mois.</p>
+</div>
+<div class="etape">
+<p><strong>C2.</strong> Écrivez <code>credit_sur()</code>, qui renvoie
+<code>NULL</code> avec un message au lieu de s’arrêter quand les
+arguments sont invalides. Appliquez-la à une liste de trois demandes
+dont une a un capital négatif.</p>
+</div>
+</section>
+<section class="diapo" data-section="À rendre">
+<h2>À rendre</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Rien n’est à rendre. Conservez les deux scripts : la classe
+<code>credit</code> peut servir au projet, et la fiche de débogage est
+le modèle de ce qui est attendu au contrôle.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Travaux pratiques · séance 13</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

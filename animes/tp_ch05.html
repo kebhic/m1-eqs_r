@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions et boucles : barème d'impôt et tableau d'amortissement — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">APPLICATIONS DU LANGAGE R</div><h1>Conditions et boucles : barème d'impôt et tableau d'amortissement</h1><div class="sous">Chapitre 5 · Travaux pratiques</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>Objectifs</li>
+<li>Prérequis</li>
+<li>Données</li>
+<li>Organisation</li>
+<li>La règle, écrite en mathématiques</li>
+<li>Étape 1 — Le barème, à la main (10 min)</li>
+<li>Étape 2 — Le barème pour un revenu (15 min)</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="8" type="1">
+<li>Étape 3 — Le barème pour un vecteur (20 min)</li>
+<li>Étape 4 — Le tableau d’amortissement (25 min)</li>
+<li>Étape 5 — Trois contrôles (10 min)</li>
+<li>Étape 6 — Une itération avec garde-fou (10 min)</li>
+<li>Interprétation</li>
+<li>Questions d’approfondissement</li>
+<li>Ce qu’il faut rendre</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs">
+<h2>Objectifs</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de la séance, vous savez :</p>
+</div>
+<div class="etape">
+<ul>
+<li>programmer un barème à tranches pour un revenu, puis pour un vecteur
+de revenus ;</li>
+<li>vérifier une règle sur ses seuils ;</li>
+<li>construire un tableau d’amortissement avec une boucle ;</li>
+<li>contrôler un résultat par trois vérifications indépendantes ;</li>
+<li>programmer une itération avec critère d’arrêt et garde-fou.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Prérequis">
+<h2>Prérequis</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Chapitre 9 et chapitre 10.</li>
+<li>TP 2 : mensualité d’un crédit.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Données">
+<h2>Données</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Aucun fichier. Le barème et l’emprunt sont des valeurs d’exemple.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Tranche de revenu annuel</th>
+<th>Taux</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jusqu’à 30 000</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>De 30 000 à 120 000</td>
+<td>20 %</td>
+</tr>
+<tr>
+<td>Au-delà de 120 000</td>
+<td>30 %</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Organisation">
+<h2>Organisation</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Script <code>scripts/05_bareme_amortissement.R</code>, avec en-tête
+et une section par étape.</p>
+</div>
+</section>
+<section class="diapo" data-section="La règle, écrite en mathématiques">
+<h2>La règle, écrite en mathématiques</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Seule la partie du revenu située dans une tranche est taxée au taux
+de cette tranche :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">si </mtext><mspace width="0.333em"></mspace></mrow><mi>R</mi><mo>≤</mo><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo><mn>20</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">si </mtext><mspace width="0.333em"></mspace></mrow><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>&lt;</mo><mi>R</mi><mo>≤</mo><mn>120</mn><mspace width="0.167em"></mspace><mn>000</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>18</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>30</mn><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>120</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">si </mtext><mspace width="0.333em"></mspace></mrow><mi>R</mi><mo>&gt;</mo><mn>120</mn><mspace width="0.167em"></mspace><mn>000</mn></mtd></mtr></mtable></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">(5.1)</mtext></mrow><annotation encoding="application/x-tex">
+T(R) = \begin{cases} 0 &amp; \text{si } R \le 30\,000 \\ 0{,}20\,(R - 30\,000) &amp; \text{si } 30\,000 &lt; R \le 120\,000 \\ 18\,000 + 0{,}30\,(R - 120\,000) &amp; \text{si } R &gt; 120\,000 \end{cases} \qquad \text{(5.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>18</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>20</mn><mo>×</mo><mn>90</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">18\,000 = 0{,}20 \times 90\,000</annotation></semantics></math>
+est l’impôt de la deuxième tranche entière. Le <strong>taux
+moyen</strong> est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>R</mi></mrow><annotation encoding="application/x-tex">T(R)/R</annotation></semantics></math>
+; le <strong>taux marginal</strong> est le taux de la dernière tranche
+atteinte.</p>
+</div>
+<div class="etape">
+<p><strong>Un exemple</strong>, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>150</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">R = 150\,000</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>18</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>0</mn><mo>,</mo><mn>30</mn><mo>×</mo><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>27</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">T = 18\,000 + 0{,}30 \times 30\,000 = 27\,000</annotation></semantics></math>,
+et le taux moyen est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>27</mn><mspace width="0.167em"></mspace><mn>000</mn><mi>/</mi><mn>150</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>18</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">27\,000/150\,000 = 18\,\%</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 1 — Le barème, à la main (10 min)">
+<h2>Étape 1 — Le barème, à la main (10 min)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Sur votre feuille, calculez l’impôt et le taux moyen pour les revenus
+20 000, 30 000, 80 000, 120 000, 150 000 et 400 000. Présentez les
+résultats en tableau : ce sera votre référence pour toute la séance.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le barème pour un revenu (15 min)">
+<h2>Étape 2 — Le barème pour un revenu (15 min) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Écrivez le calcul avec <code>if … else if … else</code> pour
+<code>revenu &lt;- 150000</code>. Changez ensuite la valeur de
+<code>revenu</code> pour tester chacune des six lignes de votre tableau,
+<strong>seuils compris</strong>.</p>
+</div>
+<div class="etape">
+<p>Les trois branches du code sont les trois lignes de (5.1), de la plus
+haute à la plus basse.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le barème pour un revenu (15 min)">
+<h2>Étape 2 — Le barème pour un revenu (15 min) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>revenu <span class="ot">&lt;-</span> <span class="dv">150000</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">120000</span>) {</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> (<span class="dv">120000</span> <span class="sc">-</span> <span class="dv">30000</span>) <span class="sc">*</span> <span class="fl">0.20</span> <span class="sc">+</span> (revenu <span class="sc">-</span> <span class="dv">120000</span>) <span class="sc">*</span> <span class="fl">0.30</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> <span class="cf">if</span> (revenu <span class="sc">&gt;</span> <span class="dv">30000</span>) {</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> (revenu <span class="sc">-</span> <span class="dv">30000</span>) <span class="sc">*</span> <span class="fl">0.20</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  impot <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>impot</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.1">
+<pre><code>[1] 27000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 2 — Le barème pour un revenu (15 min)">
+<h2>Étape 2 — Le barème pour un revenu (15 min) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>impot <span class="sc">/</span> revenu</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.2">
+<pre><code>[1] 0.18</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> 27 000 et 0,18.</p>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> Que se passe-t-il si l’on écrit
+<code>revenu &lt;- c(80000, 150000)</code> ? Recopiez le message.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Le barème pour un vecteur (20 min)">
+<h2>Étape 3 — Le barème pour un vecteur (20 min) (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Traduisez la formule avec <code>pmax()</code> et <code>pmin()</code>,
+puis réunissez les résultats dans un tableau de données.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn><mo>,</mo><mn>20</mn><mo>×</mo><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mspace width="0.222em"></mspace><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="0.222em"></mspace><mn>90</mn><mspace width="0.167em"></mspace><mn>000</mn><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo>+</mo><mn>0</mn><mo>,</mo><mn>30</mn><mo>×</mo><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>120</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mspace width="0.222em"></mspace><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(5.2)</mtext></mrow><annotation encoding="application/x-tex">
+T(R) = 0{,}20 \times \min\bigl(\max(R - 30\,000,\ 0),\ 90\,000\bigr) + 0{,}30 \times \max(R - 120\,000,\ 0) \qquad \text{(5.2)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong>, pour vérifier que (5.2) redonne (5.1)
+:</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math></th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>30</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\max(R - 30\,000, 0)</annotation></semantics></math></th>
+<th style="text-align: right;">limité à 90 000</th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">max</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo>−</mo><mn>120</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\max(R - 120\,000, 0)</annotation></semantics></math></th>
+<th
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">T(R)</annotation></semantics></math></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">20 000</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">80 000</td>
+<td style="text-align: right;">50 000</td>
+<td style="text-align: right;">50 000</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">10 000</td>
+</tr>
+<tr>
+<td style="text-align: right;">150 000</td>
+<td style="text-align: right;">120 000</td>
+<td style="text-align: right;">90 000</td>
+<td style="text-align: right;">30 000</td>
+<td
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>18</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>9</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>27</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">18\,000 + 9\,000 = 27\,000</annotation></semantics></math></td>
+</tr>
+<tr>
+<td style="text-align: right;">400 000</td>
+<td style="text-align: right;">370 000</td>
+<td style="text-align: right;">90 000</td>
+<td style="text-align: right;">280 000</td>
+<td
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>18</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>84</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>102</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">18\,000 + 84\,000 = 102\,000</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Le barème pour un vecteur (20 min)">
+<h2>Étape 3 — Le barème pour un vecteur (20 min) (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>revenus <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">20000</span>, <span class="dv">30000</span>, <span class="dv">80000</span>, <span class="dv">120000</span>, <span class="dv">150000</span>, <span class="dv">400000</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>base_20 <span class="ot">&lt;-</span> <span class="fu">pmin</span>(<span class="fu">pmax</span>(revenus <span class="sc">-</span> <span class="dv">30000</span>, <span class="dv">0</span>), <span class="dv">90000</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>base_30 <span class="ot">&lt;-</span> <span class="fu">pmax</span>(revenus <span class="sc">-</span> <span class="dv">120000</span>, <span class="dv">0</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>impots  <span class="ot">&lt;-</span> <span class="fl">0.20</span> <span class="sc">*</span> base_20 <span class="sc">+</span> <span class="fl">0.30</span> <span class="sc">*</span> base_30</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>bareme <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">revenu =</span> revenus,</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>                     <span class="at">impot =</span> impots,</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>                     <span class="at">taux_moyen =</span> <span class="fu">round</span>(impots <span class="sc">/</span> revenus <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>                     <span class="at">taux_marginal =</span> <span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">120000</span>, <span class="dv">30</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>                                            <span class="fu">ifelse</span>(revenus <span class="sc">&gt;</span> <span class="dv">30000</span>, <span class="dv">20</span>, <span class="dv">0</span>)))</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>bareme</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Le barème pour un vecteur (20 min)">
+<h2>Étape 3 — Le barème pour un vecteur (20 min) (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.3">
+<pre><code>  revenu  impot taux_moyen taux_marginal
+1  20000      0        0.0             0
+2  30000      0        0.0             0
+3  80000  10000       12.5            20
+4 120000  18000       15.0            20
+5 150000  27000       18.0            30
+6 400000 102000       25.5            30</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Résultat attendu.</strong> Le tableau de l’étape 1.</p>
+</div>
+<div class="etape">
+<p><strong>Questions.</strong></p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Affichez <code>base_20</code> et <code>base_30</code>. Que
+représentent-ils pour le contribuable à 400 000 ?</li>
+<li>Vérifiez par une instruction que le taux moyen est toujours
+inférieur ou égal au taux marginal.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 3 — Le barème pour un vecteur (20 min)">
+<h2>Étape 3 — Le barème pour un vecteur (20 min) (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">all</span>(bareme<span class="sc">$</span>taux_moyen <span class="sc">&lt;=</span> bareme<span class="sc">$</span>taux_marginal)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.4">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Le tableau d’amortissement (25 min)">
+<h2>Étape 4 — Le tableau d’amortissement (25 min) (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un emprunt de 1 000 000 DA est remboursé en 5 annuités constantes au
+taux de 6 %.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mi>C</mi><mo>×</mo><mfrac><mi>r</mi><mrow><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>n</mi></mrow></msup></mrow></mfrac><mspace width="2.0em"></mspace><msub><mi>I</mi><mi>t</mi></msub><mo>=</mo><mi>r</mi><mspace width="0.167em"></mspace><msub><mi>K</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mspace width="2.0em"></mspace><msub><mi>M</mi><mi>t</mi></msub><mo>=</mo><mi>A</mi><mo>−</mo><msub><mi>I</mi><mi>t</mi></msub><mspace width="2.0em"></mspace><msub><mi>K</mi><mi>t</mi></msub><mo>=</mo><msub><mi>K</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>M</mi><mi>t</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(5.3)</mtext></mrow><annotation encoding="application/x-tex">
+A = C \times \frac{r}{1 - (1 + r)^{-n}}
+\qquad
+I_t = r\,K_{t-1} \qquad M_t = A - I_t \qquad K_t = K_{t-1} - M_t \qquad \text{(5.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculez à la main l’annuité et les deux premières lignes du
+tableau.</li>
+<li>Préparez trois vecteurs, puis remplissez-les avec une boucle.</li>
+<li>Réunissez-les dans un tableau de données.</li>
+</ol>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><msup><mn>06</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>747258</mn></mrow><annotation encoding="application/x-tex">1{,}06^{-5} = 0{,}747258</annotation></semantics></math>,
+donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>06</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>252742</mn><mo>=</mo><mn>237</mn><mspace width="0.167em"></mspace><mn>396</mn><mo>,</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">A = 1\,000\,000 \times 0{,}06/0{,}252742 = 237\,396{,}40</annotation></semantics></math>
+DA.</p>
+</div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: center;">Année</th>
+<th style="text-align: right;">Intérêts
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>t</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mn>06</mn><mspace width="0.167em"></mspace><msub><mi>K</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">I_t = 0{,}06\, K_{t-1}</annotation></semantics></math></th>
+<th style="text-align: right;">Amortissement
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>t</mi></msub><mo>=</mo><mi>A</mi><mo>−</mo><msub><mi>I</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">M_t = A - I_t</annotation></semantics></math></th>
+<th style="text-align: right;">Restant dû
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: right;">60 000,00</td>
+<td style="text-align: right;">177 396,40</td>
+<td style="text-align: right;">822 603,60</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: right;">49 356,22</td>
+<td style="text-align: right;">188 040,18</td>
+<td style="text-align: right;">634 563,42</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Le tableau d’amortissement (25 min)">
+<h2>Étape 4 — Le tableau d’amortissement (25 min) (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre tip methode"
+data-title="Algorithme : le tableau d&#39;amortissement">
+<ol type="1">
+<li>Calculer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+; mettre le capital dans <code>reste</code> ; préparer trois vecteurs de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+cases.</li>
+<li>Pour chaque année : intérêts, amortissement, nouveau reste, dans cet
+ordre (5.3) ; ranger les trois nombres.</li>
+<li>Réunir les vecteurs dans un tableau.</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Le tableau d’amortissement (25 min)">
+<h2>Étape 4 — Le tableau d’amortissement (25 min) (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>capital <span class="ot">&lt;-</span> <span class="dv">1000000</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fl">0.06</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>annuite <span class="ot">&lt;-</span> capital <span class="sc">*</span> r <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> r)<span class="sc">^</span>(<span class="sc">-</span>n))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>interets      <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>amortissement <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>restant       <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>reste <span class="ot">&lt;-</span> capital</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (an <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span>n) {</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  interets[an]      <span class="ot">&lt;-</span> reste <span class="sc">*</span> r</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  amortissement[an] <span class="ot">&lt;-</span> annuite <span class="sc">-</span> interets[an]</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  reste             <span class="ot">&lt;-</span> reste <span class="sc">-</span> amortissement[an]</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  restant[an]       <span class="ot">&lt;-</span> reste</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Le tableau d’amortissement (25 min)">
+<h2>Étape 4 — Le tableau d’amortissement (25 min) (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.5 (suite)" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>tableau <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">annee =</span> <span class="dv">1</span><span class="sc">:</span>n,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                      <span class="at">interets =</span> <span class="fu">round</span>(interets, <span class="dv">2</span>),</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>                      <span class="at">amortissement =</span> <span class="fu">round</span>(amortissement, <span class="dv">2</span>),</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>                      <span class="at">restant =</span> <span class="fu">round</span>(restant, <span class="dv">2</span>))</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>tableau</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.5">
+<pre><code>  annee interets amortissement  restant
+1     1 60000.00      177396.4 822603.6
+2     2 49356.22      188040.2 634563.4
+3     3 38073.80      199322.6 435240.8
+4     4 26114.45      211282.0 223958.9
+5     5 13437.53      223958.9      0.0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 4 — Le tableau d’amortissement (25 min)">
+<h2>Étape 4 — Le tableau d’amortissement (25 min) (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> Annuité de 237 396,40 DA.
+Première ligne : intérêts 60 000, amortissement 177 396,40, capital
+restant dû 822 603,60. Dernière ligne : capital restant dû nul.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Trois contrôles (10 min)">
+<h2>Étape 5 — Trois contrôles (10 min) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Les trois égalités à vérifier</strong> :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>n</mi></msub><mo>=</mo><mn>0</mn><mo>,</mo><mspace width="2.0em"></mspace><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>M</mi><mi>t</mi></msub><mo>=</mo><mi>C</mi><mo>,</mo><mspace width="2.0em"></mspace><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>I</mi><mi>t</mi></msub><mo>=</mo><mi>n</mi><mi>A</mi><mo>−</mo><mi>C</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(5.4)</mtext></mrow><annotation encoding="application/x-tex">
+K_n = 0, \qquad \sum_{t=1}^{n} M_t = C, \qquad \sum_{t=1}^{n} I_t = nA - C \qquad \text{(5.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>La deuxième vient de (5.3) :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∑</mo><msub><mi>M</mi><mi>t</mi></msub><mo>=</mo><msub><mi>K</mi><mn>0</mn></msub><mo>−</mo><msub><mi>K</mi><mi>n</mi></msub><mo>=</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">\sum M_t = K_0 - K_n = C</annotation></semantics></math>.
+La troisième s’en déduit, puisque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>t</mi></msub><mo>+</mo><msub><mi>M</mi><mi>t</mi></msub><mo>=</mo><mi>A</mi></mrow><annotation encoding="application/x-tex">I_t + M_t = A</annotation></semantics></math>.
+<strong>À la main</strong>, le coût est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>×</mo><mn>237</mn><mspace width="0.167em"></mspace><mn>396</mn><mo>,</mo><mn>40</mn><mo>−</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>186</mn><mspace width="0.167em"></mspace><mn>982</mn></mrow><annotation encoding="application/x-tex">5 \times 237\,396{,}40 - 1\,000\,000 = 186\,982</annotation></semantics></math>
+DA.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.6" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">abs</span>(restant[n]) <span class="sc">&lt;</span> <span class="fl">1e-6</span>                  <span class="co"># le capital restant dû final est nul</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.6">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Trois contrôles (10 min)">
+<h2>Étape 5 — Trois contrôles (10 min) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.7" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(<span class="fu">sum</span>(amortissement), capital))     <span class="co"># les amortissements reconstituent le capital</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.7">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.8" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">isTRUE</span>(<span class="fu">all.equal</span>(<span class="fu">sum</span>(interets), n <span class="sc">*</span> annuite <span class="sc">-</span> capital))   <span class="co"># coût du crédit, de deux façons</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.8">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 5 — Trois contrôles (10 min)">
+<h2>Étape 5 — Trois contrôles (10 min) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.9" lang="R">
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(interets)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.9">
+<pre><code>[1] 186982</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Résultats attendus.</strong> Trois fois <code>TRUE</code>, et
+un coût de 186 982 DA.</p>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> Pourquoi ne teste-t-on pas
+<code>restant[n] == 0</code> ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 6 — Une itération avec garde-fou (10 min)">
+<h2>Étape 6 — Une itération avec garde-fou (10 min) (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un épargnant place 100 000 DA à 5 % et ajoute 20 000 DA à la fin de
+chaque année. En combien d’années son épargne dépasse-t-elle 500 000 DA
+? Écrivez la boucle avec un maximum de 200 tours.</p>
+</div>
+<div class="etape">
+<p><strong>La récurrence :</strong></p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mn>0</mn></msub><mo>=</mo><mn>100</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>E</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>,</mo><mn>05</mn><mspace width="0.167em"></mspace><msub><mi>E</mi><mi>k</mi></msub><mo>+</mo><mn>20</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="2.0em"></mspace><mtext mathvariant="normal">(5.5)</mtext></mrow><annotation encoding="application/x-tex">
+E_0 = 100\,000, \qquad E_{k+1} = 1{,}05\, E_k + 20\,000 \qquad \text{(5.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p><strong>À la main</strong> :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mn>1</mn></msub><mo>=</mo><mn>125</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">E_1 = 125\,000</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mn>2</mn></msub><mo>=</mo><mn>151</mn><mspace width="0.167em"></mspace><mn>250</mn></mrow><annotation encoding="application/x-tex">E_2 = 151\,250</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mn>3</mn></msub><mo>=</mo><mn>178</mn><mspace width="0.167em"></mspace><mn>812</mn><mo>,</mo><mn>50</mn></mrow><annotation encoding="application/x-tex">E_3 = 178\,812{,}50</annotation></semantics></math>.
+Pour aller plus loin, on pose
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>k</mi></msub><mo>=</mo><msub><mi>E</mi><mi>k</mi></msub><mo>+</mo><mn>400</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">F_k = E_k + 400\,000</annotation></semantics></math>
+; alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>,</mo><mn>05</mn><mspace width="0.167em"></mspace><msub><mi>F</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">F_{k+1} = 1{,}05\, F_k</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>k</mi></msub><mo>=</mo><mn>500</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>×</mo><mn>1</mn><mo>,</mo><msup><mn>05</mn><mi>k</mi></msup><mo>−</mo><mn>400</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">E_k = 500\,000 \times 1{,}05^k - 400\,000</annotation></semantics></math>.
+On cherche le plus petit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+tel que
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><msup><mn>05</mn><mi>k</mi></msup><mo>&gt;</mo><mn>1</mn><mo>,</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">1{,}05^k &gt; 1{,}8</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>&gt;</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mo>,</mo><mn>8</mn><mi>/</mi><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mo>,</mo><mn>05</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>5878</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>0488</mn><mo>=</mo><mn>12</mn><mo>,</mo><mn>05</mn></mrow><annotation encoding="application/x-tex">k &gt; \ln 1{,}8/\ln 1{,}05 = 0{,}5878/0{,}0488 = 12{,}05</annotation></semantics></math>,
+donc 13 ans.</p>
+</div>
+<div class="etape">
+<p><strong>L’algorithme.</strong> Tant que l’épargne est inférieure à
+500 000 <strong>et</strong> que l’on a fait moins de 200 tours :
+appliquer (5.5), ajouter 1 au compteur.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 6 — Une itération avec garde-fou (10 min)">
+<h2>Étape 6 — Une itération avec garde-fou (10 min) (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.10" lang="R">
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>epargne <span class="ot">&lt;-</span> <span class="dv">100000</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>annees <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> (epargne <span class="sc">&lt;</span> <span class="dv">500000</span> <span class="sc">&amp;&amp;</span> annees <span class="sc">&lt;</span> <span class="dv">200</span>) {</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  epargne <span class="ot">&lt;-</span> epargne <span class="sc">*</span> <span class="fl">1.05</span> <span class="sc">+</span> <span class="dv">20000</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  annees <span class="ot">&lt;-</span> annees <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>annees</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.10">
+<pre><code>[1] 13</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Étape 6 — Une itération avec garde-fou (10 min)">
+<h2>Étape 6 — Une itération avec garde-fou (10 min) (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 5.11" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>epargne</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 5.11">
+<pre><code>[1] 542824.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Question.</strong> Comment savoir, après la boucle, si elle
+s’est arrêtée parce que l’objectif est atteint ou parce que le maximum
+de tours est dépassé ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Interprétation">
+<h2>Interprétation</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Le barème.</strong> Le taux moyen reste toujours sous le
+taux marginal. L’impôt est une fonction continue du revenu : il n’y a
+aucun saut aux seuils de 30 000 et de 120 000, ce que montrent les
+lignes des seuils dans le tableau.</li>
+<li><strong>L’amortissement.</strong> L’annuité est constante, mais les
+intérêts en représentent 25 % la première année et 6 % la dernière. Le
+coût du crédit, 186 982 DA, vaut 18,7 % du capital.</li>
+<li><strong>Les contrôles.</strong> Trois vérifications indépendantes
+concordent. Un programme qui produit un tableau plausible n’est pas pour
+autant correct : ce sont les contrôles qui l’établissent.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Questions d’approfondissement">
+<h2>Questions d’approfondissement</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Ajoutez une quatrième tranche à 35 % au-delà de 300 000. Recalculez
+l’impôt du contribuable à 400 000.</li>
+<li>Refaites le tableau d’amortissement pour 60 mensualités à 6 % par an
+sur 2 000 000 DA. Retrouvez le coût du crédit calculé au TP 2.</li>
+<li>Dans le tableau, à partir de quelle année l’amortissement
+dépasse-t-il le triple des intérêts ? Répondez par une instruction.</li>
+<li>Reprenez l’étape 6 sans boucle <code>while</code>, avec une boucle
+<code>for</code> sur 30 années et un <code>break</code>.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Ce qu’il faut rendre">
+<h2>Ce qu’il faut rendre</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le script <code>05_bareme_amortissement.R</code>, commenté, qui
+s’exécute sans erreur depuis une session vide, avec en commentaire vos
+réponses aux questions des étapes 2, 5 et 6.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Travaux pratiques · séance 5</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
