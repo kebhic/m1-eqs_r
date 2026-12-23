@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MA1 · Mesurer une économie — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">MACROÉCONOMIE AVEC R</div><h1>MA1 · Mesurer une économie</h1><div class="sous">Chapitre 1 · Observer</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Ouverture">
+<h2>Plan du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="petit">
+<div class="columns">
+<div class="column" style="width:50%;">
+<ol type="1">
+<li>Objectifs du chapitre</li>
+<li>Le problème</li>
+<li>La théorie : la production</li>
+<li>La théorie : les prix et les quantités</li>
+<li>La théorie : comparer deux pays</li>
+<li>La théorie : l’emploi</li>
+<li>La théorie : la tendance et le cycle</li>
+<li>Le calcul à la main</li>
+<li>Le programme en R de base</li>
+<li>Avec les packages</li>
+</ol>
+</div><div class="column" style="width:50%;">
+<ol start="11" type="1">
+<li>Application 1 : l’Algérie par trois routes</li>
+<li>Application 2 : valeur, volume, et deux inflations</li>
+<li>Application 3 : plus riche que qui ?</li>
+<li>Les erreurs fréquentes</li>
+<li>Questions de cours</li>
+<li>Travaux dirigés</li>
+<li>Problème 1 : l’île aux dattes</li>
+<li>Problème 2 : le chômage de la ville</li>
+<li>Travaux pratiques : les comptes d’une année</li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Objectifs du chapitre">
+<h2>Objectifs du chapitre</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la fin de ce chapitre, vous savez :</p>
+</div>
+<div class="etape">
+<ul>
+<li>calculer un PIB de trois façons, et vérifier que les trois sont
+égales ;</li>
+<li>séparer ce qui vient des prix et ce qui vient des quantités ;</li>
+<li>choisir entre le déflateur du PIB et l’indice des prix à la
+consommation ;</li>
+<li>comparer deux pays sans se tromper de monnaie ;</li>
+<li>mesurer l’emploi et le chômage, et dire ce qu’ils cachent ;</li>
+<li>séparer la tendance et le cycle ;</li>
+<li>programmer tout cela avec R de base.</li>
+</ul>
+</div>
+<div class="etape">
+<p><strong>Prérequis.</strong> Les logarithmes, les bases de R, et la
+lecture d’un tableau entrées-sorties (T1).</p>
+</div>
+</section>
+<section class="diapo" data-section="Le problème">
+<h2>Une phrase du journal</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>« En 2022, le PIB de l’Algérie a augmenté de 30 %. » La phrase est
+vraie : le total est passé de 18 900 à 24 600 milliards de dinars, dans
+les tableaux de l’ONS. <strong>Les Algériens sont-ils 30 % plus riches
+?</strong></p>
+</div>
+<div class="etape">
+<ul>
+<li>Les prix ont monté. Une partie de la hausse n’est pas de la
+production.</li>
+<li><strong>Quels</strong> prix ? Celui du pain, ou celui du gaz vendu à
+l’étranger ? Ce n’est pas la même chose.</li>
+<li>La population a augmenté aussi.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Le problème">
+<h2>Ce qu’il faut savoir faire</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Additionner des tonnes de blé et des consultations de médecin.</li>
+<li>Retirer les prix.</li>
+<li>Comparer : avec l’an dernier, avec le voisin, avec la tendance.</li>
+</ol>
+</div>
+<div class="etape">
+<p>Un économiste qui ne sait pas d’où viennent ses nombres explique
+parfois une erreur de calcul.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie : la production">
+<h2>La valeur ajoutée</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un pays produit beaucoup de choses. On les additionne en
+<strong>valeur</strong>. Mais on ne peut pas additionner toutes les
+ventes : la farine est dans le pain, et le blé est dans la farine.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition" data-title="Valeur ajoutée et PIB">
+<p>La <strong>valeur ajoutée</strong> d’une entreprise est sa production
+moins ce qu’elle a acheté aux autres pour produire. Le <strong>produit
+intérieur brut</strong> est la somme des valeurs ajoutées sur le
+territoire, plus les taxes sur les produits :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>I</mi><mi>B</mi><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><mo stretchy="false" form="prefix">(</mo><mi>P</mi><msub><mi>B</mi><mi>j</mi></msub><mo>−</mo><mi>C</mi><msub><mi>I</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>T</mi><mi>V</mi><mi>A</mi><mo>+</mo><mi>D</mi><mi>T</mi><mi>I</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.1)</mtext></mrow><annotation encoding="application/x-tex">
+PIB = \sum_j(PB_j - CI_j) + TVA + DTI \qquad \text{(MA1.1)}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">PB</annotation></semantics></math>
+est la production,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">CI</annotation></semantics></math>
+les consommations intermédiaires,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mi>T</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">DTI</annotation></semantics></math>
+les droits et taxes à l’importation.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="La théorie : la production">
+<h2>Trois routes, un seul nombre</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note theoreme"
+data-title="Proposition 1 (les trois approches)">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>I</mi><mi>B</mi><mo>=</mo><munder><munder><mrow><mo>∑</mo><mi>V</mi><mi>A</mi><mo>+</mo><mtext mathvariant="normal">taxes</mtext></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">production</mtext></munder><mo>=</mo><munder><munder><mrow><mi>C</mi><mo>+</mo><mi>G</mi><mo>+</mo><mi>I</mi><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>S</mi><mo>+</mo><mi>X</mi><mo>−</mo><mi>M</mi></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">dépense</mtext></munder><mo>=</mo><munder><munder><mrow><mi>R</mi><mi>S</mi><mo>+</mo><mi>I</mi><mi>L</mi><mi>P</mi><mo>+</mo><mi>E</mi><mi>B</mi><mi>E</mi><mo>+</mo><mtext mathvariant="normal">taxes</mtext></mrow><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">revenu</mtext></munder><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.2)</mtext></mrow><annotation encoding="application/x-tex">
+PIB = \underbrace{\sum VA + \text{taxes}}_{\text{production}} = \underbrace{C + G + I + \Delta S + X - M}_{\text{dépense}} = \underbrace{RS + ILP + EBE + \text{taxes}}_{\text{revenu}} \qquad \text{(MA1.2)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p><em>Démonstration.</em> <strong>Dépense.</strong> Tout ce qui est
+disponible (production, importations, taxes) est utilisé :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>B</mi><mo>+</mo><mi>M</mi><mo>+</mo><mtext mathvariant="normal">taxes</mtext><mo>=</mo><mi>C</mi><mi>I</mi><mo>+</mo><mi>C</mi><mo>+</mo><mi>G</mi><mo>+</mo><mi>I</mi><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>S</mi><mo>+</mo><mi>X</mi></mrow><annotation encoding="application/x-tex">PB + M + \text{taxes} = CI + C + G + I + \Delta S + X</annotation></semantics></math>.
+On passe
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>I</mi></mrow><annotation encoding="application/x-tex">CI</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+de l’autre côté.</p>
+</div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+est la consommation des ménages,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+celle des administrations,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+l’investissement,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">\Delta S</annotation></semantics></math>
+la variation des stocks.</p>
+</div>
+<div class="etape">
+<p><strong>En mots.</strong> Ce que l’on produit, quelqu’un l’achète, et
+quelqu’un en reçoit l’argent. Ce sont trois photos du même objet.
+L’égalité est une <strong>identité</strong> : elle est vraie par
+construction. Elle n’explique rien, mais elle permet de contrôler.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie : la production">
+<h2>L’épargne et le reste du monde</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On retire des deux côtés la consommation et les dépenses publiques.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mi>P</mi><mi>I</mi><mi>B</mi><mo>−</mo><mi>C</mi><mo>−</mo><mi>G</mi></mrow><annotation encoding="application/x-tex">S = PIB - C - G</annotation></semantics></math>
+est l’épargne nationale (si l’on oublie les revenus venus de
+l’étranger).</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>−</mo><mi>I</mi><mo>=</mo><mi>X</mi><mo>−</mo><mi>M</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.3)</mtext></mrow><annotation encoding="application/x-tex">
+S - I = X - M \qquad \text{(MA1.3)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Un pays qui investit plus qu’il n’épargne <strong>doit</strong>
+importer plus qu’il n’exporte. Un discours qui promet plus
+d’investissement, la même épargne et moins de déficit extérieur promet
+une chose impossible.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie : la production">
+<h2>Ce que le PIB ne compte pas</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le travail à la maison. L’atelier non déclaré, en partie. La
+pollution et le gaz vidé du sous-sol : le PIB compte la vente, pas la
+perte. Et ce qui part à l’étranger : le PIB est produit
+<strong>sur</strong> le territoire, le <strong>revenu national</strong>
+est reçu par ses habitants.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La théorie : les prix et les quantités">
+<h2>En valeur, en volume</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>I</mi><msubsup><mi>B</mi><mi>t</mi><mrow><mi>v</mi><mi>a</mi><mi>l</mi></mrow></msubsup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>P</mi><mi>I</mi><msubsup><mi>B</mi><mi>t</mi><mrow><mi>v</mi><mi>o</mi><mi>l</mi></mrow></msubsup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mrow><mi>i</mi><mn>0</mn></mrow></msub><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><mspace width="0.278em"></mspace><mtext mathvariant="normal">(aux prix de l’année 0)</mtext><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.4)</mtext></mrow><annotation encoding="application/x-tex">
+PIB^{val}_t = \sum_ip_{it}q_{it}, \qquad PIB^{vol}_{t} = \sum_ip_{i0}q_{it} \;\text{(aux prix de l&#39;année 0)} \qquad \text{(MA1.4)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le <strong>volume</strong> ne bouge que si les quantités bougent. Le
+<strong>déflateur</strong> est le rapport des deux :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>t</mi></msub><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mrow><mi>i</mi><mn>0</mn></mrow></msub><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.5)</mtext></mrow><annotation encoding="application/x-tex">
+P_t = \frac{\sum_ip_{it}q_{it}}{\sum_ip_{i0}q_{it}} \qquad \text{(MA1.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>C’est un indice de Paasche (MI1.10) : il utilise les quantités
+d’<strong>aujourd’hui</strong>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La théorie : les prix et les quantités">
+<h2>Changer de prix de base</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le choix de l’année 0 compte. Un téléphone de 1990 coûtait très cher.
+Avec les prix de 1990, chaque téléphone produit aujourd’hui vaudrait une
+fortune.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><msub><mi>Q</mi><mi>t</mi></msub><msub><mi>Q</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>q</mi><mrow><mi>i</mi><mi>t</mi></mrow></msub></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>p</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>q</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>Q</mi><mi>t</mi></msub><mo>=</mo><msub><mi>Q</mi><mn>0</mn></msub><munderover><mo>∏</mo><mrow><mi>s</mi><mo>=</mo><mn>1</mn></mrow><mi>t</mi></munderover><mfrac><msub><mi>Q</mi><mi>s</mi></msub><msub><mi>Q</mi><mrow><mi>s</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.6)</mtext></mrow><annotation encoding="application/x-tex">
+\frac{Q_t}{Q_{t-1}} = \frac{\sum_ip_{i,t-1}q_{it}}{\sum_ip_{i,t-1}q_{i,t-1}}, \qquad Q_t = Q_0\prod_{s=1}^t\frac{Q_s}{Q_{s-1}} \qquad \text{(MA1.6)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Un défaut accepté : en volume chaîné, la somme des parties n’est plus
+égale au total.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La théorie : les prix et les quantités">
+<h2>Déflateur ou prix à la consommation ?</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 37%" />
+<col style="width: 37%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;">Déflateur du PIB</th>
+<th style="text-align: left;">Indice des prix à la consommation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Quels biens ?</td>
+<td style="text-align: left;">tout ce que le pays
+<strong>produit</strong></td>
+<td style="text-align: left;">ce que les familles
+<strong>achètent</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Le pétrole exporté</td>
+<td style="text-align: left;">oui</td>
+<td style="text-align: left;">non</td>
+</tr>
+<tr>
+<td style="text-align: left;">La voiture importée</td>
+<td style="text-align: left;">non</td>
+<td style="text-align: left;">oui</td>
+</tr>
+<tr>
+<td style="text-align: left;">Les poids</td>
+<td style="text-align: left;">changent chaque année</td>
+<td style="text-align: left;">fixes quelques années</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Pour un pays exportateur de pétrole, la différence est énorme. Quand
+le baril double, le déflateur monte beaucoup, et le panier de la
+ménagère à peine.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La théorie : les prix et les quantités">
+<h2>Produire ou pouvoir acheter</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le même baril peut acheter plus ou moins de blé. Le rapport
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>X</mi></msub><mi>/</mi><msub><mi>P</mi><mi>M</mi></msub></mrow><annotation encoding="application/x-tex">P_X/P_M</annotation></semantics></math>
+(prix des exportations sur prix des importations) s’appelle les
+<strong>termes de l’échange</strong>. Le <strong>revenu réel</strong> du
+pays, en pouvoir d’achat, est environ</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><msup><mi>Y</mi><mtext mathvariant="normal">revenu</mtext></msup><mo>≈</mo><mi mathvariant="normal">Δ</mi><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mi>P</mi><mi>I</mi><msup><mi>B</mi><mrow><mi>v</mi><mi>o</mi><mi>l</mi></mrow></msup><mo>+</mo><mi>x</mi><mspace width="0.167em"></mspace><mi mathvariant="normal">Δ</mi><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mfrac><msub><mi>P</mi><mi>X</mi></msub><msub><mi>P</mi><mi>M</mi></msub></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.7)</mtext></mrow><annotation encoding="application/x-tex">
+\Delta\ln Y^{\text{revenu}} \approx \Delta\ln PIB^{vol} + x\,\Delta\ln\frac{P_X}{P_M} \qquad \text{(MA1.7)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+est la part des exportations dans le PIB. Un pays peut devenir plus
+riche sans produire plus, et l’inverse.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La théorie : les prix et les quantités">
+<h2>Les taux de croissance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mfrac><msub><mi>Y</mi><mi>t</mi></msub><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mo>−</mo><mn>1</mn><mo>≈</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><msub><mi>Y</mi><mi>t</mi></msub><mo>−</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><mover><mi>g</mi><mo accent="true">‾</mo></mover><mo>=</mo><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><mfrac><msub><mi>Y</mi><mi>T</mi></msub><msub><mi>Y</mi><mn>0</mn></msub></mfrac><msup><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mrow><mn>1</mn><mi>/</mi><mi>T</mi></mrow></msup><mo>−</mo><mn>1</mn><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>T</mi><mtext mathvariant="normal">double</mtext></msub><mo>≈</mo><mfrac><mn>70</mn><mrow><mn>100</mn><mspace width="0.167em"></mspace><mover><mi>g</mi><mo accent="true">‾</mo></mover></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.8)</mtext></mrow><annotation encoding="application/x-tex">
+g_t = \frac{Y_t}{Y_{t-1}} - 1 \approx \ln Y_t - \ln Y_{t-1}, \qquad \bar g = \Big(\frac{Y_T}{Y_0}\Big)^{1/T} - 1, \qquad T_{\text{double}} \approx \frac{70}{100\,\bar g} \qquad \text{(MA1.8)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Les logarithmes s’additionnent :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">valeur</mtext><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">volume</mtext><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">prix</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\ln(\text{valeur}) = \ln(\text{volume}) + \ln(\text{prix})</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">par habitant</mtext><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">total</mtext><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">population</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\ln(\text{par habitant}) = \ln(\text{total}) - \ln(\text{population})</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie : comparer deux pays">
+<h2>La théorie : comparer deux pays</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Au taux de change, le salaire d’un médecin algérien semble très bas.
+Mais à Alger, une coupe de cheveux coûte peu. On compare donc avec un
+<strong>panier</strong>.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Parité de pouvoir d&#39;achat">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>P</mi><mi>A</mi><mo>=</mo><mfrac><mtext mathvariant="normal">prix du panier au pays (en DA)</mtext><mtext mathvariant="normal">prix du même panier aux États-Unis (en dollars)</mtext></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">niveau des prix</mtext><mo>=</mo><mfrac><mrow><mi>P</mi><mi>P</mi><mi>A</mi></mrow><mtext mathvariant="normal">taux de change</mtext></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.9)</mtext></mrow><annotation encoding="application/x-tex">
+PPA = \frac{\text{prix du panier au pays (en DA)}}{\text{prix du même panier aux États-Unis (en dollars)}}, \qquad \text{niveau des prix} = \frac{PPA}{\text{taux de change}} \qquad \text{(MA1.9)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p>Le PIB par habitant se divise par la PPA, et non par le taux de
+change. Le niveau des prix est en général plus bas dans les pays pauvres
+: les services y sont bon marché, car les salaires le sont.</p>
+</div>
+<div class="etape">
+<p><strong>La bonne question décide du bon nombre.</strong> Pour
+comparer des niveaux de vie : la PPA. Pour savoir combien d’avions le
+pays peut acheter : le taux de change.</p>
+</div>
+</section>
+<section class="diapo" data-section="La théorie : l’emploi">
+<h2>La théorie : l’emploi</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On classe chaque personne en âge de travailler dans
+<strong>une</strong> case : occupée, au chômage, ou inactive. Un chômeur
+est sans travail, <strong>en cherche</strong>, et est disponible.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">activité</mtext><mo>=</mo><mfrac><mrow><mi>E</mi><mo>+</mo><mi>U</mi></mrow><mi>N</mi></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">chômage</mtext><mo>=</mo><mfrac><mi>U</mi><mrow><mi>E</mi><mo>+</mo><mi>U</mi></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">emploi</mtext><mo>=</mo><mfrac><mi>E</mi><mi>N</mi></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.10)</mtext></mrow><annotation encoding="application/x-tex">
+\text{activité} = \frac{E + U}{N}, \qquad \text{chômage} = \frac{U}{E + U}, \qquad \text{emploi} = \frac EN \qquad \text{(MA1.10)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Les trois sont liés :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="true"><mfrac><mi>E</mi><mi>N</mi></mfrac></mstyle><mo>=</mo><mtext mathvariant="normal">activité</mtext><mo>×</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mtext mathvariant="normal">chômage</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\dfrac EN = \text{activité} \times (1 - \text{chômage})</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>Un chômeur qui ne cherche plus <strong>quitte</strong> le chômage. Le
+taux baisse, et la situation est pire. On regarde donc toujours le taux
+d’emploi avec le taux de chômage.</p>
+</div>
+<div class="etape">
+<p>Le PIB par habitant se coupe en trois :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>Y</mi><mi>P</mi></mfrac><mo>=</mo><munder><munder><mfrac><mi>Y</mi><mi>E</mi></mfrac><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">productivité</mtext></munder><mo>×</mo><munder><munder><mfrac><mi>E</mi><mi>N</mi></mfrac><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">emploi</mtext></munder><mo>×</mo><munder><munder><mfrac><mi>N</mi><mi>P</mi></mfrac><mo accent="true">⏟</mo></munder><mtext mathvariant="normal">âge de la population</mtext></munder><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.11)</mtext></mrow><annotation encoding="application/x-tex">
+\frac YP = \underbrace{\frac YE}_{\text{productivité}} \times \underbrace{\frac EN}_{\text{emploi}} \times \underbrace{\frac NP}_{\text{âge de la population}} \qquad \text{(MA1.11)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="La théorie : la tendance et le cycle">
+<h2>La théorie : la tendance et le cycle (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>L’économie grandit, et elle oscille. On écrit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><msub><mi>τ</mi><mi>t</mi></msub><mo>+</mo><msub><mi>c</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">y_t = \tau_t + c_t</annotation></semantics></math>
+: une <strong>tendance</strong> lisse et un <strong>cycle</strong>. Mais
+on ne voit que
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>.
+Il faut une règle. Celle de Hodrick et Prescott (Hodrick et Prescott,
+1997) cherche une tendance proche des données, et qui ne tourne pas trop
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi mathvariant="normal">min</mi><mi>τ</mi></munder><mspace width="0.278em"></mspace><munder><mo>∑</mo><mi>t</mi></munder><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>t</mi></msub><mo>−</mo><msub><mi>τ</mi><mi>t</mi></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mo>+</mo><mi>λ</mi><munder><mo>∑</mo><mi>t</mi></munder><mo stretchy="false" form="prefix">(</mo><msub><mi>τ</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>τ</mi><mi>t</mi></msub><mo>+</mo><msub><mi>τ</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.12)</mtext></mrow><annotation encoding="application/x-tex">
+\min_\tau\;\sum_t(y_t - \tau_t)^2 + \lambda\sum_t(\tau_{t+1} - 2\tau_t + \tau_{t-1})^2 \qquad \text{(MA1.12)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<div class="encadre note theoreme"
+data-title="Proposition 2 (une seule formule)">
+<p>Soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+la matrice des différences secondes, de lignes
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>…</mi><mo>,</mo><mn>1</mn><mo>,</mo><mi>−</mi><mn>2</mn><mo>,</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\dots, 1, -2, 1, \dots)</annotation></semantics></math>.
+Alors</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>+</mo><mi>λ</mi><msup><mi>K</mi><mi>⊤</mi></msup><mi>K</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>y</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(MA1.13)</mtext></mrow><annotation encoding="application/x-tex">
+\hat\tau = (I + \lambda K^\top K)^{-1}y \qquad \text{(MA1.13)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p><em>Démonstration.</em> On cherche le minimum de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mi>τ</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>⊤</mi></msup><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>λ</mi><msup><mi>τ</mi><mi>⊤</mi></msup><msup><mi>K</mi><mi>⊤</mi></msup><mi>K</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">(y - \tau)^\top(y - \tau) + \lambda\tau^\top K^\top K\tau</annotation></semantics></math>.
+La dérivée est nulle quand
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2</mn><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>−</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>2</mn><mi>λ</mi><msup><mi>K</mi><mi>⊤</mi></msup><mi>K</mi><mi>τ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">-2(y - \tau) + 2\lambda K^\top K\tau = 0</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>▫</mi><annotation encoding="application/x-tex">\square</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo"
+data-section="La théorie : la tendance et le cycle">
+<h2>La théorie : la tendance et le cycle (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda = 0</annotation></semantics></math>
+: la tendance est la série.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mi>∞</mi></mrow><annotation encoding="application/x-tex">\lambda \to \infty</annotation></semantics></math>
+: une droite. On prend 1 600 pour des trimestres, et souvent 6,25 ou 100
+pour des années.</p>
+</div>
+<div class="etape">
+<p><strong>Deux dangers.</strong> Aux bords, la tendance suit trop les
+derniers points. Et le filtre peut fabriquer un cycle dans une série qui
+n’en a pas (Hamilton, 2018). Le « cycle » est donc un résultat de la
+règle, et non un fait.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Exemple 1 : le pain</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un paysan vend 100 de blé au meunier. Le meunier vend 180 de farine
+au boulanger. Le boulanger importe 20 de levure et vend 300 de pain aux
+familles.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">Production</th>
+<th style="text-align: center;">Achats</th>
+<th style="text-align: center;">Valeur ajoutée</th>
+<th style="text-align: center;">dont salaires</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Paysan</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">50</td>
+</tr>
+<tr>
+<td style="text-align: left;">Meunier</td>
+<td style="text-align: center;">180</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">80</td>
+<td style="text-align: center;">40</td>
+</tr>
+<tr>
+<td style="text-align: left;">Boulanger</td>
+<td style="text-align: center;">300</td>
+<td style="text-align: center;">200</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">60</td>
+</tr>
+<tr>
+<td style="text-align: left;">Total</td>
+<td style="text-align: center;">580</td>
+<td style="text-align: center;">300</td>
+<td style="text-align: center;"><strong>280</strong></td>
+<td style="text-align: center;">150</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Dépense :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>300</mn><mo>−</mo><mn>20</mn><mo>=</mo></mrow><annotation encoding="application/x-tex">300 - 20 =</annotation></semantics></math>
+<strong>280</strong>. Revenu :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>150</mn><mo>+</mo><mn>130</mn><mo>=</mo></mrow><annotation encoding="application/x-tex">150 + 130 =</annotation></semantics></math>
+<strong>280</strong>. La somme des ventes (580) compte le blé trois
+fois.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Exemple 2 : prix et quantités</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">Pain : quantité</th>
+<th style="text-align: center;">prix</th>
+<th style="text-align: center;">Téléphones : quantité</th>
+<th style="text-align: center;">prix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Année 0</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">50</td>
+</tr>
+<tr>
+<td style="text-align: left;">Année 1</td>
+<td style="text-align: center;">110</td>
+<td style="text-align: center;">12</td>
+<td style="text-align: center;">20</td>
+<td style="text-align: center;">40</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<ul>
+<li>En valeur : 1 500, puis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>320</mn><mo>+</mo><mn>800</mn><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>120</mn></mrow><annotation encoding="application/x-tex">1\,320 + 800 = 2\,120</annotation></semantics></math>.
+Hausse de 41,3 %.</li>
+<li>En volume, aux prix de l’année 0 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>100</mn><mo>+</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>100</mn></mrow><annotation encoding="application/x-tex">1\,100 + 1\,000 = 2\,100</annotation></semantics></math>.
+Hausse de <strong>40,0 %</strong>.</li>
+<li>Aux prix de l’année 1 : l’année 0 valait
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>200</mn><mo>+</mo><mn>400</mn><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>600</mn></mrow><annotation encoding="application/x-tex">1\,200 + 400 = 1\,600</annotation></semantics></math>.
+Hausse de <strong>32,5 %</strong>.</li>
+<li>Moyenne géométrique (Fisher) :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mrow><mn>1</mn><mo>,</mo><mn>400</mn><mo>×</mo><mn>1</mn><mo>,</mo><mn>325</mn></mrow></msqrt><mo>=</mo><mn>1</mn><mo>,</mo><mn>362</mn></mrow><annotation encoding="application/x-tex">\sqrt{1{,}400 \times 1{,}325} = 1{,}362</annotation></semantics></math>.</li>
+<li>Déflateur :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mn>120</mn><mi>/</mi><mn>2</mn><mspace width="0.167em"></mspace><mn>100</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>010</mn></mrow><annotation encoding="application/x-tex">2\,120/2\,100 = 1{,}010</annotation></semantics></math>.
+Prix à la consommation (panier de l’année 0) :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>600</mn><mi>/</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>500</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>067</mn></mrow><annotation encoding="application/x-tex">1\,600/1\,500 = 1{,}067</annotation></semantics></math>.</li>
+</ul>
+</div>
+<div class="etape">
+<p>L’inflation est de 1 % ou de 6,7 %, avec les mêmes prix. Le téléphone
+a baissé, et l’année 1 en achète beaucoup.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Exemple 3 : l’épargne qui manque</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>I</mi><mi>B</mi><mo>=</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">PIB = 1\,000</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>600</mn></mrow><annotation encoding="application/x-tex">C = 600</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">G = 200</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">I = 250</annotation></semantics></math>.
+Alors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">S = 200</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>−</mo><mi>M</mi><mo>=</mo><mi>−</mi><mn>50</mn></mrow><annotation encoding="application/x-tex">X - M = -50</annotation></semantics></math>.
+Les impôts sont de 180. L’épargne privée est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>−</mo><mn>180</mn><mo>−</mo><mn>600</mn><mo>=</mo><mn>220</mn></mrow><annotation encoding="application/x-tex">1\,000 - 180 - 600 = 220</annotation></semantics></math>,
+l’épargne publique
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>180</mn><mo>−</mo><mn>200</mn><mo>=</mo><mi>−</mi><mn>20</mn></mrow><annotation encoding="application/x-tex">180 - 200 = -20</annotation></semantics></math>.
+Total : 200.</p>
+</div>
+<div class="etape">
+<p>Si l’État équilibre son budget sans que rien d’autre ne change, le
+déficit extérieur passe de 50 à 30.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Exemple 4 : deux monnaies</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un panier coûte 5 dollars aux États-Unis et 350 DA en Algérie. Le
+dollar vaut 130 DA. PPA : 70 DA. Niveau des prix :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>70</mn><mi>/</mi><mn>130</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>54</mn></mrow><annotation encoding="application/x-tex">70/130 = 0{,}54</annotation></semantics></math>.
+Un revenu de 700 000 DA vaut 5 385 dollars au taux de change, et 10 000
+en pouvoir d’achat.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Exemple 5 : le chômage baisse</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Sur 1 000 personnes en âge de travailler : 374 occupées, 46 chômeurs.
+Activité : 42,0 %. Chômage :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>46</mn><mi>/</mi><mn>420</mn><mo>=</mo><mn>11</mn><mo>,</mo><mn>0</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">46/420 = 11{,}0\ \%</annotation></semantics></math>.
+Emploi : 37,4 %.</p>
+</div>
+<div class="etape">
+<p>Vingt chômeurs se découragent. Chômage :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>26</mn><mi>/</mi><mn>400</mn><mo>=</mo><mn>6</mn><mo>,</mo><mn>5</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">26/400 = 6{,}5\ \%</annotation></semantics></math>.
+Emploi : 37,4 %. Le taux de chômage a presque baissé de moitié.
+<strong>Personne n’a trouvé de travail.</strong></p>
+</div>
+</section>
+<section class="diapo" data-section="Le calcul à la main">
+<h2>Exemple 6 : un filtre de trois points</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>100</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>106</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>106</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y = (100\,;106\,;106)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda = 1</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>−</mi><mn>2</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">K = (1, -2, 1)</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mi>y</mi><mo>=</mo><mn>100</mn><mo>−</mo><mn>212</mn><mo>+</mo><mn>106</mn><mo>=</mo><mi>−</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">Ky = 100 - 212 + 106 = -6</annotation></semantics></math>.
+Une autre écriture de (MA1.13) est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mi>y</mi><mo>−</mo><mi>λ</mi><msup><mi>K</mi><mi>⊤</mi></msup><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>λ</mi><mi>K</mi><msup><mi>K</mi><mi>⊤</mi></msup><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>K</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">\hat\tau = y - \lambda K^\top(1 + \lambda KK^\top)^{-1}Ky</annotation></semantics></math>.
+Ici
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><msup><mi>K</mi><mi>⊤</mi></msup><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">KK^\top = 6</annotation></semantics></math>,
+donc on ajoute
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>6</mn><mn>7</mn></mfrac><msup><mi>K</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\frac67K^\top</annotation></semantics></math>
+:</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>100</mn><mo>,</mo><mn>86</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>104</mn><mo>,</mo><mn>29</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>106</mn><mo>,</mo><mn>86</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>c</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>86</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>1</mn><mo>,</mo><mn>71</mn><mspace width="0.167em"></mspace><mo>;</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>86</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
+\hat\tau = (100{,}86\,;104{,}29\,;106{,}86), \qquad c = (-0{,}86\,;1{,}71\,;-0{,}86)
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>L’année 2 est « au-dessus de la tendance ». La somme du cycle est
+nulle.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Étape 1. Les trois routes</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="at">paysan =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">100</span>, <span class="dv">0</span>), <span class="at">meunier =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">180</span>), <span class="at">boulanger =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>)); prod <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">180</span>, <span class="dv">300</span>); imp <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">20</span>); fin <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">300</span>); sal <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">50</span>, <span class="dv">40</span>, <span class="dv">60</span>); va <span class="ot">&lt;-</span> prod <span class="sc">-</span> <span class="fu">colSums</span>(Z) <span class="sc">-</span> imp; <span class="fu">c</span>(<span class="st">&quot;production&quot;</span> <span class="ot">=</span> <span class="fu">sum</span>(va), <span class="st">&quot;dépense&quot;</span> <span class="ot">=</span> <span class="fu">sum</span>(fin) <span class="sc">-</span> <span class="fu">sum</span>(imp), <span class="st">&quot;revenu&quot;</span> <span class="ot">=</span> <span class="fu">sum</span>(sal) <span class="sc">+</span> <span class="fu">sum</span>(va <span class="sc">-</span> sal), <span class="st">&quot;somme des ventes&quot;</span> <span class="ot">=</span> <span class="fu">sum</span>(prod))                                                <span class="co"># (MA1.2)</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.1">
+<pre><code>      production          dépense           revenu somme des ventes 
+             280              280              280              580 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Étape 2. Valeur, volume, prix</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>q <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">10</span>), <span class="fu">c</span>(<span class="dv">110</span>, <span class="dv">20</span>)); p <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">50</span>), <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">40</span>)); vol <span class="ot">&lt;-</span> <span class="cf">function</span>(b) <span class="fu">sum</span>(p[b, ] <span class="sc">*</span> q[<span class="dv">2</span>, ]) <span class="sc">/</span> <span class="fu">sum</span>(p[b, ] <span class="sc">*</span> q[<span class="dv">1</span>, ]); val <span class="ot">&lt;-</span> <span class="fu">sum</span>(p[<span class="dv">2</span>, ] <span class="sc">*</span> q[<span class="dv">2</span>, ]) <span class="sc">/</span> <span class="fu">sum</span>(p[<span class="dv">1</span>, ] <span class="sc">*</span> q[<span class="dv">1</span>, ])                                                <span class="co"># (MA1.4)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="st">&quot;valeur&quot;</span> <span class="ot">=</span> val, <span class="st">&quot;volume, prix 0&quot;</span> <span class="ot">=</span> <span class="fu">vol</span>(<span class="dv">1</span>), <span class="st">&quot;volume, prix 1&quot;</span> <span class="ot">=</span> <span class="fu">vol</span>(<span class="dv">2</span>), <span class="st">&quot;volume, Fisher&quot;</span> <span class="ot">=</span> <span class="fu">sqrt</span>(<span class="fu">vol</span>(<span class="dv">1</span>) <span class="sc">*</span> <span class="fu">vol</span>(<span class="dv">2</span>)), <span class="st">&quot;déflateur&quot;</span> <span class="ot">=</span> val <span class="sc">/</span> <span class="fu">vol</span>(<span class="dv">1</span>), <span class="st">&quot;prix à la consommation&quot;</span> <span class="ot">=</span> <span class="fu">sum</span>(p[<span class="dv">2</span>, ] <span class="sc">*</span> q[<span class="dv">1</span>, ]) <span class="sc">/</span> <span class="fu">sum</span>(p[<span class="dv">1</span>, ] <span class="sc">*</span> q[<span class="dv">1</span>, ])), <span class="dv">3</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.2">
+<pre><code>                valeur         volume, prix 0         volume, prix 1 
+                 1.413                  1.400                  1.325 
+        volume, Fisher              déflateur prix à la consommation 
+                 1.362                  1.010                  1.067 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Étape 3. Pourquoi chaîner (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Vingt ans. Le pain grandit de 2 % par an. Les téléphones grandissent
+de 20 %, et leur prix baisse de 12 %.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.3" lang="R">
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>an <span class="ot">&lt;-</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">20</span>; Q <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fl">1.02</span><span class="sc">^</span>an, <span class="dv">10</span> <span class="sc">*</span> <span class="fl">1.2</span><span class="sc">^</span>an); P <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">10</span> <span class="sc">*</span> <span class="fl">1.03</span><span class="sc">^</span>an, <span class="dv">50</span> <span class="sc">*</span> <span class="fl">0.88</span><span class="sc">^</span>an); fixe <span class="ot">&lt;-</span> <span class="cf">function</span>(b) <span class="fu">rowSums</span>(Q <span class="sc">*</span> <span class="fu">rep</span>(P[b, ], <span class="at">each =</span> <span class="dv">21</span>)); gc <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="dv">2</span><span class="sc">:</span><span class="dv">21</span>, <span class="cf">function</span>(t) <span class="fu">sum</span>(P[t <span class="sc">-</span> <span class="dv">1</span>, ] <span class="sc">*</span> Q[t, ]) <span class="sc">/</span> <span class="fu">sum</span>(P[t <span class="sc">-</span> <span class="dv">1</span>, ] <span class="sc">*</span> Q[t <span class="sc">-</span> <span class="dv">1</span>, ])); ch <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fu">cumprod</span>(gc))                                                <span class="co"># (MA1.6)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>moy <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="dv">100</span> <span class="sc">*</span> ((x[<span class="dv">21</span>] <span class="sc">/</span> x[<span class="dv">1</span>])<span class="sc">^</span>(<span class="dv">1</span> <span class="sc">/</span> <span class="dv">20</span>) <span class="sc">-</span> <span class="dv">1</span>); <span class="fu">round</span>(<span class="fu">c</span>(<span class="st">&quot;croissance, % par an : prix du début&quot;</span> <span class="ot">=</span> <span class="fu">moy</span>(<span class="fu">fixe</span>(<span class="dv">1</span>)), <span class="st">&quot;prix de la fin&quot;</span> <span class="ot">=</span> <span class="fu">moy</span>(<span class="fu">fixe</span>(<span class="dv">21</span>)), <span class="st">&quot;chaîné&quot;</span> <span class="ot">=</span> <span class="fu">moy</span>(ch)), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.3">
+<pre><code>croissance, % par an : prix du début                       prix de la fin 
+                               14.01                                 4.16 
+                              chaîné 
+                                8.20 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Étape 3. Pourquoi chaîner (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La même économie grandit de 14 % ou de 4 % par an, selon les prix
+choisis. Le chaînage est entre les deux.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Étape 4. La tendance</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.4" lang="R">
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>hp <span class="ot">&lt;-</span> <span class="cf">function</span>(y, lambda) { n <span class="ot">&lt;-</span> <span class="fu">length</span>(y); K <span class="ot">&lt;-</span> <span class="fu">diff</span>(<span class="fu">diag</span>(n), <span class="at">differences =</span> <span class="dv">2</span>); <span class="fu">drop</span>(<span class="fu">solve</span>(<span class="fu">diag</span>(n) <span class="sc">+</span> lambda <span class="sc">*</span> <span class="fu">crossprod</span>(K), y)) }                                                <span class="co"># (MA1.13)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="at">tendance =</span> <span class="fu">hp</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">106</span>, <span class="dv">106</span>), <span class="dv">1</span>), <span class="at">cycle =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">106</span>, <span class="dv">106</span>) <span class="sc">-</span> <span class="fu">hp</span>(<span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">106</span>, <span class="dv">106</span>), <span class="dv">1</span>)), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.4">
+<pre><code>           [,1]   [,2]   [,3]
+tendance 100.86 104.29 106.86
+cycle     -0.86   1.71  -0.86</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>C’est l’exemple 6.</p>
+</div>
+</section>
+<section class="diapo" data-section="Le programme en R de base">
+<h2>Étape 5. Un cycle inventé</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une marche au hasard n’a pas de cycle : chaque pas est indépendant du
+passé. Que voit le filtre ?</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">201</span>); r <span class="ot">&lt;-</span> <span class="fu">replicate</span>(<span class="dv">300</span>, { y <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(<span class="fu">rnorm</span>(<span class="dv">200</span>)); c1 <span class="ot">&lt;-</span> y <span class="sc">-</span> <span class="fu">hp</span>(y, <span class="dv">1600</span>); a <span class="ot">&lt;-</span> <span class="fu">acf</span>(c1, <span class="dv">20</span>, <span class="at">plot =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>acf[<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">13</span>)]; a }); <span class="fu">round</span>(<span class="fu">setNames</span>(<span class="fu">rowMeans</span>(r), <span class="fu">c</span>(<span class="st">&quot;corrélation à 1 trimestre&quot;</span>, <span class="st">&quot;à 4&quot;</span>, <span class="st">&quot;à 12&quot;</span>)), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.5">
+<pre><code>corrélation à 1 trimestre                       à 4                      à 12 
+                     0.70                      0.09                     -0.22 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Le « cycle » a une forte mémoire d’un trimestre à l’autre, puis il se
+retourne après trois ans. On croirait voir des récessions. C’est le
+filtre qui les dessine.</p>
+</div>
+</section>
+<section class="diapo" data-section="Avec les packages">
+<h2>Avec les packages (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>U <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;macro/donnees/macro_usa.csv&quot;</span>); y <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">log</span>(<span class="fu">ts</span>(U<span class="sc">$</span>gdp, <span class="at">start =</span> <span class="fu">c</span>(<span class="dv">1950</span>, <span class="dv">1</span>), <span class="at">frequency =</span> <span class="dv">4</span>)); h <span class="ot">&lt;-</span> <span class="fu">hp</span>(y, <span class="dv">1600</span>); s <span class="ot">&lt;-</span> <span class="fu">StructTS</span>(y, <span class="at">type =</span> <span class="st">&quot;level&quot;</span>); d <span class="ot">&lt;-</span> <span class="fu">decompose</span>(<span class="fu">ts</span>(U<span class="sc">$</span>gdp, <span class="at">frequency =</span> <span class="dv">4</span>)); <span class="fu">round</span>(<span class="fu">c</span>(<span class="st">&quot;écart-type du cycle HP&quot;</span> <span class="ot">=</span> <span class="fu">sd</span>(y <span class="sc">-</span> h), <span class="st">&quot;corrélation avec le chômage&quot;</span> <span class="ot">=</span> <span class="fu">cor</span>(y <span class="sc">-</span> h, U<span class="sc">$</span>unemp <span class="sc">-</span> <span class="fu">hp</span>(U<span class="sc">$</span>unemp, <span class="dv">1600</span>)), <span class="st">&quot;saison (série déjà corrigée)&quot;</span> <span class="ot">=</span> <span class="fu">diff</span>(<span class="fu">range</span>(d<span class="sc">$</span>figure)) <span class="sc">/</span> <span class="fu">mean</span>(U<span class="sc">$</span>gdp) <span class="sc">*</span> <span class="dv">100</span>), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.6">
+<pre><code>      écart-type du cycle HP  corrélation avec le chômage 
+                        1.65                        -0.88 
+saison (série déjà corrigée) 
+                        0.10 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Avec les packages">
+<h2>Avec les packages (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 55%" />
+<col style="width: 44%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Fonction</th>
+<th style="text-align: left;">Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>diff()</code>, <code>log()</code>,
+<code>cumprod()</code></td>
+<td style="text-align: left;">croissance, chaînage</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mFilter::hpfilter()</code></td>
+<td style="text-align: left;">le même filtre, plus rapide</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>decompose()</code>,
+<code>stl()</code></td>
+<td style="text-align: left;">enlever la saison</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>StructTS()</code></td>
+<td style="text-align: left;">une tendance estimée, avec un modèle</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><code>mFilter</code> n’est pas utilisé ici : une ligne de R
+suffit.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 1 : l’Algérie par trois routes">
+<h2>Le problème (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les tableaux entrées-sorties de l’ONS donnent, pour 34 années, tout
+ce qu’il faut pour (MA1.2). Vérifions l’identité, puis lisons la
+structure du pays.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;macro/donnees/comptes_dz.csv&quot;</span>); A<span class="sc">$</span>tx <span class="ot">&lt;-</span> A<span class="sc">$</span>tva <span class="sc">+</span> A<span class="sc">$</span>droits; A<span class="sc">$</span>pib <span class="ot">&lt;-</span> A<span class="sc">$</span>valeur_ajoutee <span class="sc">+</span> A<span class="sc">$</span>tx; dep <span class="ot">&lt;-</span> <span class="fu">with</span>(A, menages <span class="sc">+</span> administrations <span class="sc">+</span> investissement <span class="sc">+</span> stocks <span class="sc">+</span> exportations <span class="sc">-</span> importations); rev <span class="ot">&lt;-</span> <span class="fu">with</span>(A, salaires <span class="sc">+</span> impots <span class="sc">+</span> excedent <span class="sc">+</span> tx); <span class="fu">round</span>(<span class="fu">c</span>(<span class="st">&quot;écart maximal production-dépense, %&quot;</span> <span class="ot">=</span> <span class="fu">max</span>(<span class="fu">abs</span>(A<span class="sc">$</span>pib <span class="sc">-</span> dep) <span class="sc">/</span> A<span class="sc">$</span>pib) <span class="sc">*</span> <span class="dv">100</span>, <span class="st">&quot;production-revenu, %&quot;</span> <span class="ot">=</span> <span class="fu">max</span>(<span class="fu">abs</span>(A<span class="sc">$</span>pib <span class="sc">-</span> rev) <span class="sc">/</span> A<span class="sc">$</span>pib) <span class="sc">*</span> <span class="dv">100</span>), <span class="dv">4</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.7">
+<pre><code>écart maximal production-dépense, %                production-revenu, % 
+                              7e-04                               8e-04 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 1 : l’Algérie par trois routes">
+<h2>Le problème (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1990</span>, <span class="dv">1998</span>, <span class="dv">2008</span>, <span class="dv">2014</span>, <span class="dv">2020</span>, <span class="dv">2023</span>); s <span class="ot">&lt;-</span> A[<span class="fu">match</span>(a, A<span class="sc">$</span>annee), ]; <span class="fu">t</span>(<span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">with</span>(s, <span class="fu">cbind</span>(menages, administrations, investissement, stocks, exportations, importations, <span class="at">hydrocarbures =</span> va_hydrocarbures, salaires, excedent)) <span class="sc">/</span> s<span class="sc">$</span>pib, <span class="dv">1</span>)) <span class="sc">|&gt;</span> <span class="st">`</span><span class="at">colnames&lt;-</span><span class="st">`</span>(a)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.8">
+<pre><code>                1990 1998 2008 2014 2020 2023
+menages         64.5 62.7 32.8 42.5 56.8 48.6
+administrations  3.6  5.8  4.4  5.3  2.7  2.9
+investissement  30.0 29.8 32.4 44.5 46.5 38.1
+stocks           3.9  1.8  9.0  9.7  6.8  5.2
+exportations    27.4 26.7 53.1 35.9 20.9 32.3
+importations    29.4 26.8 31.8 38.0 33.7 27.1
+hydrocarbures   26.5 26.1 50.1 32.1 16.9 27.4
+salaires        22.4 17.6 10.4 12.8 16.4 13.8
+excedent        56.9 62.5 71.6 69.9 67.0 70.4</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 1 : l’Algérie par trois routes">
+<h2>Ce qui manque</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Ces tableaux couvrent 19 branches de <strong>production</strong>. Les
+administrations publiques, l’école et l’hôpital publics n’y sont pas. On
+le mesure avec le PIB en dollars de la Banque mondiale et le taux de
+change.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>W <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;macro/donnees/macro_dz.csv&quot;</span>); Pw <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;macro/donnees/pwt.csv&quot;</span>); dz <span class="ot">&lt;-</span> Pw[Pw<span class="sc">$</span>iso <span class="sc">==</span> <span class="st">&quot;DZA&quot;</span>, ]; b <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1990</span>, <span class="dv">2000</span>, <span class="dv">2008</span>, <span class="dv">2014</span>, <span class="dv">2019</span>); tot <span class="ot">&lt;-</span> W<span class="sc">$</span>pib_usd[<span class="fu">match</span>(b, W<span class="sc">$</span>annee)] <span class="sc">*</span> dz<span class="sc">$</span>change[<span class="fu">match</span>(b, dz<span class="sc">$</span>annee)]; <span class="fu">round</span>(<span class="fu">rbind</span>(<span class="st">&quot;ONS, 19 branches, milliards DA&quot;</span> <span class="ot">=</span> A<span class="sc">$</span>pib[<span class="fu">match</span>(b, A<span class="sc">$</span>annee)], <span class="st">&quot;PIB total&quot;</span> <span class="ot">=</span> tot, <span class="st">&quot;part couverte, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> A<span class="sc">$</span>pib[<span class="fu">match</span>(b, A<span class="sc">$</span>annee)] <span class="sc">/</span> tot)) <span class="sc">|&gt;</span> <span class="st">`</span><span class="at">colnames&lt;-</span><span class="st">`</span>(b)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.9">
+<pre><code>                               1990 2000  2008  2014  2019
+ONS, 19 branches, milliards DA  473 3699  9969 14490 17320
+PIB total                       556 4123 11650 19254 23090
+part couverte, %                 85   90    86    75    75</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 1 : l’Algérie par trois routes">
+<h2>La lecture</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Les comptes tombent juste.</strong> L’écart entre les trois
+routes est inférieur à un cent-millième du PIB : c’est un arrondi.</li>
+<li><strong>La demande a changé de moteur.</strong> En 1990 et en 1998,
+les familles achètent près des deux tiers du PIB. En 2008, c’est un
+tiers seulement : l’exportation en fait 53 %. En 2014 et en 2020,
+l’investissement passe devant l’exportation, avec 45 à 47 % du PIB.</li>
+<li><strong>Les hydrocarbures</strong> font la moitié du PIB de ces
+branches en 2008, 17 % en 2020 et 27 % en 2023. Les salaires, eux, ne
+dépassent jamais 24 %. Le pétrole emploie peu de monde : sa valeur
+ajoutée est surtout un excédent.</li>
+<li><strong>Attention aux parts.</strong> Ces tableaux couvrent 85 à 90
+% du PIB total jusqu’en 2008, et 75 % en 2014 et en 2019. Les services
+des administrations n’y sont pas. Une « part du PIB » lue ici est donc
+trop grande d’un quart environ les dernières années.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 2 : valeur, volume, et deux inflations">
+<h2>Le problème (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Retour au journal. On coupe la hausse du PIB en dinars en deux : le
+volume et les prix. Puis on compare les prix de la production et ceux de
+la consommation.</p>
+</div>
+<div class="etape">
+<p>Première question : quel volume ? Deux bases sérieuses donnent le PIB
+réel de l’Algérie. L’une vient des comptes nationaux (Feenstra et al.,
+2015). L’autre, publiée par Our World in Data, s’appuie sur une
+reconstruction historique.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 2 : valeur, volume, et deux inflations">
+<h2>Le problème (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">100</span> <span class="sc">*</span> <span class="fu">diff</span>(<span class="fu">log</span>(x))); D <span class="ot">&lt;-</span> <span class="fu">merge</span>(<span class="fu">data.frame</span>(<span class="at">annee =</span> dz<span class="sc">$</span>annee, <span class="at">comptes =</span> <span class="fu">g</span>(dz<span class="sc">$</span>pib)), <span class="fu">data.frame</span>(<span class="at">annee =</span> W<span class="sc">$</span>annee, <span class="at">historique =</span> <span class="fu">g</span>(W<span class="sc">$</span>pib_reel), <span class="at">defl =</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">log</span>(<span class="dv">1</span> <span class="sc">+</span> W<span class="sc">$</span>infl_defl <span class="sc">/</span> <span class="dv">100</span>), <span class="at">ipc =</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">log</span>(<span class="dv">1</span> <span class="sc">+</span> W<span class="sc">$</span>infl_ipc <span class="sc">/</span> <span class="dv">100</span>), <span class="at">brent =</span> <span class="fu">g</span>(W<span class="sc">$</span>brent)), <span class="at">all =</span> <span class="cn">TRUE</span>); D <span class="ot">&lt;-</span> <span class="fu">merge</span>(D, <span class="fu">data.frame</span>(<span class="at">annee =</span> A<span class="sc">$</span>annee, <span class="at">valeur =</span> <span class="fu">g</span>(A<span class="sc">$</span>pib)), <span class="at">all.x =</span> <span class="cn">TRUE</span>); D<span class="sc">$</span>reste <span class="ot">&lt;-</span> D<span class="sc">$</span>valeur <span class="sc">-</span> D<span class="sc">$</span>defl</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sapply</span>(<span class="fu">list</span>(<span class="st">&quot;1996-2011&quot;</span> <span class="ot">=</span> <span class="dv">1996</span><span class="sc">:</span><span class="dv">2011</span>, <span class="st">&quot;2012-2019&quot;</span> <span class="ot">=</span> <span class="dv">2012</span><span class="sc">:</span><span class="dv">2019</span>), <span class="cf">function</span>(a) <span class="fu">colMeans</span>(D[D<span class="sc">$</span>annee <span class="sc">%in%</span> a, <span class="fu">c</span>(<span class="st">&quot;comptes&quot;</span>, <span class="st">&quot;historique&quot;</span>, <span class="st">&quot;reste&quot;</span>)])), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.10">
+<pre><code>           1996-2011 2012-2019
+comptes          3.6       2.5
+historique       7.5       2.5
+reste            2.8       2.2</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La troisième ligne est un arbitre : la croissance en valeur de l’ONS
+moins le déflateur. C’est (MA1.8), écrite à l’envers.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 2 : valeur, volume, et deux inflations">
+<h2>Le problème (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>D<span class="sc">$</span>volume <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(<span class="fu">is.na</span>(D<span class="sc">$</span>comptes), D<span class="sc">$</span>historique, D<span class="sc">$</span>comptes); k <span class="ot">&lt;-</span> <span class="fu">match</span>(<span class="fu">c</span>(<span class="dv">1995</span>, <span class="dv">2000</span>, <span class="dv">2008</span>, <span class="dv">2009</span>, <span class="dv">2015</span>, <span class="dv">2020</span>, <span class="dv">2021</span>, <span class="dv">2022</span>), D<span class="sc">$</span>annee); <span class="fu">round</span>(<span class="fu">t</span>(<span class="fu">as.matrix</span>(D[k, <span class="fu">c</span>(<span class="st">&quot;valeur&quot;</span>, <span class="st">&quot;volume&quot;</span>, <span class="st">&quot;defl&quot;</span>, <span class="st">&quot;ipc&quot;</span>, <span class="st">&quot;brent&quot;</span>)])), <span class="dv">1</span>) <span class="sc">|&gt;</span> <span class="st">`</span><span class="at">dimnames&lt;-</span><span class="st">`</span>(<span class="fu">list</span>(<span class="fu">c</span>(<span class="st">&quot;PIB en dinars (19 branches)&quot;</span>, <span class="st">&quot;volume&quot;</span>, <span class="st">&quot;déflateur&quot;</span>, <span class="st">&quot;prix à la consommation&quot;</span>, <span class="st">&quot;Brent&quot;</span>), D<span class="sc">$</span>annee[k]))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.11">
+<pre><code>                            1995 2000 2008  2009  2015  2020 2021 2022
+PIB en dinars (19 branches) 31.3 26.9 15.3 -12.8  -4.8 -12.6 21.0 26.5
+volume                       3.7  3.7  2.4   1.6   3.6  -5.2  3.3  2.9
+déflateur                   25.1 20.4 14.1  -7.7  -5.1  -4.8 14.8 20.7
+prix à la consommation      26.1  0.3  4.7   5.6   4.7   2.4  7.0  8.9
+Brent                        7.1 47.1 29.1 -45.1 -63.7 -42.7 52.4 35.4</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 2 : valeur, volume, et deux inflations">
+<h2>Le problème (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> W[W<span class="sc">$</span>annee <span class="sc">&gt;=</span> <span class="dv">1988</span> <span class="sc">&amp;</span> W<span class="sc">$</span>annee <span class="sc">&lt;=</span> <span class="dv">2023</span> <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(W<span class="sc">$</span>infl_defl), ]; db <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="fu">diff</span>(<span class="fu">log</span>(d<span class="sc">$</span>brent))); <span class="fu">round</span>(<span class="fu">rbind</span>(<span class="st">&quot;déflateur du PIB&quot;</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="at">moyenne =</span> <span class="fu">mean</span>(d<span class="sc">$</span>infl_defl), <span class="st">&quot;écart-type&quot;</span> <span class="ot">=</span> <span class="fu">sd</span>(d<span class="sc">$</span>infl_defl), <span class="st">&quot;lien avec le Brent&quot;</span> <span class="ot">=</span> <span class="fu">cor</span>(d<span class="sc">$</span>infl_defl, db, <span class="at">use =</span> <span class="st">&quot;complete&quot;</span>)), <span class="st">&quot;prix à la consommation&quot;</span> <span class="ot">=</span> <span class="fu">c</span>(<span class="fu">mean</span>(d<span class="sc">$</span>infl_ipc), <span class="fu">sd</span>(d<span class="sc">$</span>infl_ipc), <span class="fu">cor</span>(d<span class="sc">$</span>infl_ipc, db, <span class="at">use =</span> <span class="st">&quot;complete&quot;</span>))), <span class="dv">2</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.12">
+<pre><code>                       moyenne écart-type lien avec le Brent
+déflateur du PIB         11.59      12.28               0.44
+prix à la consommation    8.55       8.65              -0.11</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 2 : valeur, volume, et deux inflations">
+<h2>La lecture</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Deux bases, deux histoires.</strong> De 1996 à 2011, le PIB
+réel grandit de 3,6 % par an dans l’une et de 7,5 % dans l’autre. Quatre
+points d’écart pendant seize ans : le niveau final diffère de 87 %. À
+partir de 2012, elles sont d’accord. L’arbitre donne 2,8 % : il est du
+côté des comptes nationaux. <strong>Un chiffre officiel se vérifie avec
+une division.</strong></li>
+<li><strong>2022.</strong> Le PIB en dinars monte de 26,5 points de
+logarithme. Le volume : 2,9. Le déflateur : 20,7. (Les deux ne font pas
+exactement le total : les 19 branches ne sont pas tout le pays.) La
+réponse au journal est donc : 3 % de production en plus, et beaucoup de
+prix. La population augmente de 1,6 %.</li>
+<li><strong>Quels prix ?</strong> Le déflateur prend 20,7 et les prix à
+la consommation 8,9. En 2000, c’est 20,4 et 0,3. En 2009 et en 2015, le
+déflateur <strong>baisse</strong> pendant que la vie augmente de 5
+%.</li>
+<li><strong>Le Brent explique la différence.</strong> Le déflateur varie
+avec lui (corrélation 0,44). Les prix à la consommation, non
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mo>,</mo><mn>11</mn></mrow><annotation encoding="application/x-tex">-0{,}11</annotation></semantics></math>).
+Déflater les salaires de 2000 par le déflateur du PIB ferait croire à un
+effondrement du pouvoir d’achat, alors que les prix du marché n’ont pas
+bougé.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 3 : plus riche que qui ?">
+<h2>Le problème (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le PIB par habitant de onze pays en 2019 (Feenstra et al., 2015), au
+taux de change et en pouvoir d’achat. Puis une question plus fine sur
+l’Algérie : a-t-elle grandi parce qu’elle a produit plus, ou parce que
+son pétrole valait plus ?</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.13" lang="R">
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>pays <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">USA =</span> <span class="st">&quot;États-Unis&quot;</span>, <span class="at">FRA =</span> <span class="st">&quot;France&quot;</span>, <span class="at">KOR =</span> <span class="st">&quot;Corée&quot;</span>, <span class="at">TUR =</span> <span class="st">&quot;Turquie&quot;</span>, <span class="at">MYS =</span> <span class="st">&quot;Malaisie&quot;</span>, <span class="at">SAU =</span> <span class="st">&quot;Arabie saoudite&quot;</span>, <span class="at">DZA =</span> <span class="st">&quot;Algérie&quot;</span>, <span class="at">TUN =</span> <span class="st">&quot;Tunisie&quot;</span>, <span class="at">EGY =</span> <span class="st">&quot;Égypte&quot;</span>, <span class="at">MAR =</span> <span class="st">&quot;Maroc&quot;</span>, <span class="at">NGA =</span> <span class="st">&quot;Nigeria&quot;</span>); x <span class="ot">&lt;-</span> Pw[Pw<span class="sc">$</span>annee <span class="sc">==</span> <span class="dv">2019</span>, ]; x <span class="ot">&lt;-</span> x[<span class="fu">match</span>(<span class="fu">names</span>(pays), x<span class="sc">$</span>iso), ]; z <span class="ot">&lt;-</span> <span class="fu">with</span>(x, <span class="fu">cbind</span>(<span class="st">&quot;au taux de change&quot;</span> <span class="ot">=</span> pib_ppa <span class="sc">*</span> niveau_prix <span class="sc">/</span> pop, <span class="st">&quot;en pouvoir d&#39;achat&quot;</span> <span class="ot">=</span> pib_ppa <span class="sc">/</span> pop, <span class="st">&quot;niveau des prix, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> niveau_prix, <span class="st">&quot;par travailleur&quot;</span> <span class="ot">=</span> pib_ppa <span class="sc">/</span> emploi, <span class="st">&quot;emploi / population, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> emploi <span class="sc">/</span> pop)); <span class="fu">rownames</span>(z) <span class="ot">&lt;-</span> pays; <span class="fu">round</span>(z)</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 3 : plus riche que qui ?">
+<h2>Le problème (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.13">
+<pre><code>                au taux de change en pouvoir d&#39;achat niveau des prix, %
+États-Unis                  66068              63393                104
+France                      41260              44823                 92
+Corée                       31161              40819                 76
+Turquie                      9051              26700                 34
+Malaisie                    12454              27942                 45
+Arabie saoudite             23198              51199                 45
+Algérie                      3858              11357                 34
+Tunisie                      3195              10740                 30
+Égypte                       2873              10976                 26
+Maroc                        3191               7725                 41
+Nigeria                      2334               4894                 48
+                par travailleur emploi / population, %
+[... 11 lignes de plus : voir le manuel, Output 1.13]</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 3 : plus riche que qui ?">
+<h2>Le problème (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.14" lang="R">
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="cf">function</span>(a0, a1) { i <span class="ot">&lt;-</span> <span class="fu">match</span>(<span class="fu">c</span>(a0, a1), dz<span class="sc">$</span>annee); m <span class="ot">&lt;-</span> <span class="cf">function</span>(v) <span class="dv">100</span> <span class="sc">*</span> <span class="fu">diff</span>(<span class="fu">log</span>(v[i])) <span class="sc">/</span> (a1 <span class="sc">-</span> a0); <span class="fu">c</span>(<span class="st">&quot;volume produit, % par an&quot;</span> <span class="ot">=</span> <span class="fu">m</span>(dz<span class="sc">$</span>pib <span class="sc">/</span> dz<span class="sc">$</span>pop), <span class="st">&quot;pouvoir d&#39;achat&quot;</span> <span class="ot">=</span> <span class="fu">m</span>(dz<span class="sc">$</span>pib_ppa <span class="sc">/</span> dz<span class="sc">$</span>pop), <span class="st">&quot;différence&quot;</span> <span class="ot">=</span> <span class="fu">m</span>(dz<span class="sc">$</span>pib_ppa <span class="sc">/</span> dz<span class="sc">$</span>pib), <span class="st">&quot;Brent&quot;</span> <span class="ot">=</span> <span class="cf">if</span> (a0 <span class="sc">&gt;=</span> <span class="dv">1987</span>) <span class="dv">100</span> <span class="sc">*</span> <span class="fu">diff</span>(<span class="fu">log</span>(W<span class="sc">$</span>brent[<span class="fu">match</span>(<span class="fu">c</span>(a0, a1), W<span class="sc">$</span>annee)])) <span class="sc">/</span> (a1 <span class="sc">-</span> a0) <span class="cf">else</span> <span class="cn">NA</span>) }; <span class="fu">round</span>(<span class="fu">cbind</span>(<span class="st">&quot;1970-1980&quot;</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="dv">1970</span>, <span class="dv">1980</span>), <span class="st">&quot;1980-1998&quot;</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="dv">1980</span>, <span class="dv">1998</span>), <span class="st">&quot;1998-2008&quot;</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="dv">1998</span>, <span class="dv">2008</span>), <span class="st">&quot;2008-2014&quot;</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="dv">2008</span>, <span class="dv">2014</span>), <span class="st">&quot;2014-2019&quot;</span> <span class="ot">=</span> <span class="fu">g</span>(<span class="dv">2014</span>, <span class="dv">2019</span>)), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.14">
+<pre><code>                         1970-1980 1980-1998 1998-2008 2008-2014 2014-2019
+volume produit, % par an       2.8      -0.4       2.6       1.1       0.0
+pouvoir d&#39;achat                7.1      -2.2       5.6      -2.1      -3.0
+différence                     4.4      -1.8       3.1      -3.1      -3.0
+Brent                           NA        NA      20.3       0.3      -8.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 3 : plus riche que qui ?">
+<h2>La lecture (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><strong>Au taux de change</strong>, l’Algérien produit 3 900
+dollars. <strong>En pouvoir d’achat</strong>, 11 400. Trois fois plus :
+le niveau des prix en Algérie est à 34 % de celui de référence. L’écart
+avec la France passe de 11 à 4.</li>
+<li><strong>Le classement change.</strong> Au taux de change, l’Algérie
+est loin devant l’Égypte. En pouvoir d’achat, les deux se touchent
+presque.</li>
+<li><strong>Un quart seulement de la population travaille</strong> : 26
+%, contre 34 % en Turquie et 52 % en Corée. Par travailleur, l’Algérie
+est à 43 400 dollars, devant l’Égypte et la Tunisie. Une partie du
+retard est donc dans l’emploi, et non dans la production de ceux qui
+travaillent.</li>
+<li><strong>Produire ou pouvoir acheter.</strong> De 1998 à 2008, la
+production par habitant grandit de 2,6 % par an, et le pouvoir d’achat
+de 5,6 % : le Brent monte de 20 % par an. De 2014 à 2019, la production
+ne bouge pas, et le pouvoir d’achat <strong>perd</strong> 3 % par an.
+Les gens le sentent. Le PIB en volume ne le dit pas.</li>
+</ul>
+</div>
+</section>
+<section class="diapo"
+data-section="Application 3 : plus riche que qui ?">
+<h2>La lecture (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Une limite.</strong> De 2008 à 2014, le pouvoir d’achat
+baisse de 2,1 % par an alors que le Brent est stable entre les deux
+dates. Le prix du pétrole n’explique donc pas tout : la base mesure le
+pouvoir d’achat avec ses propres prix, et change d’enquête de prix.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les erreurs fréquentes">
+<h2>Les erreurs fréquentes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Erreur</th>
+<th style="text-align: left;">Pourquoi c’est faux</th>
+<th style="text-align: left;">Ce qu’il faut faire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Additionner les ventes</td>
+<td style="text-align: left;">on compte le blé trois fois</td>
+<td style="text-align: left;">la valeur ajoutée</td>
+</tr>
+<tr>
+<td style="text-align: left;">« Le PIB a pris 30 % » sans dire les
+prix</td>
+<td style="text-align: left;">valeur et volume mélangés</td>
+<td style="text-align: left;">(MA1.4)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Déflater un salaire par le déflateur du
+PIB</td>
+<td style="text-align: left;">il contient le pétrole exporté</td>
+<td style="text-align: left;">les prix à la consommation</td>
+</tr>
+<tr>
+<td style="text-align: left;">Comparer des niveaux de vie au taux de
+change</td>
+<td style="text-align: left;">les services sont moins chers ici</td>
+<td style="text-align: left;">la PPA</td>
+</tr>
+<tr>
+<td style="text-align: left;">« Le chômage baisse, donc tout va mieux
+»</td>
+<td style="text-align: left;">des gens ne cherchent plus</td>
+<td style="text-align: left;">le taux d’emploi</td>
+</tr>
+<tr>
+<td style="text-align: left;">« L’investissement crée l’épargne » lu
+dans (MA1.3)</td>
+<td style="text-align: left;">une identité n’a pas de cause</td>
+<td style="text-align: left;">un modèle</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Les erreurs fréquentes">
+<h2>Les erreurs fréquentes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Erreur</th>
+<th style="text-align: left;">Pourquoi c’est faux</th>
+<th style="text-align: left;">Ce qu’il faut faire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Dire où est le cycle
+<strong>aujourd’hui</strong></td>
+<td style="text-align: left;">le dernier point de la tendance
+change</td>
+<td style="text-align: left;">donner une marge</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="À retenir">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Le formulaire du chapitre">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mi>P</mi><mi>I</mi><mi>B</mi><mo>=</mo><mi>C</mi><mo>+</mo><mi>G</mi><mo>+</mo><mi>I</mi><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>S</mi><mo>+</mo><mi>X</mi><mo>−</mo><mi>M</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>S</mi><mo>−</mo><mi>I</mi><mo>=</mo><mi>X</mi><mo>−</mo><mi>M</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right; padding-right: 0"></mtd><mtd columnalign="left" style="text-align: left; padding-left: 0"><mi>P</mi><mo>=</mo><mfrac><mrow><mo>∑</mo><msub><mi>p</mi><mi>t</mi></msub><msub><mi>q</mi><mi>t</mi></msub></mrow><mrow><mo>∑</mo><msub><mi>p</mi><mn>0</mn></msub><msub><mi>q</mi><mi>t</mi></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">niveau des prix</mtext><mo>=</mo><mfrac><mrow><mi>P</mi><mi>P</mi><mi>A</mi></mrow><mtext mathvariant="normal">change</mtext></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>I</mi><mo>+</mo><mi>λ</mi><msup><mi>K</mi><mi>⊤</mi></msup><mi>K</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>y</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">
+\begin{aligned}
+&amp;PIB = C + G + I + \Delta S + X - M, \qquad S - I = X - M \\
+&amp;P = \frac{\sum p_tq_t}{\sum p_0q_t}, \qquad \text{niveau des prix} = \frac{PPA}{\text{change}}, \qquad \hat\tau = (I + \lambda K^\top K)^{-1}y
+\end{aligned}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Trois routes, un seul PIB : c’est un contrôle, pas une théorie.</li>
+<li>Un nombre en dinars mélange des prix et des quantités.</li>
+<li>Pour un pays pétrolier, produire et pouvoir acheter sont deux
+choses.</li>
+<li>Le chômage se lit avec l’emploi.</li>
+<li>La tendance est une règle de calcul. Le présent est l’endroit où
+elle se trompe le plus.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Questions de cours">
+<h2>Questions de cours</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Une voiture d’occasion est revendue 800 000 DA. Le PIB augmente-t-il
+?</li>
+<li>Une femme épouse son jardinier. Que devient le PIB ?</li>
+<li>Le prix du pétrole double, et rien d’autre ne change. Que font le
+PIB en valeur, le PIB en volume, le déflateur et les prix à la
+consommation ?</li>
+<li>Pourquoi l’indice de Laspeyres des quantités dépasse-t-il souvent
+celui de Paasche ?</li>
+<li>Un pays a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>−</mo><mi>I</mi><mo>=</mo><mi>−</mi><mn>8</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">S - I = -8\ \%</annotation></semantics></math>
+du PIB. Que sait-on de son commerce ? Que ne sait-on pas ?</li>
+<li>Le taux de chômage est de 12 % et le taux d’activité de 42 %. Quel
+est le taux d’emploi ?</li>
+<li>Pourquoi le filtre se trompe-t-il plus sur le dernier point que sur
+un point du milieu ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Questions de cours">
+<h2>Corrigé</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Non, sauf la commission du vendeur : la voiture a été comptée
+l’année où elle a été produite.</li>
+<li>Il baisse : le même travail n’est plus payé. Le PIB compte des
+échanges, pas du bien-être.</li>
+<li>Valeur : hausse. Volume : inchangé. Déflateur : hausse. Prix à la
+consommation : presque inchangés à court terme.</li>
+<li>On achète plus de ce qui devient moins cher. Aux prix du début, ces
+biens pèsent plus lourd.</li>
+<li>Il importe 8 % du PIB de plus qu’il n’exporte. On ne sait pas
+pourquoi : une bonne période d’investissement, ou un État qui dépense
+trop.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>42</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>88</mn><mo>=</mo><mn>37</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">0{,}42 \times 0{,}88 = 37\ \%</annotation></semantics></math>.</li>
+<li>Au milieu, il voit ce qui vient avant et après. Au bout, il ne
+connaît pas la suite.</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Calculs à la main</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 1.</strong> Trois entreprises. La mine vend 50 à
+l’usine et exporte 100. L’usine importe 30, vend 200 aux familles et 40
+de machines à la mine. Le transporteur vend 20 à l’usine. Calculez le
+PIB par la production et par la dépense.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Valeurs ajoutées : mine 150 (les machines sont un investissement, pas
+une consommation intermédiaire) ; usine
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>240</mn><mo>−</mo><mn>50</mn><mo>−</mo><mn>30</mn><mo>−</mo><mn>20</mn><mo>=</mo><mn>140</mn></mrow><annotation encoding="application/x-tex">240 - 50 - 30 - 20 = 140</annotation></semantics></math>
+; transporteur 20. Total : 310. Dépense :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">C = 200</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">I = 40</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">X = 100</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">M = 30</annotation></semantics></math>
+: 310.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 2.</strong> Année 0 : 10 tonnes de dattes à 200, 5
+barils à 60. Année 1 : 11 tonnes à 210, 5 barils à 90. Calculez les
+croissances en valeur et en volume, le déflateur, et l’indice des prix à
+la consommation (les familles achètent des dattes seulement).</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Valeur :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mn>300</mn><mo>→</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>760</mn></mrow><annotation encoding="application/x-tex">2\,300 \to 2\,760</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>20</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">+20\ \%</annotation></semantics></math>.
+Volume (prix 0) :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mn>200</mn><mo>+</mo><mn>300</mn><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>500</mn></mrow><annotation encoding="application/x-tex">2\,200 + 300 = 2\,500</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>8</mn><mo>,</mo><mn>7</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">+8{,}7\ \%</annotation></semantics></math>.
+Déflateur :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mspace width="0.167em"></mspace><mn>760</mn><mi>/</mi><mn>2</mn><mspace width="0.167em"></mspace><mn>500</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>104</mn></mrow><annotation encoding="application/x-tex">2\,760/2\,500 = 1{,}104</annotation></semantics></math>.
+Prix à la consommation :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mn>5</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">+5\ \%</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 3.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mi>I</mi><mi>B</mi><mo>=</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">PIB = 500</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><mn>280</mn></mrow><annotation encoding="application/x-tex">C = 280</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>110</mn></mrow><annotation encoding="application/x-tex">G = 110</annotation></semantics></math>,
+impôts 100,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mn>130</mn></mrow><annotation encoding="application/x-tex">X = 130</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>150</mn></mrow><annotation encoding="application/x-tex">M = 150</annotation></semantics></math>.
+Trouvez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>,
+l’épargne privée, l’épargne publique. L’État augmente
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+de 10, et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+ne bougent pas (le PIB non plus). Que devient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>−</mo><mi>M</mi></mrow><annotation encoding="application/x-tex">X - M</annotation></semantics></math>
+?</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mn>500</mn><mo>−</mo><mn>280</mn><mo>−</mo><mn>110</mn><mo>+</mo><mn>20</mn><mo>=</mo><mn>130</mn></mrow><annotation encoding="application/x-tex">I = 500 - 280 - 110 + 20 = 130</annotation></semantics></math>.
+Privée :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>500</mn><mo>−</mo><mn>100</mn><mo>−</mo><mn>280</mn><mo>=</mo><mn>120</mn></mrow><annotation encoding="application/x-tex">500 - 100 - 280 = 120</annotation></semantics></math>.
+Publique :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>10</mn></mrow><annotation encoding="application/x-tex">-10</annotation></semantics></math>.
+Total 110, et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>110</mn><mo>−</mo><mn>130</mn><mo>=</mo><mi>−</mi><mn>20</mn></mrow><annotation encoding="application/x-tex">110 - 130 = -20</annotation></semantics></math>.
+Avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>120</mn></mrow><annotation encoding="application/x-tex">G = 120</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>−</mo><mi>M</mi><mo>=</mo><mi>−</mi><mn>30</mn></mrow><annotation encoding="application/x-tex">X - M = -30</annotation></semantics></math>.
+Déficit public et déficit extérieur montent ensemble,
+<strong>si</strong> le reste ne bouge pas.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 4.</strong> Le PIB par habitant d’un pays grandit de
+2,5 % par an, celui d’un pays riche, cinq fois plus grand, de 1 %. Dans
+combien d’années sont-ils égaux ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>5</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mo>,</mo><mn>025</mn><mo>−</mo><mrow><mi mathvariant="normal">ln</mi><mo>&#8289;</mo></mrow><mn>1</mn><mo>,</mo><mn>01</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>,</mo><mn>609</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>01474</mn><mo>=</mo><mn>109</mn></mrow><annotation encoding="application/x-tex">\ln 5/(\ln 1{,}025 - \ln 1{,}01) = 1{,}609/0{,}01474 = 109</annotation></semantics></math>
+ans. Un point et demi de différence, c’est peu sur un an, et tout sur un
+siècle.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 5.</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>10</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>10</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>13</mn><mspace width="0.167em"></mspace><mo>;</mo><mn>13</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">y = (10\,;10\,;13\,;13)</annotation></semantics></math>.
+Avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>→</mo><mi>∞</mi></mrow><annotation encoding="application/x-tex">\lambda \to \infty</annotation></semantics></math>,
+la tendance est la droite des MCO. Calculez-la et le cycle.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>t</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>2</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">\bar t = 2{,}5</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>y</mi><mo accent="true">‾</mo></mover><mo>=</mo><mn>11</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">\bar y = 11{,}5</annotation></semantics></math>.
+Pente :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1</mn><mo>,</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1</mn><mo>,</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>0</mn><mo>,</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1</mn><mo>,</mo><mn>5</mn><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mn>0</mn><mo>,</mo><mn>5</mn><mo>×</mo><mn>1</mn><mo>,</mo><mn>5</mn><mo>+</mo><mn>1</mn><mo>,</mo><mn>5</mn><mo>×</mo><mn>1</mn><mo>,</mo><mn>5</mn></mrow><mn>5</mn></mfrac><mo>=</mo><mfrac><mn>6</mn><mn>5</mn></mfrac><mo>=</mo><mn>1</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\frac{(-1{,}5)(-1{,}5) + (-0{,}5)(-1{,}5) + 0{,}5 \times 1{,}5 + 1{,}5 \times 1{,}5}{5} = \frac{6}{5} = 1{,}2</annotation></semantics></math>.
+Tendance : 9,7 ; 10,9 ; 12,1 ; 13,3. Cycle :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">0{,}3</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mo>,</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">-0{,}9</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">0{,}9</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mo>,</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">-0{,}3</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Démonstrations</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 6.</strong> Montrez que la somme du cycle HP est
+toujours nulle.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mi>y</mi><mo>−</mo><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo>=</mo><mi>λ</mi><msup><mi>K</mi><mi>⊤</mi></msup><mi>K</mi><mover><mi>τ</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">c = y - \hat\tau = \lambda K^\top K\hat\tau</annotation></semantics></math>.
+Soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn mathvariant="bold">𝟏</mn><annotation encoding="application/x-tex">\mathbf 1</annotation></semantics></math>
+le vecteur de 1.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn mathvariant="bold">𝟏</mn><mi>⊤</mi></msup><msup><mi>K</mi><mi>⊤</mi></msup><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>K</mi><mn mathvariant="bold">𝟏</mn><msup><mo stretchy="false" form="postfix">)</mo><mi>⊤</mi></msup><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\mathbf 1^\top K^\top = (K\mathbf 1)^\top = 0</annotation></semantics></math>,
+car
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>2</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">1 - 2 + 1 = 0</annotation></semantics></math>.
+Donc
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn mathvariant="bold">𝟏</mn><mi>⊤</mi></msup><mi>c</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\mathbf 1^\top c = 0</annotation></semantics></math>.
+De même avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1, 2, \dots, n)</annotation></semantics></math>
+: le cycle n’a pas non plus de tendance droite.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 7.</strong> Démontrez que l’indice de valeur est le
+produit d’un indice de Laspeyres des quantités et d’un indice de Paasche
+des prix.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mstyle displaystyle="true"><mfrac><mrow><mo>∑</mo><msub><mi>p</mi><mn>1</mn></msub><msub><mi>q</mi><mn>1</mn></msub></mrow><mrow><mo>∑</mo><msub><mi>p</mi><mn>0</mn></msub><msub><mi>q</mi><mn>0</mn></msub></mrow></mfrac></mstyle><mo>=</mo><mstyle displaystyle="true"><mfrac><mrow><mo>∑</mo><msub><mi>p</mi><mn>0</mn></msub><msub><mi>q</mi><mn>1</mn></msub></mrow><mrow><mo>∑</mo><msub><mi>p</mi><mn>0</mn></msub><msub><mi>q</mi><mn>0</mn></msub></mrow></mfrac></mstyle><mo>×</mo><mstyle displaystyle="true"><mfrac><mrow><mo>∑</mo><msub><mi>p</mi><mn>1</mn></msub><msub><mi>q</mi><mn>1</mn></msub></mrow><mrow><mo>∑</mo><msub><mi>p</mi><mn>0</mn></msub><msub><mi>q</mi><mn>1</mn></msub></mrow></mfrac></mstyle></mrow><annotation encoding="application/x-tex">\dfrac{\sum p_1q_1}{\sum p_0q_0} = \dfrac{\sum p_0q_1}{\sum p_0q_0} \times \dfrac{\sum p_1q_1}{\sum p_0q_1}</annotation></semantics></math>.
+Le premier est le volume, le second le déflateur.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 8.</strong> Démontrez (MA1.7) pour un pays qui
+produit un bien
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+(consommé) et un bien
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
+(exporté), et importe
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+avec un commerce équilibré.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le revenu réel est ce que l’on peut acheter :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>A</mi></msub><mi>A</mi><mo>+</mo><msub><mi>p</mi><mi>X</mi></msub><mi>X</mi></mrow><annotation encoding="application/x-tex">p_AA + p_XX</annotation></semantics></math>
+divisé par l’indice des prix de ce que l’on <strong>utilise</strong>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>.
+En variations : valeur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>A</mi></msub><mo>+</mo><mover><mi>A</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>x</mi><mo stretchy="false" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>X</mi></msub><mo>+</mo><mover><mi>X</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1 - x)(\hat p_A + \hat A) + x(\hat p_X + \hat X)</annotation></semantics></math>
+; prix de l’usage
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>A</mi></msub><mo>+</mo><mi>x</mi><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>M</mi></msub></mrow><annotation encoding="application/x-tex">(1 - x)\hat p_A + x\hat p_M</annotation></semantics></math>.
+La différence :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mover><mi>A</mi><mo accent="true">̂</mo></mover><mo>+</mo><mi>x</mi><mover><mi>X</mi><mo accent="true">̂</mo></mover><mo>+</mo><mi>x</mi><mo stretchy="false" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>X</mi></msub><mo>−</mo><msub><mover><mi>p</mi><mo accent="true">̂</mo></mover><mi>M</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1 - x)\hat A + x\hat X + x(\hat p_X - \hat p_M)</annotation></semantics></math>.
+Les deux premiers termes sont le volume du PIB.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Programmation</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 9.</strong> Le PIB est révisé. Fabriquez une
+croissance vraie de 3 % (écart-type 1,5) et une première estimation avec
+une erreur de 1 point. Quelle est la chance qu’une « récession »
+annoncée soit vraie ? Et si la croissance moyenne est de 1 % ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.17" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">202</span>); f <span class="ot">&lt;-</span> <span class="cf">function</span>(m) { v <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="fl">2e5</span>, m, <span class="fl">1.5</span>); a <span class="ot">&lt;-</span> v <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="fl">2e5</span>); <span class="fu">c</span>(<span class="st">&quot;annoncée, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(a <span class="sc">&lt;</span> <span class="dv">0</span>), <span class="st">&quot;vraie, si elle est annoncée, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(v[a <span class="sc">&lt;</span> <span class="dv">0</span>] <span class="sc">&lt;</span> <span class="dv">0</span>), <span class="st">&quot;manquée, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(a[v <span class="sc">&lt;</span> <span class="dv">0</span>] <span class="sc">&gt;=</span> <span class="dv">0</span>)) }; <span class="fu">round</span>(<span class="fu">sapply</span>(<span class="fu">c</span>(<span class="st">&quot;croissance moyenne 3 %&quot;</span> <span class="ot">=</span> <span class="dv">3</span>, <span class="st">&quot;1 %&quot;</span> <span class="ot">=</span> <span class="dv">1</span>), f))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.17">
+<pre><code>                               croissance moyenne 3 % 1 %
+annoncée, %                                         5  29
+vraie, si elle est annoncée, %                     32  66
+manquée, %                                         31  24</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Quand la croissance moyenne est de 3 %, une récession annoncée est
+<strong>fausse</strong> deux fois sur trois. Quand elle est de 1 %, elle
+est vraie deux fois sur trois. Le même chiffre, la même erreur, et une
+conclusion différente : il faut savoir d’où l’on part (la règle de
+Bayes).</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 10.</strong> Le cycle dépend de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>.
+Calculez le cycle algérien de 2014 et de 2020 avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>6</mn><mo>,</mo><mn>25</mn></mrow><annotation encoding="application/x-tex">\lambda = 6{,}25</annotation></semantics></math>,
+100 et 1 000. Que diriez-vous à un ministre ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.18" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>i <span class="ot">&lt;-</span> <span class="fu">match</span>(<span class="fu">c</span>(<span class="dv">1985</span>, <span class="dv">1994</span>, <span class="dv">2014</span>, <span class="dv">2020</span>), w<span class="sc">$</span>annee); r <span class="ot">&lt;-</span> <span class="fu">sapply</span>(<span class="fu">c</span>(<span class="st">&quot;6,25&quot;</span> <span class="ot">=</span> <span class="fl">6.25</span>, <span class="st">&quot;100&quot;</span> <span class="ot">=</span> <span class="dv">100</span>, <span class="st">&quot;1 000&quot;</span> <span class="ot">=</span> <span class="dv">1000</span>), <span class="cf">function</span>(l) (ly <span class="sc">-</span> <span class="fu">hp</span>(ly, l))[i]); <span class="fu">rownames</span>(r) <span class="ot">&lt;-</span> w<span class="sc">$</span>annee[i]; <span class="fu">round</span>(r, <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.18">
+<pre><code>     6,25  100 1 000
+1985  2.2  4.6   8.9
+1994 -2.6 -5.5 -11.6
+2014 -0.2  0.4   3.2
+2020 -3.9 -4.9  -7.3</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>En 2020, le cycle est négatif partout, de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">-4</annotation></semantics></math>
+à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>7</mn></mrow><annotation encoding="application/x-tex">-7</annotation></semantics></math>.
+En 2014, le signe dépend de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>0</mn><mo>,</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">-0{,}2</annotation></semantics></math>,
+0,4 ou 3,2. On dit donc au ministre : « 2020 est une année basse, c’est
+solide.</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Applications</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Exercice 11.</strong> Avec (MA1.11), comparez l’Algérie de
+1990 et de 2019, puis l’Algérie et la Turquie en 2019. (On n’a pas la
+population en âge de travailler : utilisez
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mi>/</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">E/P</annotation></semantics></math>.)</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.19" lang="R">
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>co <span class="ot">&lt;-</span> <span class="cf">function</span>(i, a) { z <span class="ot">&lt;-</span> Pw[Pw<span class="sc">$</span>iso <span class="sc">==</span> i <span class="sc">&amp;</span> Pw<span class="sc">$</span>annee <span class="sc">==</span> a, ]; <span class="fu">c</span>(<span class="st">&quot;PIB par habitant&quot;</span> <span class="ot">=</span> z<span class="sc">$</span>pib <span class="sc">/</span> z<span class="sc">$</span>pop, <span class="st">&quot;par travailleur&quot;</span> <span class="ot">=</span> z<span class="sc">$</span>pib <span class="sc">/</span> z<span class="sc">$</span>emploi, <span class="st">&quot;emploi / population, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> z<span class="sc">$</span>emploi <span class="sc">/</span> z<span class="sc">$</span>pop) }; r <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="st">&quot;Algérie 1990&quot;</span> <span class="ot">=</span> <span class="fu">co</span>(<span class="st">&quot;DZA&quot;</span>, <span class="dv">1990</span>), <span class="st">&quot;Algérie 2019&quot;</span> <span class="ot">=</span> <span class="fu">co</span>(<span class="st">&quot;DZA&quot;</span>, <span class="dv">2019</span>), <span class="st">&quot;Turquie 2019&quot;</span> <span class="ot">=</span> <span class="fu">co</span>(<span class="st">&quot;TUR&quot;</span>, <span class="dv">2019</span>)); <span class="fu">round</span>(r); <span class="fu">round</span>(<span class="fu">rbind</span>(<span class="st">&quot;Algérie, 1990-2019, % (log)&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">log</span>(r[, <span class="dv">2</span>] <span class="sc">/</span> r[, <span class="dv">1</span>]), <span class="st">&quot;Turquie sur Algérie, 2019&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">log</span>(r[, <span class="dv">3</span>] <span class="sc">/</span> r[, <span class="dv">2</span>])))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.19">
+<pre><code>                       Algérie 1990 Algérie 2019 Turquie 2019
+PIB par habitant               8501        11188        26883
+par travailleur               45429        42726        79853
+emploi / population, %           19           26           34</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.19">
+<pre><code>                            PIB par habitant par travailleur
+Algérie, 1990-2019, % (log)               27              -6
+Turquie sur Algérie, 2019                 88              63
+                            emploi / population, %
+Algérie, 1990-2019, % (log)                     34
+Turquie sur Algérie, 2019                       25</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>De 1990 à 2019, le PIB par habitant a gagné 27 points de logarithme.
+La production par travailleur a <strong>baissé</strong> de 6. Toute la
+hausse vient de l’emploi : 26 personnes sur 100 travaillent, contre
+19.</p>
+</div>
+<div class="etape">
+<p><strong>Exercice 12.</strong> Vérifiez (MA1.3) pour l’Algérie avec
+les tableaux de l’ONS : épargne moins investissement, et commerce
+extérieur, de 1990 à 2023. Quand le pays épargne-t-il plus qu’il
+n’investit ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.20" lang="R">
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>ep <span class="ot">&lt;-</span> <span class="fu">with</span>(A, <span class="dv">100</span> <span class="sc">*</span> (pib <span class="sc">-</span> menages <span class="sc">-</span> administrations) <span class="sc">/</span> pib); inv <span class="ot">&lt;-</span> <span class="fu">with</span>(A, <span class="dv">100</span> <span class="sc">*</span> (investissement <span class="sc">+</span> stocks) <span class="sc">/</span> pib); nx <span class="ot">&lt;-</span> <span class="fu">with</span>(A, <span class="dv">100</span> <span class="sc">*</span> (exportations <span class="sc">-</span> importations) <span class="sc">/</span> pib); k <span class="ot">&lt;-</span> A<span class="sc">$</span>annee <span class="sc">%in%</span> <span class="fu">c</span>(<span class="dv">1990</span>, <span class="dv">1998</span>, <span class="dv">2000</span>, <span class="dv">2006</span>, <span class="dv">2008</span>, <span class="dv">2013</span>, <span class="dv">2016</span>, <span class="dv">2020</span>, <span class="dv">2022</span>); <span class="fu">round</span>(<span class="fu">rbind</span>(<span class="st">&quot;épargne&quot;</span> <span class="ot">=</span> ep, <span class="st">&quot;investissement et stocks&quot;</span> <span class="ot">=</span> inv, <span class="st">&quot;différence&quot;</span> <span class="ot">=</span> ep <span class="sc">-</span> inv, <span class="st">&quot;exportations moins importations&quot;</span> <span class="ot">=</span> nx)[, k]) <span class="sc">|&gt;</span> <span class="st">`</span><span class="at">colnames&lt;-</span><span class="st">`</span>(A<span class="sc">$</span>annee[k])</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.20">
+<pre><code>                                1990 1998 2000 2006 2008 2013 2016 2020 2022
+épargne                           32   32   50   62   63   55   44   40   54
+investissement et stocks          34   32   26   33   41   51   62   53   40
+différence                        -2    0   24   29   21    3  -17  -13   14
+exportations moins importations   -2    0   24   29   21    3  -17  -13   14</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Travaux dirigés">
+<h2>Corrigé (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les deux dernières lignes sont égales, comme prévu. De 2000 à 2008,
+le pays épargne 21 à 29 % du PIB de plus qu’il n’investit : ses réserves
+de change montent. En 2016 et en 2020, c’est l’inverse :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>17</mn></mrow><annotation encoding="application/x-tex">-17</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>13</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">-13\ \%</annotation></semantics></math>.
+En 2022, le surplus revient avec le prix du gaz.</p>
+</div>
+</section>
+<section class="diapo" data-section="Problème 1 : l’île aux dattes">
+<h2>Problème 1 : l’île aux dattes (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><em>Chiffres fictifs.</em> Une île produit des dattes et du gaz. Tout
+le gaz est exporté. Tout le blé est importé. Prix en dinars.</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: center;">Dattes : q</th>
+<th style="text-align: center;">p</th>
+<th style="text-align: center;">Gaz : q</th>
+<th style="text-align: center;">p</th>
+<th style="text-align: center;">Blé importé : q</th>
+<th style="text-align: center;">p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">2020</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">50</td>
+<td style="text-align: center;">20</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">10</td>
+</tr>
+<tr>
+<td style="text-align: left;">2021</td>
+<td style="text-align: center;">100</td>
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">50</td>
+<td style="text-align: center;">30</td>
+<td style="text-align: center;">150</td>
+<td style="text-align: center;">10</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Problème 1 : l’île aux dattes">
+<h2>Problème 1 : l’île aux dattes (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Calculez le PIB en valeur et en volume pour les deux années.</li>
+<li>Calculez le déflateur et l’indice des prix à la consommation (panier
+: dattes et blé).</li>
+<li>Les habitants sont-ils plus riches ? De combien, en blé ?</li>
+<li>Retrouvez ce gain avec (MA1.7).</li>
+<li>En 2022, le gaz retombe à 20. Le gouvernement a embauché en 2021 en
+croyant la hausse durable. Que se passe-t-il ?</li>
+<li>Quel nombre un ministre des finances doit-il regarder ? Et une
+famille ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo" data-section="Problème 1 : l’île aux dattes">
+<h2>Corrigé</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Valeur :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">1\,000 + 1\,000 = 2\,000</annotation></semantics></math>,
+puis 2 500. Volume : 2 000 les deux années.</li>
+<li>Déflateur : 1,25. Prix à la consommation : inchangé.</li>
+<li>Oui : ils consomment 50 de blé de plus, soit 500 DA, 25 % de plus
+qu’en 2020. Sans rien produire de plus.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">x = 0{,}5</annotation></semantics></math>
+et le gaz monte de 50 % par rapport au blé :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>5</mn><mo>×</mo><mn>50</mn><mspace width="0.222em"></mspace><mi>%</mi><mo>=</mo><mn>25</mn><mspace width="0.222em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">0{,}5 \times 50\ \% = 25\ \%</annotation></semantics></math>.</li>
+<li>Le revenu baisse de 20 %, et les salaires publics restent. Déficit.
+L’erreur a été de lire un prix comme une production.</li>
+<li>Le ministre : la recette en valeur, et le volume pour savoir ce qui
+est durable. La famille : son revenu divisé par les prix à la
+consommation.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Problème 2 : le chômage de la ville">
+<h2>Problème 2 : le chômage de la ville</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une ville a 10 000 habitants de 15 ans et plus. 3 600 sont occupés,
+400 cherchent un emploi.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculez les trois taux.</li>
+<li>Une usine embauche 300 personnes : 150 chômeurs et 150 inactifs.
+Calculez de nouveau.</li>
+<li>Attirées par l’usine, 400 personnes inactives se mettent à chercher.
+Calculez de nouveau. Le maire est-il content du taux de chômage ?</li>
+<li>1 200 des occupés travaillent quelques heures par semaine et
+voudraient plus. Que manque-t-il aux trois taux ?</li>
+<li>La ville voisine a un taux de chômage de 5 % et un taux d’emploi de
+28 %. Où préférez-vous chercher du travail ?</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Problème 2 : le chômage de la ville">
+<h2>Corrigé</h2>
+<div class="trait"></div>
+<div class="etape">
+<ol type="1">
+<li>Activité 40 % ; chômage 10 % ; emploi 36 %.</li>
+<li>3 900 occupés, 250 chômeurs : 41,5 % ; 6,0 % ; 39 %.</li>
+<li>650 chômeurs : 45,5 % ; 14,3 % ; 39 %. Le chômage est plus haut
+qu’avant l’usine, alors que 300 personnes de plus travaillent. Une bonne
+nouvelle peut faire monter le chômage.</li>
+<li>Les heures : il faut un taux de <strong>sous-emploi</strong>.</li>
+<li>Dans la première : 39 personnes sur 100 ont un emploi, contre 28.
+Dans la seconde, beaucoup ont sans doute renoncé.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Travaux pratiques : les comptes d’une année">
+<h2>Travaux pratiques : les comptes d’une année</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Durée : 1 h 30, par groupes de trois.</strong> R de base,
+fichiers <code>comptes_dz.csv</code> et <code>macro_dz.csv</code>.</p>
+</div>
+<div class="etape">
+<p>Chaque groupe reçoit deux années voisines. L’exemple corrigé utilise
+2021 et 2022.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Calculez le PIB par les trois routes, pour les deux années.</li>
+<li>Calculez la <strong>contribution</strong> de chaque dépense à la
+croissance en valeur :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">poste</mtext><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mi>P</mi><mi>I</mi><msub><mi>B</mi><mn>2021</mn></msub></mrow><annotation encoding="application/x-tex">\Delta(\text{poste})/PIB_{2021}</annotation></semantics></math>.
+Leur somme doit être la croissance.</li>
+<li>Coupez la croissance en volume et en prix.</li>
+<li>Séparez hydrocarbures et reste. Que devient la croissance hors
+hydrocarbures ?</li>
+<li>Écrivez trois phrases pour un journal : justes, courtes, sans le mot
+« environ » plus d’une fois.</li>
+</ol>
+</div>
+</section>
+<section class="diapo"
+data-section="Travaux pratiques : les comptes d’une année">
+<h2>Corrigé (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.21" lang="R">
+<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> A[A<span class="sc">$</span>annee <span class="sc">%in%</span> <span class="dv">2021</span><span class="sc">:</span><span class="dv">2022</span>, ]; pos <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;menages&quot;</span>, <span class="st">&quot;administrations&quot;</span>, <span class="st">&quot;investissement&quot;</span>, <span class="st">&quot;stocks&quot;</span>, <span class="st">&quot;exportations&quot;</span>, <span class="st">&quot;importations&quot;</span>); co <span class="ot">&lt;-</span> <span class="dv">100</span> <span class="sc">*</span> <span class="fu">sapply</span>(pos, <span class="cf">function</span>(k) <span class="fu">diff</span>(s[[k]])) <span class="sc">/</span> s<span class="sc">$</span>pib[<span class="dv">1</span>]; co[<span class="st">&quot;importations&quot;</span>] <span class="ot">&lt;-</span> <span class="sc">-</span>co[<span class="st">&quot;importations&quot;</span>]; <span class="fu">round</span>(<span class="fu">c</span>(co, <span class="at">somme =</span> <span class="fu">sum</span>(co), <span class="st">&quot;croissance en valeur&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> (s<span class="sc">$</span>pib[<span class="dv">2</span>] <span class="sc">/</span> s<span class="sc">$</span>pib[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">1</span>)), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.21">
+<pre><code>             menages      administrations       investissement 
+                 6.7                  0.4                  4.3 
+              stocks         exportations         importations 
+                 1.0                 21.0                 -3.1 
+               somme croissance en valeur 
+                30.3                 30.3 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Travaux pratiques : les comptes d’une année">
+<h2>Corrigé (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 1.22" lang="R">
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>hh <span class="ot">&lt;-</span> s<span class="sc">$</span>pib <span class="sc">-</span> s<span class="sc">$</span>va_hydrocarbures; w2 <span class="ot">&lt;-</span> W[W<span class="sc">$</span>annee <span class="sc">%in%</span> <span class="dv">2021</span><span class="sc">:</span><span class="dv">2022</span>, ]; <span class="fu">round</span>(<span class="fu">c</span>(<span class="st">&quot;volume, %&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> (w2<span class="sc">$</span>pib_reel[<span class="dv">2</span>] <span class="sc">/</span> w2<span class="sc">$</span>pib_reel[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">1</span>), <span class="st">&quot;prix à la consommation&quot;</span> <span class="ot">=</span> w2<span class="sc">$</span>infl_ipc[<span class="dv">2</span>], <span class="st">&quot;hydrocarbures, valeur&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> (s<span class="sc">$</span>va_hydrocarbures[<span class="dv">2</span>] <span class="sc">/</span> s<span class="sc">$</span>va_hydrocarbures[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">1</span>), <span class="st">&quot;hors hydrocarbures, valeur&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> (hh[<span class="dv">2</span>] <span class="sc">/</span> hh[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">1</span>), <span class="st">&quot;Brent&quot;</span> <span class="ot">=</span> <span class="dv">100</span> <span class="sc">*</span> (w2<span class="sc">$</span>brent[<span class="dv">2</span>] <span class="sc">/</span> w2<span class="sc">$</span>brent[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">1</span>)), <span class="dv">1</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 1.22">
+<pre><code>                 volume, %     prix à la consommation 
+                       2.9                        9.3 
+     hydrocarbures, valeur hors hydrocarbures, valeur 
+                      77.2                       13.8 
+                     Brent 
+                      42.4 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Travaux pratiques : les comptes d’une année">
+<h2>Corrigé (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le PIB en dinars prend 30,3 %. Les exportations en font 21 points, et
+les familles moins de 7. Le volume : 2,9 %. Les hydrocarbures gagnent 77
+% en valeur, et le reste 13,8 %, à comparer avec des prix à la
+consommation en hausse de 9,3 %.</p>
+</div>
+</section>
+
+<div id="pied"><div id="barre"></div><div id="repere">Macroéconomie · chapitre MA1</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
