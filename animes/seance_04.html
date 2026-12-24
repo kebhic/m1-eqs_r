@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance 4 · Les tableaux de données — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Les tableaux de données</h1><div class="sous">Séance 4</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Séance 4">
+<h2>Le plan de la séance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>La question.</strong> Le PIB a augmenté. Est-ce la
+production, ou les prix ?</p>
+</div>
+<div class="etape">
+<div class="petit">
+<table>
+<colgroup>
+<col style="width: 82%" />
+<col style="width: 8%" />
+<col style="width: 8%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Ce que l’on fait</th>
+<th style="text-align: center;">Chapitre</th>
+<th style="text-align: center;">Durée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Accueil, retour sur les exercices</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">10 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Matrices : créer, extraire</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: center;">13 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Listes : la boîte et son contenu</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: center;">7 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Facteurs ; à retenir</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: center;">14 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Créer, extraire, filtrer</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: center;">22 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Créer une variable, lire un fichier</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: center;">10 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Croissance nominale et réelle, à la main ;
+à retenir</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: center;">9 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Question de sortie, travail à faire</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">5 min</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>La question de départ (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un vecteur contient <strong>une</strong> variable, d’<strong>un
+seul</strong> type. Trois situations courantes lui échappent.</p>
+</div>
+<div class="etape">
+<ol type="1">
+<li>Les ventes de trois produits sur quatre trimestres : douze nombres,
+organisés en lignes et en colonnes.</li>
+<li>La fiche d’une entreprise : un nom, un chiffre d’affaires, un
+effectif, une série de ventes. Des informations de types et de longueurs
+différents.</li>
+<li>Le secteur d’activité de six entreprises : un texte, mais qui ne
+prend que quelques valeurs possibles, et que l’on veut dénombrer.</li>
+</ol>
+</div>
+<div class="etape">
+<p>R propose une structure pour chacune : la <strong>matrice</strong>,
+la <strong>liste</strong>, le <strong>facteur</strong>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>La question de départ (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Dimensions</th>
+<th>Types mêlés ?</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vecteur</td>
+<td>1</td>
+<td>Non</td>
+<td>Une variable, une série</td>
+</tr>
+<tr>
+<td>Matrice</td>
+<td>2</td>
+<td>Non</td>
+<td>Un tableau de nombres, l’algèbre linéaire</td>
+</tr>
+<tr>
+<td>Tableau (<em>array</em>)</td>
+<td>3 ou plus</td>
+<td>Non</td>
+<td>Un tableau à plusieurs entrées</td>
+</tr>
+<tr>
+<td>Liste</td>
+<td>1</td>
+<td>Oui</td>
+<td>Des objets quelconques réunis</td>
+</tr>
+<tr>
+<td>Facteur</td>
+<td>1</td>
+<td>—</td>
+<td>Une variable qualitative</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>La question de départ (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Structure</th>
+<th>Dimensions</th>
+<th>Types mêlés ?</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tableau de données</td>
+<td>2</td>
+<td>Oui, par colonne</td>
+<td>Un jeu de données ; chapitre 8</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>Créer une matrice (1/7)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>matrix()</code> range un vecteur en lignes et en colonnes.
+<strong>Le remplissage se fait colonne par colonne</strong>, sauf si
+l’on demande <code>byrow = TRUE</code>.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 7.1 (Matrice)">
+<p>Une matrice à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+lignes et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+colonnes est un tableau de nombres
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">m_{ij}</annotation></semantics></math>,
+où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+est le numéro de la ligne et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+celui de la colonne :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>m</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mn>11</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mn>12</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>⋯</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mrow><mn>1</mn><mi>p</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mn>21</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mn>22</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>⋯</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mrow><mn>2</mn><mi>p</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mo>⋱</mo></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mrow><mi>n</mi><mn>1</mn></mrow></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mrow><mi>n</mi><mn>2</mn></mrow></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>⋯</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>m</mi><mrow><mi>n</mi><mi>p</mi></mrow></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.1)</mtext></mrow><annotation encoding="application/x-tex">
+M = (m_{ij}) = \begin{pmatrix}
+m_{11} &amp; m_{12} &amp; \cdots &amp; m_{1p} \\
+m_{21} &amp; m_{22} &amp; \cdots &amp; m_{2p} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+m_{n1} &amp; m_{n2} &amp; \cdots &amp; m_{np}
+\end{pmatrix} \qquad \text{(7.1)}
+</annotation></semantics></math></p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>Extraire : deux indices (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une matrice a deux dimensions : on écrit
+<code>m[ligne, colonne]</code>. <strong>Laisser un indice vide signifie
+« tout »</strong>. Toutes les formes d’indice du chapitre 6 restent
+valables.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 7.2 (Sous-matrice)">
+<p>Pour une suite
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+d’indices de lignes et une suite
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+d’indices de colonnes :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mrow><mi>I</mi><mo>,</mo><mi>J</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>m</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mo stretchy="false" form="postfix">)</mo><mrow><mi>i</mi><mo>∈</mo><mi>I</mi><mo>,</mo><mspace width="0.278em"></mspace><mi>j</mi><mo>∈</mo><mi>J</mi></mrow></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.3)</mtext></mrow><annotation encoding="application/x-tex">
+M_{I,J} = (m_{ij})_{i \in I,\; j \in J} \qquad \text{(7.3)}
+</annotation></semantics></math></p>
+<p>C’est la définition 6.1, appliquée aux deux dimensions. Un indice
+laissé vide désigne toutes les lignes, ou toutes les colonnes.</p>
+</div>
+</div>
+<div class="etape">
+<p>À la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>23</mn></msub><mo>=</mo><mn>85</mn></mrow><annotation encoding="application/x-tex">v_{23} = 85</annotation></semantics></math>
+; la ligne 1 est (120, 135, 128, 150) ; la colonne 4 est (150, 95, 90) ;
+avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">I = (1, 2)</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">J = (1, 4)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mo>,</mo><mi>J</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>120</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>150</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>80</mn></mtd><mtd columnalign="center" style="text-align: center"><mn>95</mn></mtd></mtr></mtable><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_{I,J} = \begin{pmatrix} 120 &amp; 150 \\ 80 &amp; 95 \end{pmatrix}</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>Extraire : deux indices (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">2</span>, <span class="dv">3</span>]                  <span class="co"># ligne 2, colonne 3</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.5">
+<pre><code>[1] 85</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="st">&quot;B&quot;</span>, <span class="st">&quot;T3&quot;</span>]             <span class="co"># la même case, par les noms</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.6">
+<pre><code>[1] 85</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>Extraire : deux indices (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">1</span>, ]                   <span class="co"># toute la ligne 1 : le produit A</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.7">
+<pre><code> T1  T2  T3  T4 
+120 135 128 150 </code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ventes[, <span class="st">&quot;T4&quot;</span>]                <span class="co"># toute la colonne T4</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.8">
+<pre><code>  A   B   C 
+150  95  90 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Matrices : créer, extraire · ch. 7">
+<h2>Extraire : deux indices (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>ventes[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>)]          <span class="co"># une sous-matrice</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.9">
+<pre><code>   T1  T4
+A 120 150
+B  80  95</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Extraire une seule ligne ou une seule colonne renvoie un
+<strong>vecteur</strong>. Pour conserver une matrice à une colonne, on
+ajoute <code>drop = FALSE</code> :
+<code>ventes[, 1, drop = FALSE]</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Listes : la boîte et son contenu · ch. 7">
+<h2>Extraire : la boîte et son contenu (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Renvoie</th>
+<th>Image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fiche$ca</code></td>
+<td>L’<strong>élément</strong> nommé <code>ca</code></td>
+<td>Le contenu d’un tiroir</td>
+</tr>
+<tr>
+<td><code>fiche[["ca"]]</code></td>
+<td>Le même élément</td>
+<td>Le contenu d’un tiroir</td>
+</tr>
+<tr>
+<td><code>fiche["ca"]</code></td>
+<td>Une <strong>liste</strong> à un élément</td>
+<td>Le tiroir lui-même</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>À la main : l’élément <code>ca</code> est le nombre 4 800 000 ; la
+sous-liste selon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+= (ca) est une liste à un élément, qui contient ce nombre ; l’élément
+<code>ventes</code> est (120, 135, 128), dont le deuxième terme est
+135.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.20" lang="R">
+<div class="sourceCode" id="cb39"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>fiche<span class="sc">$</span>ca                      <span class="co"># le nombre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.20">
+<pre><code>[1] 4800000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Listes : la boîte et son contenu · ch. 7">
+<h2>Extraire : la boîte et son contenu (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.21" lang="R">
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>fiche[[<span class="st">&quot;ca&quot;</span>]]                 <span class="co"># le même nombre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.21">
+<pre><code>[1] 4800000</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.22" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>fiche[<span class="st">&quot;ca&quot;</span>]                   <span class="co"># une liste qui contient ce nombre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.22">
+<pre><code>$ca
+[1] 4800000</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Listes : la boîte et son contenu · ch. 7">
+<h2>Extraire : la boîte et son contenu (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.23" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>fiche<span class="sc">$</span>ventes[<span class="dv">2</span>]               <span class="co"># deuxième valeur du vecteur ventes</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.23">
+<pre><code>[1] 135</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On calcule sur le contenu, pas sur le tiroir :</p>
+</div>
+<div class="etape">
+<p>La multiplication est définie sur les nombres, pas sur les listes :
+la sous-liste multipliée par 2 n’a pas de sens.</p>
+</div>
+</section>
+<section class="diapo" data-section="Listes : la boîte et son contenu · ch. 7">
+<h2>Extraire : la boîte et son contenu (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.24" lang="R">
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>fiche[<span class="st">&quot;ca&quot;</span>] <span class="sc">*</span> <span class="dv">2</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 7.24">
+<pre><code>Error in `fiche[&quot;ca&quot;] * 2`:
+! non-numeric argument to binary operator</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>$</code> est la forme la plus courante. <code>[[ ]]</code> sert
+quand le nom est dans une variable, ou quand on désigne l’élément par sa
+position.</p>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (1/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le secteur de six entreprises est un texte. Le convertir en facteur
+indique à R qu’il s’agit d’une variable qualitative, dont les valeurs
+possibles forment un ensemble fini.</p>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (2/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 7.5 (Facteur, effectifs, fréquences)">
+<p>Soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msub><mi>m</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>m</mi><mi>K</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{m_1, \dots, m_K\}</annotation></semantics></math>
+l’ensemble des <strong>modalités</strong>, rangées dans un ordre fixé.
+Un facteur de longueur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+est la suite des <strong>codes</strong></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>i</mi></msub><mo>=</mo><mi>k</mi><mspace width="1.0em"></mspace><mrow><mtext mathvariant="normal">si l’observation </mtext><mspace width="0.333em"></mspace></mrow><mi>i</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> a la modalité </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>m</mi><mi>k</mi></msub><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.8)</mtext></mrow><annotation encoding="application/x-tex">
+c_i = k \quad \text{si l&#39;observation } i \text{ a la modalité } m_k \qquad \text{(7.8)}
+</annotation></semantics></math></p>
+<p>L’effectif et la fréquence de la modalité
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>k</mi></msub><annotation encoding="application/x-tex">m_k</annotation></semantics></math>
+sont</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>k</mi></msub><mo>=</mo><mi>#</mi><mo stretchy="false" form="prefix">{</mo><mspace width="0.167em"></mspace><mi>i</mi><mspace width="0.278em"></mspace><mo>:</mo><mspace width="0.278em"></mspace><msub><mi>c</mi><mi>i</mi></msub><mo>=</mo><mi>k</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>f</mi><mi>k</mi></msub><mo>=</mo><mfrac><msub><mi>n</mi><mi>k</mi></msub><mi>n</mi></mfrac><mo>,</mo><mspace width="2.0em"></mspace><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>K</mi></munderover><msub><mi>n</mi><mi>k</mi></msub><mo>=</mo><mi>n</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7.9)</mtext></mrow><annotation encoding="application/x-tex">
+n_k = \#\{\, i \; : \; c_i = k \,\}, \qquad f_k = \frac{n_k}{n}, \qquad \sum_{k=1}^{K} n_k = n \qquad \text{(7.9)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p>À la main, pour les six secteurs. Les modalités, par ordre
+alphabétique : agriculture (1), industrie (2), services (3).</p>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (3/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math></th>
+<th style="text-align: center;">1</th>
+<th style="text-align: center;">2</th>
+<th style="text-align: center;">3</th>
+<th style="text-align: center;">4</th>
+<th style="text-align: center;">5</th>
+<th style="text-align: center;">6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secteur</td>
+<td style="text-align: center;">industrie</td>
+<td style="text-align: center;">services</td>
+<td style="text-align: center;">agriculture</td>
+<td style="text-align: center;">services</td>
+<td style="text-align: center;">industrie</td>
+<td style="text-align: center;">services</td>
+</tr>
+<tr>
+<td>Code
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>i</mi></msub><annotation encoding="application/x-tex">c_i</annotation></semantics></math></td>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">3</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Effectifs : 1, 2, 3. Fréquences :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mn>6</mn><mo>=</mo><mn>16</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">1/6 = 16{,}7\,\%</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>/</mi><mn>6</mn><mo>=</mo><mn>33</mn><mo>,</mo><mn>3</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">2/6 = 33{,}3\,\%</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>/</mi><mn>6</mn><mo>=</mo><mn>50</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">3/6 = 50\,\%</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (4/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.26" lang="R">
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>secteur <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;industrie&quot;</span>, <span class="st">&quot;services&quot;</span>, <span class="st">&quot;agriculture&quot;</span>,</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>             <span class="st">&quot;services&quot;</span>, <span class="st">&quot;industrie&quot;</span>, <span class="st">&quot;services&quot;</span>)</span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="fu">factor</span>(secteur)</span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>f</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.26">
+<pre><code>[1] industrie   services    agriculture services    industrie   services   
+Levels: agriculture industrie services</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (5/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.27" lang="R">
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">levels</span>(f)                     <span class="co"># les modalités, par ordre alphabétique</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.27">
+<pre><code>[1] &quot;agriculture&quot; &quot;industrie&quot;   &quot;services&quot;   </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (6/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.28" lang="R">
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(f)                      <span class="co"># effectifs par modalité</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.28">
+<pre><code>f
+agriculture   industrie    services 
+          1           2           3 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (7/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.29" lang="R">
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">prop.table</span>(<span class="fu">table</span>(f)) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>)   <span class="co"># fréquences en %</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.29">
+<pre><code>f
+agriculture   industrie    services 
+       16.7        33.3        50.0 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>table()</code> dresse le tableau des effectifs ;
+<code>prop.table()</code> le convertit en fréquences.</p>
+</div>
+<div class="etape">
+<p>En mémoire, un facteur est un vecteur d’<strong>entiers</strong>,
+accompagné de la liste des modalités : chaque valeur est le rang de sa
+modalité.</p>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>Une variable qualitative (8/8)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 7.30" lang="R">
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">as.integer</span>(f)                 <span class="co"># agriculture = 1, industrie = 2, services = 3</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 7.30">
+<pre><code>[1] 2 3 1 3 2 3</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Facteurs ; à retenir · ch. 7">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Une <strong>matrice</strong> se lit avec deux indices,
+<code>m[ligne, colonne]</code> ; un indice vide veut dire « tout ».</li>
+<li><code>matrix()</code> remplit <strong>par colonnes</strong> ;
+<code>byrow = TRUE</code> pour remplir par lignes.</li>
+<li><code>*</code> est le produit terme à terme ; <code>%*%</code> le
+produit matriciel.</li>
+<li>Un vecteur est recyclé <strong>en descendant les colonnes</strong>
+d’une matrice : pour opérer par colonne, utiliser
+<code>sweep()</code>.</li>
+<li>Une <strong>liste</strong> réunit des objets de natures différentes
+; <code>$</code> et <code>[[ ]]</code> donnent le contenu,
+<code>[ ]</code> donne une liste.</li>
+<li>Un <strong>facteur</strong> représente une variable qualitative ;
+<code>levels</code> fixe les modalités et leur ordre ;
+<code>table()</code> donne les effectifs.</li>
+<li><code>cut()</code> découpe une variable quantitative en
+classes.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les données d’une étude se présentent presque toujours ainsi : une
+<strong>ligne par individu</strong> (un pays, une entreprise, une année)
+et une <strong>colonne par variable</strong>. Les variables ne sont pas
+toutes du même type : un nom, un montant, une réponse oui/non.</p>
+</div>
+<div class="etape">
+<p>Une matrice ne convient pas, puisqu’elle n’admet qu’un type. Une
+liste admet tout, mais n’a pas de lignes. Le <strong>tableau de
+données</strong> réunit les deux : c’est une liste de vecteurs de même
+longueur, présentée comme un tableau.</p>
+</div>
+<div class="etape">
+<p>Ce chapitre est aussi celui du <strong>premier fichier réel</strong>
+: les données macroéconomiques de Longley, seize années de l’économie
+des États-Unis.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Créer un tableau de données (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On donne les colonnes, sous la forme <code>nom = vecteur</code>.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 8.1 (Tableau de données)">
+<p>Un tableau de données à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+observations et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+variables est une liste de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+vecteurs de même longueur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msup><mi>x</mi><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>,</mo><mi>…</mi><mo>,</mo><msup><mi>x</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">D = (x^{(1)}, \dots, x^{(p)})</annotation></semantics></math>.
+On le présente en tableau, où
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">x_{ij}</annotation></semantics></math>
+est la valeur de la variable
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+pour l’observation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"></mtd><mtd columnalign="center" style="text-align: center"><mrow><mtext mathvariant="normal">variable </mtext><mspace width="0.333em"></mspace></mrow><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><mrow><mtext mathvariant="normal">variable </mtext><mspace width="0.333em"></mspace></mrow><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><mi>⋯</mi></mtd><mtd columnalign="center" style="text-align: center"><mrow><mtext mathvariant="normal">variable </mtext><mspace width="0.333em"></mspace></mrow><mi>p</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mtext mathvariant="normal">observation </mtext><mspace width="0.333em"></mspace></mrow><mn>1</mn></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mn>11</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mn>12</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>⋯</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mrow><mn>1</mn><mi>p</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mtext mathvariant="normal">observation </mtext><mspace width="0.333em"></mspace></mrow><mn>2</mn></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mn>21</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mn>22</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>⋯</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mrow><mn>2</mn><mi>p</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mtext mathvariant="normal">observation </mtext><mspace width="0.333em"></mspace></mrow><mi>n</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mrow><mi>n</mi><mn>1</mn></mrow></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mrow><mi>n</mi><mn>2</mn></mrow></msub></mtd><mtd columnalign="center" style="text-align: center"><mi>⋯</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>x</mi><mrow><mi>n</mi><mi>p</mi></mrow></msub></mtd></mtr></mtable><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8.1)</mtext></mrow><annotation encoding="application/x-tex">
+D = \begin{array}{c|cccc}
+ &amp; \text{variable } 1 &amp; \text{variable } 2 &amp; \cdots &amp; \text{variable } p \\ \hline
+\text{observation } 1 &amp; x_{11} &amp; x_{12} &amp; \cdots &amp; x_{1p} \\
+\text{observation } 2 &amp; x_{21} &amp; x_{22} &amp; \cdots &amp; x_{2p} \\
+\vdots &amp; \vdots &amp; \vdots &amp; &amp; \vdots \\
+\text{observation } n &amp; x_{n1} &amp; x_{n2} &amp; \cdots &amp; x_{np}
+\end{array} \qquad \text{(8.1)}
+</annotation></semantics></math></p>
+<p>Une colonne est d’un seul type ; deux colonnes peuvent être de types
+différents.</p>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Créer un tableau de données (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Avec les valeurs de l’exemple,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">n = 4</annotation></semantics></math>
+pays et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">p = 4</annotation></semantics></math>
+variables :</p>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: center;">nom (texte)</th>
+<th style="text-align: right;">pib (réel)</th>
+<th style="text-align: right;">population (réel)</th>
+<th style="text-align: center;">cotier (logique)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: center;">vrai</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: center;">B</td>
+<td style="text-align: right;">120</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: center;">faux</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align: center;">C</td>
+<td style="text-align: right;">450</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: center;">vrai</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align: center;">D</td>
+<td style="text-align: right;">210</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: center;">vrai</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Créer un tableau de données (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>pays <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">nom        =</span> <span class="fu">c</span>(<span class="st">&quot;A&quot;</span>, <span class="st">&quot;B&quot;</span>, <span class="st">&quot;C&quot;</span>, <span class="st">&quot;D&quot;</span>),</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>                   <span class="at">pib        =</span> <span class="fu">c</span>(<span class="dv">300</span>, <span class="dv">120</span>, <span class="dv">450</span>, <span class="dv">210</span>),    <span class="co"># milliards</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                   <span class="at">population =</span> <span class="fu">c</span>(<span class="dv">40</span>, <span class="dv">12</span>, <span class="dv">90</span>, <span class="dv">35</span>),        <span class="co"># millions</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                   <span class="at">cotier     =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>pays</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.1">
+<pre><code>  nom pib population cotier
+1   A 300         40   TRUE
+2   B 120         12  FALSE
+3   C 450         90   TRUE
+4   D 210         35   TRUE</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Toutes les colonnes doivent avoir la même longueur ; sinon, R refuse
+avec <code>arguments imply differing number of rows</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Une variable (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La variable
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+est le vecteur
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mrow><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow></msup><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mrow><mn>1</mn><mi>j</mi></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>n</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x^{(j)} = (x_{1j}, \dots, x_{nj})</annotation></semantics></math>,
+la colonne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+de (8.1). À la main : la variable pib est (300, 120, 450, 210) ; sa
+moyenne est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>080</mn><mi>/</mi><mn>4</mn><mo>=</mo><mn>270</mn></mrow><annotation encoding="application/x-tex">1\,080/4 = 270</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>pays<span class="sc">$</span>pib                      <span class="co"># le vecteur de la variable pib</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.5">
+<pre><code>[1] 300 120 450 210</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Une variable (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(pays<span class="sc">$</span>pib)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.6">
+<pre><code>[1] 270</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>pays[[<span class="st">&quot;pib&quot;</span>]]                 <span class="co"># écriture équivalente</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.7">
+<pre><code>[1] 300 120 450 210</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>pays$pib</code> est un vecteur ordinaire : tout ce qui a été vu
+aux chapitres 5 et 6 s’applique. C’est l’écriture la plus fréquente de
+ce cours.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Des lignes et des colonnes (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Comme pour une matrice : <code>d[lignes, colonnes]</code>, un indice
+vide signifiant « tout ».</p>
+</div>
+<div class="etape">
+<p>C’est la sous-matrice (7.3), appliquée au tableau :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>I</mi><mo>,</mo><mi>J</mi></mrow></msub><annotation encoding="application/x-tex">D_{I,J}</annotation></semantics></math>.
+À la main : la ligne 2 est (B, 120, 12, faux) ; les colonnes nom et pib
+forment un tableau de 4 lignes et 2 colonnes ; la case (2, pib) vaut
+120.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.8" lang="R">
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="dv">2</span>, ]                     <span class="co"># la deuxième observation</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.8">
+<pre><code>  nom pib population cotier
+2   B 120         12  FALSE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Des lignes et des colonnes (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.9" lang="R">
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>pays[, <span class="fu">c</span>(<span class="st">&quot;nom&quot;</span>, <span class="st">&quot;pib&quot;</span>)]       <span class="co"># deux variables</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.9">
+<pre><code>  nom pib
+1   A 300
+2   B 120
+3   C 450
+4   D 210</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Des lignes et des colonnes (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.10" lang="R">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>pays[<span class="dv">2</span>, <span class="st">&quot;pib&quot;</span>]                <span class="co"># une case</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.10">
+<pre><code>[1] 120</code></pre>
+</div>
+</div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Écriture</th>
+<th>Renvoie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>d$x</code>, <code>d[["x"]]</code>, <code>d[, "x"]</code></td>
+<td>Le <strong>vecteur</strong> de la variable</td>
+</tr>
+<tr>
+<td><code>d["x"]</code>, <code>d[, c("x", "y")]</code></td>
+<td>Un <strong>tableau</strong> réduit à ces variables</td>
+</tr>
+<tr>
+<td><code>d[i, ]</code></td>
+<td>Un tableau réduit à ces lignes</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Filtrer des observations (1/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On place une condition à la place des lignes. <strong>La virgule est
+indispensable.</strong></p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 8.2 (Filtre)">
+<p>Pour une condition
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+portant sur les variables d’une observation, le tableau filtré est formé
+des lignes de</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mspace width="0.167em"></mspace><mi>i</mi><mspace width="0.278em"></mspace><mo>:</mo><mspace width="0.278em"></mspace><mi>P</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mrow><mi>i</mi><mn>1</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>p</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> est vraie</mtext></mrow><mspace width="0.167em"></mspace><mo stretchy="false" form="postfix">}</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8.2)</mtext></mrow><annotation encoding="application/x-tex">
+I = \{\, i \; : \; P(x_{i1}, \dots, x_{ip}) \text{ est vraie} \,\} \qquad \text{(8.2)}
+</annotation></semantics></math></p>
+<p>C’est la sélection par condition (6.2), appliquée aux lignes.</p>
+</div>
+</div>
+<div class="etape">
+<p>À la main :</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Filtrer des observations (2/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th
+style="text-align: center;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math></th>
+<th style="text-align: center;">nom</th>
+<th style="text-align: right;">pib</th>
+<th style="text-align: center;">pib
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&gt;</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">&gt; 200</annotation></semantics></math></th>
+<th style="text-align: center;">cotier</th>
+<th style="text-align: center;">les deux</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">A</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: center;">V</td>
+<td style="text-align: center;">V</td>
+<td style="text-align: center;">V</td>
+</tr>
+<tr>
+<td style="text-align: center;">2</td>
+<td style="text-align: center;">B</td>
+<td style="text-align: right;">120</td>
+<td style="text-align: center;">F</td>
+<td style="text-align: center;">F</td>
+<td style="text-align: center;">F</td>
+</tr>
+<tr>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">C</td>
+<td style="text-align: right;">450</td>
+<td style="text-align: center;">V</td>
+<td style="text-align: center;">V</td>
+<td style="text-align: center;">V</td>
+</tr>
+<tr>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;">D</td>
+<td style="text-align: right;">210</td>
+<td style="text-align: center;">V</td>
+<td style="text-align: center;">V</td>
+<td style="text-align: center;">V</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">I = \{1, 3, 4\}</annotation></semantics></math>
+dans les deux cas : les pays A, C et D.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Filtrer des observations (3/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.11" lang="R">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>pays[pays<span class="sc">$</span>pib <span class="sc">&gt;</span> <span class="dv">200</span>, ]                              <span class="co"># pays dont le PIB dépasse 200</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.11">
+<pre><code>  nom pib population cotier
+1   A 300         40   TRUE
+3   C 450         90   TRUE
+4   D 210         35   TRUE</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Filtrer des observations (4/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.12" lang="R">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>pays[pays<span class="sc">$</span>pib <span class="sc">&gt;</span> <span class="dv">200</span> <span class="sc">&amp;</span> pays<span class="sc">$</span>cotier, <span class="fu">c</span>(<span class="st">&quot;nom&quot;</span>, <span class="st">&quot;pib&quot;</span>)] <span class="co"># deux conditions, deux variables</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.12">
+<pre><code>  nom pib
+1   A 300
+3   C 450
+4   D 210</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La lecture se fait de l’intérieur vers l’extérieur :
+<code>pays$pib &gt; 200</code> est un vecteur logique, une réponse par
+ligne ; placé en position de lignes, il garde celles où la réponse est
+<code>TRUE</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer, extraire, filtrer · ch. 8">
+<h2>Filtrer des observations (5/5)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre warning" data-title="La virgule oubliée">
+<p><code>pays[pays$pib &gt; 200]</code>, sans virgule, ne provoque pas
+d’erreur : R interprète le filtre comme une sélection de
+<strong>colonnes</strong>. Le résultat est un tableau qui a l’air normal
+et qui est faux.</p>
+</div>
+</div>
+<div class="etape">
+<p>Le nom du tableau se répète à chaque condition, ce qui alourdit
+l’écriture. <code>subset(pays, pib &gt; 200)</code> est un raccourci de
+R de base ; le chapitre 20 présentera des outils plus commodes. On
+apprend d’abord la forme à crochets, parce qu’elle montre ce qui se
+passe.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Créer une variable, lire un fichier · ch. 8">
+<h2>Ajouter, renommer, supprimer une variable (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 8.3 (Variable calculée)">
+<p>Une variable calculée est une colonne nouvelle, obtenue en appliquant
+une même fonction à chaque observation :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mrow><mi>i</mi><mo>,</mo><mi>p</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mrow><mi>i</mi><mn>1</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mrow><mi>i</mi><mi>p</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8.3)</mtext></mrow><annotation encoding="application/x-tex">
+x_{i,p+1} = f(x_{i1}, \dots, x_{ip}), \qquad i = 1, \dots, n \qquad \text{(8.3)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p>À la main, pour le PIB par habitant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mtext mathvariant="normal">pib</mtext><mi>/</mi><mtext mathvariant="normal">population</mtext></mrow><annotation encoding="application/x-tex">f = \text{pib}/\text{population}</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>300</mn><mi>/</mi><mn>40</mn><mo>=</mo><mn>7</mn><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">300/40 = 7{,}5</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>120</mn><mi>/</mi><mn>12</mn><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">120/12 = 10</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>450</mn><mi>/</mi><mn>90</mn><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">450/90 = 5</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>210</mn><mi>/</mi><mn>35</mn><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">210/35 = 6</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Créer une variable, lire un fichier · ch. 8">
+<h2>Ajouter, renommer, supprimer une variable (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.15" lang="R">
+<div class="sourceCode" id="cb29"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>pays<span class="sc">$</span>pib_hab <span class="ot">&lt;-</span> pays<span class="sc">$</span>pib <span class="sc">/</span> pays<span class="sc">$</span>population    <span class="co"># nouvelle variable, calculée terme à terme</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>pays</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.15">
+<pre><code>  nom pib population cotier pib_hab
+1   A 300         40   TRUE     7.5
+2   B 120         12  FALSE    10.0
+3   C 450         90   TRUE     5.0
+4   D 210         35   TRUE     6.0</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Créer une variable, lire un fichier · ch. 8">
+<h2>Ajouter, renommer, supprimer une variable (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.16" lang="R">
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(pays)[<span class="fu">names</span>(pays) <span class="sc">==</span> <span class="st">&quot;population&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;pop&quot;</span>   <span class="co"># renommer, en désignant par le nom</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>pays<span class="sc">$</span>cotier <span class="ot">&lt;-</span> <span class="cn">NULL</span>                                 <span class="co"># supprimer</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(pays)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 8.16">
+<pre><code>[1] &quot;nom&quot;     &quot;pib&quot;     &quot;pop&quot;     &quot;pib_hab&quot;</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La création d’une variable par calcul sur d’autres est l’opération la
+plus courante de l’analyse de données.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer une variable, lire un fichier · ch. 8">
+<h2>Le fichier</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le fichier <code>data/longley.csv</code> contient sept variables
+macroéconomiques des États-Unis, de 1947 à 1962. Ces données sont celles
+de Longley (Longley, 1967), livrées avec R ; leur description figure sur
+la page Jeux de données.</p>
+</div>
+<div class="etape">
+<div class="textebrut">
+<pre><code>&quot;GNP.deflator&quot;,&quot;GNP&quot;,&quot;Unemployed&quot;,&quot;Armed.Forces&quot;,&quot;Population&quot;,&quot;Year&quot;,&quot;Employed&quot;
+83,234.289,235.6,159,107.608,1947,60.323
+88.5,259.426,232.5,145.6,108.632,1948,61.122</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>La première ligne donne les noms des variables. Les valeurs sont
+séparées par des virgules, et le séparateur décimal est le point.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer une variable, lire un fichier · ch. 8">
+<h2>La lecture (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Lire un fichier CSV, c’est appliquer la définition 8.1 à l’envers :
+la ligne 1 donne les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+noms ; chaque ligne suivante, coupée aux virgules, donne les
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+valeurs d’une observation.</p>
+</div>
+<div class="etape">
+<p>À la main, la deuxième ligne du fichier, coupée aux six virgules,
+donne sept valeurs : 83 ; 234,289 ; 235,6 ; 159 ; 107,608 ; 1947 ;
+60,323. C’est l’observation 1 : <code>GNP.deflator</code> = 83,
+<code>GNP</code> = 234,289, …, <code>Year</code> = 1947,
+<code>Employed</code> = 60,323.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 8.17" lang="R">
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>longley <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">&quot;data/longley.csv&quot;</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p>Le chemin est <strong>relatif au dossier du projet</strong> : il faut
+avoir ouvert le projet par son fichier <code>.Rproj</code>.
+<code>read.csv()</code> renvoie un tableau de données, que l’on range
+sous un nom.</p>
+</div>
+</section>
+<section class="diapo" data-section="Créer une variable, lire un fichier · ch. 8">
+<h2>La lecture (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Argument de <code>read.csv()</code></th>
+<th>Rôle</th>
+<th>Valeur par défaut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file</code></td>
+<td>Chemin du fichier</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>header</code></td>
+<td>La première ligne contient-elle les noms ?</td>
+<td><code>TRUE</code></td>
+</tr>
+<tr>
+<td><code>sep</code></td>
+<td>Séparateur de colonnes</td>
+<td><code>","</code></td>
+</tr>
+<tr>
+<td><code>dec</code></td>
+<td>Séparateur décimal</td>
+<td><code>"."</code></td>
+</tr>
+<tr>
+<td><code>na.strings</code></td>
+<td>Textes à lire comme valeurs manquantes</td>
+<td><code>"NA"</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Croissance nominale et réelle, à la main ; à retenir · ch. 8">
+<h2>Application économique : croissance nominale et croissance
+réelle</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Le fichier donne le produit national brut
+en valeur (<code>GNP</code>) et son déflateur, un indice de prix de base
+100 en 1954 (<code>GNP.deflator</code>). On veut distinguer la
+croissance <strong>nominale</strong> de la croissance
+<strong>réelle</strong>, et repérer les années de recul.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Croissance nominale et réelle, à la main ; à retenir · ch. 8">
+<h2>Les formules</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Le produit en volume, aux prix de 1954, s’obtient en divisant la
+valeur par l’indice de prix :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Y</mi><mi>t</mi><mtext mathvariant="normal">réel</mtext></msubsup><mo>=</mo><mfrac><msub><mi>Y</mi><mi>t</mi></msub><msub><mi>P</mi><mi>t</mi></msub></mfrac><mo>×</mo><mn>100</mn><mspace width="2.0em"></mspace><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>Y</mi><mi>t</mi></msub><mo>−</mo><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><msub><mi>Y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub></mfrac><mo>×</mo><mn>100</mn><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8.5)</mtext></mrow><annotation encoding="application/x-tex">
+Y_t^{\text{réel}} = \frac{Y_t}{P_t} \times 100
+\qquad
+g_t = \frac{Y_t - Y_{t-1}}{Y_{t-1}} \times 100 \qquad \text{(8.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le taux d’inflation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>π</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\pi_t</annotation></semantics></math>
+est le taux de variation (8.5) de l’indice
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>t</mi></msub><annotation encoding="application/x-tex">P_t</annotation></semantics></math>.
+Les trois taux sont liés : comme
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>t</mi></msub><mo>=</mo><msubsup><mi>Y</mi><mi>t</mi><mtext mathvariant="normal">réel</mtext></msubsup><mo>×</mo><msub><mi>P</mi><mi>t</mi></msub><mi>/</mi><mn>100</mn></mrow><annotation encoding="application/x-tex">Y_t = Y_t^{\text{réel}} \times P_t / 100</annotation></semantics></math>,</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>+</mo><msubsup><mi>g</mi><mi>t</mi><mtext mathvariant="normal">nominal</mtext></msubsup><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msubsup><mi>g</mi><mi>t</mi><mtext mathvariant="normal">réel</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>π</mi><mi>t</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8.6)</mtext></mrow><annotation encoding="application/x-tex">
+1 + g_t^{\text{nominal}} = \left( 1 + g_t^{\text{réel}} \right) \left( 1 + \pi_t \right) \qquad \text{(8.6)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>les taux étant écrits ici en fractions.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Croissance nominale et réelle, à la main ; à retenir · ch. 8">
+<h2>À la main, pour 1947 et 1948</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li>Produit réel :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>234</mn><mo>,</mo><mn>289</mn><mi>/</mi><mn>83</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>282</mn><mo>,</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">234{,}289 / 83 \times 100 = 282{,}3</annotation></semantics></math>
+en 1947 ;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>259</mn><mo>,</mo><mn>426</mn><mi>/</mi><mn>88</mn><mo>,</mo><mn>5</mn><mo>×</mo><mn>100</mn><mo>=</mo><mn>293</mn><mo>,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">259{,}426 / 88{,}5 \times 100 = 293{,}1</annotation></semantics></math>
+en 1948.</li>
+<li>Croissance nominale en 1948 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>259</mn><mo>,</mo><mn>426</mn><mo>−</mo><mn>234</mn><mo>,</mo><mn>289</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>234</mn><mo>,</mo><mn>289</mn><mo>=</mo><mn>10</mn><mo>,</mo><mn>7</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">(259{,}426 - 234{,}289)/234{,}289 = 10{,}7\,\%</annotation></semantics></math>.</li>
+<li>Croissance réelle en 1948 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>293</mn><mo>,</mo><mn>1</mn><mo>−</mo><mn>282</mn><mo>,</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>282</mn><mo>,</mo><mn>3</mn><mo>=</mo><mn>3</mn><mo>,</mo><mn>8</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">(293{,}1 - 282{,}3)/282{,}3 = 3{,}8\,\%</annotation></semantics></math>.</li>
+<li>Inflation en 1948 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>88</mn><mo>,</mo><mn>5</mn><mo>−</mo><mn>83</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>83</mn><mo>=</mo><mn>6</mn><mo>,</mo><mn>6</mn><mspace width="0.167em"></mspace><mi>%</mi></mrow><annotation encoding="application/x-tex">(88{,}5 - 83)/83 = 6{,}6\,\%</annotation></semantics></math>.</li>
+<li>Contrôle par (8.6) :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><mn>038</mn><mo>×</mo><mn>1</mn><mo>,</mo><mn>066</mn><mo>=</mo><mn>1</mn><mo>,</mo><mn>107</mn></mrow><annotation encoding="application/x-tex">1{,}038 \times 1{,}066 = 1{,}107</annotation></semantics></math>,
+soit bien 10,7 %.</li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Croissance nominale et réelle, à la main ; à retenir · ch. 8">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>Un <strong>tableau de données</strong> a une ligne par
+observation et une colonne par variable ; chaque colonne est un
+vecteur.</p></li>
+<li><p>On l’examine d’abord : <code>str()</code>, <code>dim()</code>,
+<code>head()</code>, <code>summary()</code>.</p></li>
+<li><p><code>d$x</code> donne le vecteur d’une variable ;
+<code>d[lignes, colonnes]</code> extrait une partie du tableau.</p></li>
+<li><p><strong>Filtrer</strong> : <code>d[condition, ]</code>, avec la
+virgule. <strong>Trier</strong> : <code>d[order(d$x), ]</code>.</p></li>
+<li><p><strong>Créer une variable</strong> :
+<code>d$nouvelle &lt;- calcul</code>.</p></li>
+<li><p><code>read.csv()</code> pour le format anglo-saxon,
+<code>read.csv2()</code> pour le format français.</p></li>
+<li><p>Après toute lecture : dimensions, types, premières lignes,
+valeurs manquantes.</p></li>
+<li><p>Les données d’origine ne sont jamais modifiées ; les résultats
+vont dans <code>sorties/</code>.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Séance 4">
+<h2>La question de sortie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Répondez par écrit, sans ordinateur, en deux
+minutes.</strong></p>
+</div>
+<div class="etape">
+<p><code>f &lt;- factor(c("10", "20", "10"))</code>. Que donne
+<code>as.numeric(f)</code> ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Séance 4">
+<h2>La question de sortie : la réponse</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>f &lt;- factor(c("10", "20", "10"))</code>. Que donne
+<code>as.numeric(f)</code> ?</p>
+</div>
+<div class="etape">
+<p><strong>Réponse.</strong> <code>1 2 1</code> : les numéros des
+modalités, pas les nombres. Il faut
+<code>as.numeric(as.character(f))</code>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Séance 4">
+<h2>Pour la prochaine séance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À lire</strong> : le produit de matrices (il revient à la
+séance 7), les coefficients techniques, le contrôle d’un fichier (fait
+au TP).</p>
+</div>
+<div class="etape">
+<p><strong>À faire</strong></p>
+</div>
+<div class="etape">
+<ul>
+<li>TD du chapitre 7 : exercices 3, 9 et 12.</li>
+<li>TD du chapitre 8 : exercices 3, 4, 8 et 12.</li>
+</ul>
+</div>
+<div class="etape">
+<p><strong>À préparer</strong> : refaire à la main le calcul d’un
+intérêt composé sur trois ans.</p>
+</div>
+</section>
+<div id="pied"><div id="barre"></div><div id="repere">R · séance 4</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance 6 · Les fonctions — présentation animée</title>
+<style>
+:root {
+  --fond:#05070A; --texte:#E6E9EE; --titre:#22D3EE; --discret:#94A3B8; --filet:#1E293B;
+  --fondcode:#0D1117; --cadrecode:#30363D; --barrecode:#161B22; --encrecode:#E6EDF3;
+  --fondsortie:#07130D; --vertsortie:#3FB950; --encresortie:#C9D1D9;
+  --fonderreur:#1A0B0B; --rougeerr:#FF7B72;
+  --bleunote:#58A6FF; --fondnote:#0B1826; --verttip:#3FB950; --fondtip:#08170F;
+  --rougewarn:#FF7B72; --fondwarn:#1F0E0E; --orregle:#E6B83A; --fondregle:#1B1606;
+  --magenta:#F472B6; --nuit:#1E2329; --or:#E6B83A;
+  --kw:#79C0FF; --st:#A5D6FF; --nb:#F2CC60; --co:#8B949E; --fu:#D2A8FF; --op:#FF7B72;
+}
+body.clair {
+  --fond:#FFFFFF; --texte:#1F2933; --titre:#1D5FD0; --discret:#6B7280; --filet:#D5DBE3;
+  --fondcode:#F6F8FB; --cadrecode:#C9D2DE; --barrecode:#E4E9F0; --encrecode:#1F2933;
+  --fondsortie:#F3FAF5; --vertsortie:#2F7D57; --encresortie:#374151;
+  --fonderreur:#FDF1EF; --rougeerr:#B3261E;
+  --bleunote:#1D5FD0; --fondnote:#EEF3FB; --verttip:#2F7D57; --fondtip:#EDF6F1;
+  --rougewarn:#C0392B; --fondwarn:#FDF0EE; --orregle:#A67C00; --fondregle:#FBF6E6;
+  --magenta:#B4235A;
+  --kw:#1F3A6E; --st:#2E7D32; --nb:#1D4ED8; --co:#9A6700; --fu:#1F3A6E; --op:#C2410C;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+body { font-family:"Fira Sans","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif; color:var(--texte); }
+#scene { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center;
+  background:var(--fond); overflow:hidden; transition:background .4s; }
+.diapo { position:absolute; inset:0; padding:26px 56px 46px 56px; opacity:0; visibility:hidden;
+  transform:translateX(40px); transition:opacity .35s ease, transform .35s ease, visibility 0s .35s; font-size:25px; line-height:1.34; }
+.diapo.avant { transform:translateX(-40px); }
+.diapo.active { opacity:1; visibility:visible; transform:none; transition:opacity .35s ease, transform .35s ease; }
+.diapo h2 { margin:0 0 6px 0; font-size:33px; font-weight:600; color:var(--titre); }
+.diapo h2 code { font-size:.92em; }
+.trait { height:3px; margin-bottom:14px; background:linear-gradient(to right, var(--titre) 0 130px, var(--filet) 130px 100%);
+  transform-origin:left; transform:scaleX(0); }
+.diapo.active .trait { transform:scaleX(1); transition:transform .6s ease .1s; }
+.etape { opacity:0; transform:translateY(16px); transition:opacity .45s ease, transform .45s ease; }
+.etape.vue { opacity:1; transform:none; }
+.etape.courante.zoom { animation:zoom .5s ease; }
+@keyframes zoom { from { transform:scale(.94); opacity:0; } to { transform:none; opacity:1; } }
+p { margin:.35em 0; }
+ul, ol { margin:.3em 0; padding-left:1.25em; }
+li { margin:.18em 0; }
+ul > li::marker { color:var(--titre); }
+ol > li::marker { color:var(--titre); font-weight:600; }
+.etape.courante li { animation:glisse .4s ease both; }
+.etape.courante li:nth-child(2) { animation-delay:.08s; } .etape.courante li:nth-child(3) { animation-delay:.16s; }
+.etape.courante li:nth-child(4) { animation-delay:.24s; } .etape.courante li:nth-child(5) { animation-delay:.32s; }
+.etape.courante li:nth-child(6) { animation-delay:.40s; } .etape.courante li:nth-child(7) { animation-delay:.48s; }
+@keyframes glisse { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+code { font-family:"Fira Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace; font-size:.9em; }
+pre { margin:0; white-space:pre-wrap; word-break:break-word; }
+pre code { font-size:19.5px; line-height:1.3; }
+.entree, .sortie, .erreur, .textebrut { border:1.5px solid var(--cadrecode); border-radius:5px; margin:9px 0 5px; overflow:hidden; background:var(--fondcode); }
+.entree::before, .sortie::before, .erreur::before { display:block; font:600 15px "Fira Mono",Consolas,monospace; padding:3px 12px; }
+.entree { position:relative; }
+.entree::before { content:"●●●  " attr(data-nom); background:var(--barrecode); color:var(--texte); letter-spacing:.02em; }
+.entree::after { content:attr(data-lang); position:absolute; right:12px; top:3px; font:700 15px "Fira Sans",sans-serif; color:var(--orregle); }
+.entree pre, .sortie pre, .erreur pre, .textebrut pre { padding:7px 14px 8px; color:var(--encrecode); }
+.sortie { background:var(--fondsortie); border-color:color-mix(in srgb, var(--vertsortie) 70%, var(--fond)); margin-top:3px; }
+.sortie::before { content:attr(data-nom); color:var(--vertsortie); background:color-mix(in srgb, var(--vertsortie) 20%, var(--fond)); }
+.sortie pre { color:var(--encresortie); }
+.erreur { background:var(--fonderreur); border-color:color-mix(in srgb, var(--rougeerr) 70%, var(--fond)); margin-top:3px; }
+.erreur::before { content:attr(data-nom) " — erreur"; color:var(--rougeerr); background:color-mix(in srgb, var(--rougeerr) 18%, var(--fond)); }
+.erreur pre { color:var(--rougeerr); }
+/* le code s'écrit ligne par ligne */
+.ligne { display:block; min-height:1.3em; }
+.etape.courante .entree .ligne { animation:ecrit .28s ease both; }
+@keyframes ecrit { from { opacity:0; clip-path:inset(0 100% 0 0); } to { opacity:1; clip-path:inset(0 0 0 0); } }
+.etape.courante .sortie, .etape.courante .erreur { animation:tombe .45s ease both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:none; } }
+.kw, .cf { color:var(--kw); font-weight:700; } .fu { color:var(--fu); font-weight:700; } .st, .ch, .ot { color:var(--st); }
+.dv, .fl, .cn, .at { color:var(--nb); } .co { color:var(--co); font-style:italic; } .op, .sc { color:var(--op); }
+.encadre { border-left:6px solid var(--bleunote); background:var(--fondnote); padding:8px 16px 9px; margin:10px 0; font-size:.93em; }
+.encadre::before { content:attr(data-title); display:block; font-weight:600; font-size:.88em; color:var(--bleunote); margin-bottom:2px; }
+.encadre.tip { border-color:var(--verttip); background:var(--fondtip); } .encadre.tip::before { color:var(--verttip); }
+.encadre.warning { border-color:var(--rougewarn); background:var(--fondwarn); } .encadre.warning::before { color:var(--rougewarn); }
+.encadre.important { border-color:var(--orregle); background:var(--fondregle); } .encadre.important::before { color:var(--orregle); }
+.encadre.theoreme { border-color:var(--verttip); background:var(--fondtip); } .encadre.theoreme::before { color:var(--verttip); }
+.encadre.exemple { border-color:var(--discret); background:color-mix(in srgb, var(--discret) 12%, var(--fond)); } .encadre.exemple::before { color:var(--discret); }
+.encadre.methode { border-color:#8b6fd1; background:color-mix(in srgb, #8b6fd1 12%, var(--fond)); } .encadre.methode::before { color:#8b6fd1; }
+.encadre.interpretation { border-color:#1A9E97; background:color-mix(in srgb, #1A9E97 12%, var(--fond)); } .encadre.interpretation::before { color:#1A9E97; }
+math[display="block"] { font-size:1.12em; display:block math; width:max-content; margin:.35em auto; } mtable { margin:.15em 0; }
+table { border-collapse:collapse; margin:8px auto; font-size:19px; line-height:1.25; }
+th { text-align:left; border-top:2px solid var(--discret); border-bottom:1.5px solid var(--discret); padding:4px 12px; color:var(--titre); font-weight:600; }
+td { padding:3px 12px; vertical-align:top; border-bottom:1px solid var(--filet); }
+tbody tr:last-child td { border-bottom:2px solid var(--discret); }
+.etape.courante tbody tr { animation:glisse .35s ease both; }
+.etape.courante tbody tr:nth-child(2) { animation-delay:.07s; } .etape.courante tbody tr:nth-child(3) { animation-delay:.14s; }
+.etape.courante tbody tr:nth-child(4) { animation-delay:.21s; } .etape.courante tbody tr:nth-child(5) { animation-delay:.28s; }
+.etape.courante tbody tr:nth-child(6) { animation-delay:.35s; } .etape.courante tbody tr:nth-child(n+7) { animation-delay:.42s; }
+.centre { text-align:center; } .centre img { height:400px; max-width:100%; background:#fff; border-radius:4px; padding:4px; }
+.legende { text-align:center; font-size:16px; color:var(--discret); margin-top:2px; }
+.petit { font-size:.9em; } .columns { display:flex; gap:40px; } .column { flex:1; }
+.math.display { display:block; text-align:center; margin:.5em 0; } math { font-size:1.08em; }
+.avous { margin:4px 0 8px; } .avous b { background:var(--magenta); color:#fff; padding:2px 12px; font-size:.85em; } .avous span { color:var(--discret); font-size:.8em; margin-left:10px; }
+.chaine { display:flex; align-items:center; justify-content:center; gap:10px; margin:16px 0; font-size:19px; }
+.chaine div { border:1.5px solid var(--titre); border-radius:5px; padding:8px 12px; text-align:center; background:var(--fondnote); min-width:150px; }
+.chaine i { color:var(--titre); font-style:normal; font-size:26px; }
+/* scène animée (Manim) */
+.diapo.video video { display:block; margin:0 auto; height:596px; border-radius:6px; background:#05070A; }
+/* page de titre */
+.diapo.titre { padding:0; background:var(--nuit); color:#fff; }
+body.clair .diapo.titre { background:linear-gradient(to bottom, var(--nuit) 0 214px, var(--or) 214px 220px, #fff 220px); color:#1F2933; }
+.titre .barres span { position:absolute; left:128px; height:17px; background:rgba(255,255,255,.17); transform-origin:left; transform:scaleX(0); }
+.titre.active .barres span { transform:scaleX(1); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
+.titre .bloc { position:absolute; right:446px; top:300px; width:740px; text-align:right; }
+.titre .sur { font-size:13px; letter-spacing:.25em; opacity:.85; }
+.titre h1 { margin:8px 0 6px; font-size:46px; line-height:1.15; color:var(--or); font-weight:700; }
+body.clair .titre h1 { color:#1F2933; }
+.titre .sous { font-size:21px; opacity:.85; }
+.titre .axe { position:absolute; left:850px; top:290px; width:2.5px; height:210px; background:currentColor; }
+.titre .niveau { position:absolute; left:880px; top:330px; font-weight:700; font-size:27px; border-bottom:2px solid currentColor; padding-bottom:3px; }
+.titre .annee { position:absolute; left:880px; top:384px; font-size:19px; }
+.titre .auteur { position:absolute; left:64px; bottom:66px; font-weight:700; font-size:20px; }
+.titre .univ { position:absolute; left:64px; bottom:38px; font-size:15px; opacity:.8; }
+.titre .aide { position:absolute; right:64px; bottom:38px; font-size:15px; opacity:.75; }
+/* pied */
+#pied { position:absolute; left:0; right:0; bottom:0; height:40px; font-size:13px; color:var(--discret); }
+#barre { position:absolute; left:0; top:0; height:3px; background:var(--titre); width:0; transition:width .35s; }
+#pied::before { content:""; position:absolute; left:0; right:0; top:1px; height:1px; background:var(--filet); }
+#repere { position:absolute; left:56px; top:13px; } #section { position:absolute; left:0; right:0; top:13px; text-align:center; }
+#compteur { position:absolute; right:56px; top:13px; color:var(--titre); }
+#aide { position:absolute; inset:0; background:rgba(0,0,0,.82); color:#fff; display:none; align-items:center; justify-content:center; font-size:24px; z-index:9; }
+#aide.vu { display:flex; } #aide table { font-size:22px; } #aide td { border:0; padding:6px 18px; } #aide td:first-child { color:var(--or); font-family:"Fira Mono",Consolas,monospace; }
+</style>
+</head>
+<body>
+<div id="scene">
+<div class="diapo titre" data-section=""><div class="barres"><span style="top:38px;left:128px;width:480px;opacity:1;transition-delay:0.00s"></span><span style="top:78px;left:192px;width:300px;opacity:1;transition-delay:0.12s"></span><span style="top:118px;left:192px;width:570px;opacity:1;transition-delay:0.24s"></span><span style="top:158px;left:256px;width:240px;opacity:1;transition-delay:0.36s"></span></div><div class="bloc"><div class="sur">PROGRAMMATION EN LANGAGE R</div><h1>Les fonctions</h1><div class="sous">Séance 6</div></div><div class="axe"></div><div class="niveau">M1 EQS</div><div class="annee">2026-2027</div><div class="auteur">Hicham Kebieche</div><div class="univ">Université Abderrahmane Mira de Béjaïa · Faculté des sciences économiques, commerciales et des sciences de gestion</div><div class="aide">→ pour avancer · ? pour l'aide</div></div>
+<section class="diapo" data-section="Séance 6">
+<h2>Le plan de la séance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>La question.</strong> Un projet rapporte pendant cinq ans.
+Vaut-il son prix ? Et si le taux change ?</p>
+</div>
+<div class="etape">
+<div class="petit">
+<table>
+<colgroup>
+<col style="width: 82%" />
+<col style="width: 8%" />
+<col style="width: 8%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Ce que l’on fait</th>
+<th style="text-align: center;">Chapitre</th>
+<th style="text-align: center;">Durée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Accueil, retour sur les exercices</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">10 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Écrire une fonction, la valeur
+renvoyée</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: center;">13 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Les arguments, les variables locales</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: center;">17 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">La valeur actuelle nette : formule, main,
+fonction</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: center;">13 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">À retenir</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: center;">2 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Une fonction est un objet ;
+<code>sapply()</code></td>
+<td style="text-align: center;">12</td>
+<td style="text-align: center;">16 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Par groupe : <code>tapply()</code> ;
+boucle, <em>apply</em> ou vectorisé</td>
+<td style="text-align: center;">12</td>
+<td style="text-align: center;">12 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">À retenir</td>
+<td style="text-align: center;">12</td>
+<td style="text-align: center;">2 min</td>
+</tr>
+<tr>
+<td style="text-align: left;">Question de sortie, travail à faire</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;">5 min</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction, la valeur renvoyée · ch. 11">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La formule de la mensualité d’un crédit a déjà été écrite dans trois
+chapitres et deux TP. Chaque fois, il a fallu la recopier et changer les
+valeurs.</p>
+</div>
+<div class="etape">
+<p>Une <strong>fonction</strong> règle ces deux problèmes : on écrit le
+calcul <strong>une fois</strong>, on lui donne un <strong>nom</strong>,
+et on l’<strong>appelle</strong> autant de fois qu’il le faut, avec des
+valeurs différentes.</p>
+</div>
+<div class="etape">
+<p>Vous utilisez des fonctions depuis le chapitre 1 :
+<code>sqrt()</code>, <code>mean()</code>, <code>round()</code>. Ce
+chapitre apprend à écrire les vôtres. C’est l’étape qui sépare celui qui
+exécute des commandes de celui qui programme.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction, la valeur renvoyée · ch. 11">
+<h2>Écrire une fonction (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 11.1 (Fonction)">
+<p>Une fonction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>E</mi><mo>→</mo><mi>F</mi></mrow><annotation encoding="application/x-tex">f : E \to F</annotation></semantics></math>
+associe à chaque élément
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+de son <strong>ensemble de départ</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>E</mi><annotation encoding="application/x-tex">E</annotation></semantics></math>
+une <strong>valeur</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math>
+et une seule. Écrire une fonction en R, c’est donner : ses arguments
+(les éléments de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>E</mi><annotation encoding="application/x-tex">E</annotation></semantics></math>),
+son corps (la règle de calcul) et sa valeur.</p>
+</div>
+</div>
+<div class="etape">
+<p>La fonction à écrire est la mensualité (4.10), vue comme fonction de
+trois variables :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>C</mi><mo>×</mo><mfrac><mi>r</mi><mrow><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>n</mi></mrow></msup></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mi>r</mi><mo>=</mo><mfrac><mi>τ</mi><mn>12</mn></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(11.1)</mtext></mrow><annotation encoding="application/x-tex">
+m(C, \tau, n) = C \times \frac{r}{1 - (1 + r)^{-n}}, \qquad r = \frac{\tau}{12} \qquad \text{(11.1)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>définie pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">C &gt; 0</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\tau &gt; 0</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n \ge 1</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction, la valeur renvoyée · ch. 11">
+<h2>Écrire une fonction (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre tip methode" data-title="Algorithme : mensualité">
+<p>Entrées :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>.
+Sortie :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>.</p>
+<ol type="1">
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>←</mo><mi>τ</mi><mi>/</mi><mn>12</mn></mrow><annotation encoding="application/x-tex">r \leftarrow \tau / 12</annotation></semantics></math>.</li>
+<li>Renvoyer
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>×</mo><mi>r</mi><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>r</mi><msup><mo stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mi>n</mi></mrow></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">C \times r / (1 - (1 + r)^{-n})</annotation></semantics></math>.</li>
+</ol>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>mensualite <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, taux_annuel, n) {</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> taux_annuel <span class="sc">/</span> <span class="dv">12</span>                    <span class="co"># taux mensuel</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  capital <span class="sc">*</span> r <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> r)<span class="sc">^</span>(<span class="sc">-</span>n))         <span class="co"># dernière expression : la valeur renvoyée</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction, la valeur renvoyée · ch. 11">
+<h2>Écrire une fonction (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Dans l’exemple</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nom</td>
+<td><code>mensualite</code></td>
+<td>Sert à appeler la fonction</td>
+</tr>
+<tr>
+<td>Mot <code>function</code></td>
+<td><code>function( … )</code></td>
+<td>Annonce une définition</td>
+</tr>
+<tr>
+<td>Arguments</td>
+<td><code>capital</code>, <code>taux_annuel</code>, <code>n</code></td>
+<td>Les entrées</td>
+</tr>
+<tr>
+<td>Corps</td>
+<td>Entre <code>{</code> et <code>}</code></td>
+<td>Le calcul</td>
+</tr>
+<tr>
+<td>Valeur renvoyée</td>
+<td>La dernière expression évaluée</td>
+<td>Le résultat</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Exécuter ces lignes <strong>crée</strong> la fonction ; rien n’est
+encore calculé. La fonction apparaît dans le volet Environment. Le
+calcul a lieu à l’<strong>appel</strong> :</p>
+</div>
+<div class="etape">
+<p>À la main, par (11.1). Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">n = 60</annotation></semantics></math>
+: la valeur du chapitre 4, 38 665,60. Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>84</mn></mrow><annotation encoding="application/x-tex">n = 84</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><msup><mn>005</mn><mrow><mi>−</mi><mn>84</mn></mrow></msup><mo>=</mo><mn>0</mn><mo>,</mo><mn>65774</mn></mrow><annotation encoding="application/x-tex">1{,}005^{-84} = 0{,}65774</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>0</mn><mo>,</mo><mn>65774</mn><mo>=</mo><mn>0</mn><mo>,</mo><mn>34226</mn></mrow><annotation encoding="application/x-tex">1 - 0{,}65774 = 0{,}34226</annotation></semantics></math>
+;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>×</mo><mn>0</mn><mo>,</mo><mn>005</mn><mi>/</mi><mn>0</mn><mo>,</mo><mn>34226</mn><mo>=</mo><mn>29</mn><mspace width="0.167em"></mspace><mn>217</mn></mrow><annotation encoding="application/x-tex">m = 2\,000\,000 \times 0{,}005 / 0{,}34226 = 29\,217</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction, la valeur renvoyée · ch. 11">
+<h2>Écrire une fonction (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.2" lang="R">
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.2">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.3" lang="R">
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">84</span>)             <span class="co"># la même fonction, une autre durée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.3">
+<pre><code>[1] 29217.11</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Une fonction est un objet comme un autre : écrire son nom sans
+parenthèses affiche sa définition, et <code>args(mensualite)</code>
+rappelle ses arguments.</p>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction, la valeur renvoyée · ch. 11">
+<h2>La valeur renvoyée (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction renvoie <strong>la valeur de sa dernière
+expression</strong>. Si cette dernière ligne est une affectation, le
+résultat est renvoyé mais ne s’affiche pas, ce qui déroute :</p>
+</div>
+<div class="etape">
+<p>La fonction est
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>↦</mo><mn>2</mn><mi>x</mi></mrow><annotation encoding="application/x-tex">x \mapsto 2x</annotation></semantics></math>
+: pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">x = 3</annotation></semantics></math>,
+la valeur est 6, qu’elle soit affichée ou non.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.4" lang="R">
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>double <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> x <span class="sc">*</span> <span class="dv">2</span>                <span class="co"># une affectation en dernière ligne</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">double</span>(<span class="dv">3</span>)                   <span class="co"># rien ne s&#39;affiche</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> <span class="fu">double</span>(<span class="dv">3</span>)</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>resultat                    <span class="co"># la valeur a pourtant été renvoyée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.4">
+<pre><code>[1] 6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Écrire une fonction, la valeur renvoyée · ch. 11">
+<h2>La valeur renvoyée (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On termine donc une fonction par l’expression à renvoyer, seule sur
+sa ligne. <code>return(x)</code> renvoie <code>x</code> et
+<strong>quitte aussitôt</strong> la fonction ; on le réserve aux sorties
+anticipées.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Par position ou par nom (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Appeler
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m(C, \tau, n)</annotation></semantics></math>,
+c’est associer une valeur à chaque argument. Par position : la première
+valeur va à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>,
+la deuxième à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
+la troisième à
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>.
+Par nom : l’association est écrite.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.5" lang="R">
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)                              <span class="co"># par position</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.5">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.6" lang="R">
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="at">n =</span> <span class="dv">60</span>, <span class="at">capital =</span> <span class="dv">2000000</span>, <span class="at">taux_annuel =</span> <span class="fl">0.06</span>)  <span class="co"># par nom : l&#39;ordre est libre</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.6">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Par position ou par nom (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Usage du cours : le premier argument par position, les suivants par
+leur nom. Un appel
+<code>mensualite(2000000, taux_annuel = 0.06, n = 60)</code> se comprend
+sans relire la définition.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Les valeurs par défaut (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Un argument peut recevoir une valeur par défaut, utilisée quand on ne
+le précise pas.</p>
+</div>
+<div class="etape">
+<p>Donner des valeurs par défaut, c’est définir à partir de
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+des fonctions de moins de variables :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>↦</mo><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mn>0</mn><mo>,</mo><mn>06</mn><mo>,</mo><mn>60</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">C \mapsto m(C, 0{,}06, 60)</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo>↦</mo><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mn>0</mn><mo>,</mo><mn>06</mn><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(C, n) \mapsto m(C, 0{,}06, n)</annotation></semantics></math>.
+À la main :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>38</mn><mspace width="0.167em"></mspace><mn>665</mn><mo>,</mo><mn>60</mn></mrow><annotation encoding="application/x-tex">m(2\,000\,000) = 38\,665{,}60</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>,</mo><mi>n</mi><mo>=</mo><mn>84</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>29</mn><mspace width="0.167em"></mspace><mn>217</mn></mrow><annotation encoding="application/x-tex">m(2\,000\,000, n = 84) = 29\,217</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.7" lang="R">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>mensualite <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, <span class="at">taux_annuel =</span> <span class="fl">0.06</span>, <span class="at">n =</span> <span class="dv">60</span>) {</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> taux_annuel <span class="sc">/</span> <span class="dv">12</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  capital <span class="sc">*</span> r <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> r)<span class="sc">^</span>(<span class="sc">-</span>n))</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>)                 <span class="co"># taux et durée par défaut</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.7">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Les valeurs par défaut (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.8" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="at">n =</span> <span class="dv">84</span>)         <span class="co"># on ne change que la durée</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.8">
+<pre><code>[1] 29217.11</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On donne une valeur par défaut aux arguments qui ont une valeur
+habituelle ; les arguments essentiels, ici le capital, n’en reçoivent
+pas.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Contrôler les arguments (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Une fonction doit refuser clairement une entrée qui n’a pas de sens,
+au lieu de rendre un résultat absurde. <code>stop()</code> arrête
+l’exécution avec un message.</p>
+</div>
+<div class="etape">
+<p>La formule (11.1) n’a de sens que sur son <strong>ensemble de
+départ</strong>. Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\tau = 0</annotation></semantics></math>,
+on a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">r = 0</annotation></semantics></math>
+et la formule donne
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mi>/</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">0/0</annotation></semantics></math>
+: elle n’est pas définie. Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>≤</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">C \le 0</annotation></semantics></math>,
+elle donne un nombre sans signification.</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mi>τ</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">erreur</mtext></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">si </mtext><mspace width="0.333em"></mspace></mrow><mi>C</mi><mo>≤</mo><mn>0</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> ou </mtext><mspace width="0.333em"></mspace></mrow><mi>τ</mi><mo>≤</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">la formule (11.1)</mtext></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">sinon</mtext></mtd></mtr></mtable></mrow><mspace width="2.0em"></mspace><mtext mathvariant="normal">(11.2)</mtext></mrow><annotation encoding="application/x-tex">
+m(C, \tau, n) = \begin{cases} \text{erreur} &amp; \text{si } C \le 0 \text{ ou } \tau \le 0 \\ \text{la formule (11.1)} &amp; \text{sinon} \end{cases} \qquad \text{(11.2)}
+</annotation></semantics></math></p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Contrôler les arguments (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.9" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>mensualite <span class="ot">&lt;-</span> <span class="cf">function</span>(capital, <span class="at">taux_annuel =</span> <span class="fl">0.06</span>, <span class="at">n =</span> <span class="dv">60</span>) {</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(capital <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">&quot;le capital doit être positif&quot;</span>)</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">any</span>(taux_annuel <span class="sc">&lt;=</span> <span class="dv">0</span>)) <span class="fu">stop</span>(<span class="st">&quot;le taux doit être positif&quot;</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  r <span class="ot">&lt;-</span> taux_annuel <span class="sc">/</span> <span class="dv">12</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>  capital <span class="sc">*</span> r <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> (<span class="dv">1</span> <span class="sc">+</span> r)<span class="sc">^</span>(<span class="sc">-</span>n))</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="sc">-</span><span class="dv">5</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 11.9">
+<pre><code>Error in `mensualite()`:
+! le capital doit être positif</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><code>any()</code> réduit la condition à une seule valeur : le
+contrôle reste valable si l’on passe un vecteur de capitaux. Sans le
+second contrôle, un taux nul donnerait <code>NaN</code>, à cause d’une
+division de zéro par zéro, et ce <code>NaN</code> se propagerait dans
+tout le programme.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Les variables locales (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Les variables créées dans une fonction n’existent que <strong>pendant
+son exécution</strong>. Elles disparaissent ensuite et ne touchent pas à
+l’environnement de travail.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 11.2 (Évaluation d&#39;un appel)">
+<p>L’appel
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>a</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(a_1, \dots, a_k)</annotation></semantics></math>
+s’évalue en trois temps :</p>
+<ol type="1">
+<li>créer un environnement <strong>local</strong>, qui associe chaque
+argument à sa valeur ;</li>
+<li>évaluer le corps dans cet environnement : les affectations (3.1) y
+sont rangées ;</li>
+<li>renvoyer la valeur de la dernière expression, puis
+<strong>détruire</strong> l’environnement local.</li>
+</ol>
+<p>L’environnement d’où l’on appelle n’est pas modifié.</p>
+</div>
+</div>
+<div class="etape">
+<p>À la main : pendant l’appel, l’environnement local contient capital,
+taux_annuel, n et r = 0,005. Après l’appel, il n’existe plus :
+<code>r</code> est introuvable.</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Les variables locales (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.12" lang="R">
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mensualite</span>(<span class="dv">2000000</span>, <span class="fl">0.06</span>, <span class="dv">60</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.12">
+<pre><code>[1] 38665.6</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.13" lang="R">
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>r                           <span class="co"># la variable r de la fonction n&#39;existe pas ici</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="erreur" data-nom="Output 11.13">
+<pre><code>Error:
+! object &#39;r&#39; not found</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>De même, modifier un argument dans la fonction ne modifie pas l’objet
+d’origine :</p>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Les variables locales (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>À la main, par la définition 11.2 : l’environnement local reçoit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">x = 5</annotation></semantics></math>
+; le corps y range
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">x = 6</annotation></semantics></math>
+et renvoie 6 ; l’environnement local disparaît. Dehors,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+vaut toujours 5.</p>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.14" lang="R">
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>augmenter <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> x <span class="sc">+</span> <span class="dv">1</span>                <span class="co"># modifie la copie locale</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  x</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>a <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="fu">augmenter</span>(a)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.14">
+<pre><code>[1] 6</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Les arguments, les variables locales · ch. 11">
+<h2>Les variables locales (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.15" lang="R">
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>a                           <span class="co"># a n&#39;a pas changé</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.15">
+<pre><code>[1] 5</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>C’est une protection : une fonction ne peut pas abîmer par mégarde
+les objets du programme qui l’appelle. Pour conserver son résultat, on
+l’affecte : <code>a &lt;- augmenter(a)</code>.</p>
+</div>
+<div class="etape">
+<div class="encadre important" data-title="Règle de travail">
+<p>Une fonction ne doit dépendre que de ses arguments. R l’autorise à
+lire une variable définie en dehors d’elle, mais son résultat dépend
+alors d’un objet que l’appel ne montre pas.</p>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="La valeur actuelle nette : formule, main, fonction · ch. 11">
+<h2>Application économique : valeur actuelle nette et taux de rendement
+interne</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Problème.</strong> Un projet demande un investissement de 1
+000 000 DA et rapporte ensuite 300 000, 350 000, 400 000 et 300 000 DA
+sur quatre ans (valeurs d’exemple). Faut-il l’entreprendre si le coût du
+capital est de 10 % ?</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La valeur actuelle nette : formule, main, fonction · ch. 11">
+<h2>Les formules</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Pour des flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>0</mn></msub><mo>,</mo><msub><mi>F</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>F</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">F_0, F_1, \ldots, F_n</annotation></semantics></math>
+et un taux d’actualisation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+la <strong>valeur actuelle nette</strong> est :</p>
+</div>
+<div class="etape">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></munderover><mfrac><msub><mi>F</mi><mi>t</mi></msub><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow></mfrac><mspace width="2.0em"></mspace><mtext mathvariant="normal">(11.5)</mtext></mrow><annotation encoding="application/x-tex">
+VAN(i) = \sum_{t=0}^{n} \frac{F_t}{(1 + i)^t} \qquad \text{(11.5)}
+</annotation></semantics></math></p>
+</div>
+<div class="etape">
+<p>Le projet crée de la valeur si
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">VAN(i) &gt; 0</annotation></semantics></math>.
+Le <strong>taux de rendement interne</strong> est le taux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>i</mi><mo>*</mo></msup><annotation encoding="application/x-tex">i^*</annotation></semantics></math>
+qui annule la VAN :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>i</mi><mo>*</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">VAN(i^*) = 0</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La valeur actuelle nette : formule, main, fonction · ch. 11">
+<h2>La VAN, à la main</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Année
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math></th>
+<th>Flux</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>,</mo><msup><mn>10</mn><mi>t</mi></msup></mrow><annotation encoding="application/x-tex">1{,}10^t</annotation></semantics></math></th>
+<th>Flux actualisé</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>−1 000 000</td>
+<td>1</td>
+<td>−1 000 000</td>
+</tr>
+<tr>
+<td>1</td>
+<td>300 000</td>
+<td>1,1</td>
+<td>272 727</td>
+</tr>
+<tr>
+<td>2</td>
+<td>350 000</td>
+<td>1,21</td>
+<td>289 256</td>
+</tr>
+<tr>
+<td>3</td>
+<td>400 000</td>
+<td>1,331</td>
+<td>300 526</td>
+</tr>
+<tr>
+<td>4</td>
+<td>300 000</td>
+<td>1,4641</td>
+<td>204 904</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>La somme vaut 67 413 DA.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La valeur actuelle nette : formule, main, fonction · ch. 11">
+<h2>La VAN, en fonction (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="encadre tip methode"
+data-title="Algorithme : valeur actuelle nette">
+<p>Entrées : le vecteur des flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>F</mi><mn>0</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>F</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(F_0, \dots, F_n)</annotation></semantics></math>,
+le taux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+Sortie : la VAN.</p>
+<ol type="1">
+<li>Construire le vecteur des exposants
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>n</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0, 1, \dots, n)</annotation></semantics></math>.</li>
+<li>Diviser chaque flux par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow><annotation encoding="application/x-tex">(1 + i)^t</annotation></semantics></math>,
+terme à terme.</li>
+<li>Renvoyer la somme : équation (11.5).</li>
+</ol>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="La valeur actuelle nette : formule, main, fonction · ch. 11">
+<h2>La VAN, en fonction (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.24" lang="R">
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Valeur actuelle nette</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Arguments : flux  vecteur des flux, le premier à la date 0</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a><span class="co">#             taux  taux d&#39;actualisation par période</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Renvoie   : la VAN, dans l&#39;unité des flux</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>  periodes <span class="ot">&lt;-</span> <span class="dv">0</span><span class="sc">:</span>(<span class="fu">length</span>(flux) <span class="sc">-</span> <span class="dv">1</span>)          <span class="co"># 0, 1, 2, …</span></span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>periodes)</span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>flux <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000000</span>, <span class="dv">300000</span>, <span class="dv">350000</span>, <span class="dv">400000</span>, <span class="dv">300000</span>)</span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(flux, <span class="fl">0.10</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.24">
+<pre><code>[1] 67413.43</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="La valeur actuelle nette : formule, main, fonction · ch. 11">
+<h2>La VAN, en fonction (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>La fonction traduit la formule : <code>periodes</code> est le vecteur
+des exposants, la division se fait terme à terme, <code>sum()</code>
+additionne. Elle vaut pour un nombre quelconque de flux.</p>
+</div>
+<div class="etape">
+<p>Deux propriétés, tirées de (11.5). Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">i = 0</annotation></semantics></math>,
+chaque dénominateur vaut 1 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo>∑</mo><msub><mi>F</mi><mi>t</mi></msub><mo>=</mo><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>350</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>=</mo><mn>350</mn><mspace width="0.167em"></mspace><mn>000</mn></mrow><annotation encoding="application/x-tex">VAN(0) = \sum F_t = -1\,000\,000 + 1\,350\,000 = 350\,000</annotation></semantics></math>.
+Et, les flux futurs étant positifs, chaque terme
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>t</mi></msub><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>i</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>t</mi></msup></mrow><annotation encoding="application/x-tex">F_t/(1 + i)^t</annotation></semantics></math>
+diminue quand
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+augmente : la VAN est décroissante.</p>
+</div>
+<div class="etape">
+<p>À la main, à 15 % :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>000</mn><mspace width="0.167em"></mspace><mn>000</mn><mo>+</mo><mn>260</mn><mspace width="0.167em"></mspace><mn>870</mn><mo>+</mo><mn>264</mn><mspace width="0.167em"></mspace><mn>650</mn><mo>+</mo><mn>263</mn><mspace width="0.167em"></mspace><mn>006</mn><mo>+</mo><mn>171</mn><mspace width="0.167em"></mspace><mn>526</mn><mo>=</mo><mi>−</mi><mn>39</mn><mspace width="0.167em"></mspace><mn>948</mn></mrow><annotation encoding="application/x-tex">-1\,000\,000 + 260\,870 + 264\,650 + 263\,006 + 171\,526 = -39\,948</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="La valeur actuelle nette : formule, main, fonction · ch. 11">
+<h2>La VAN, en fonction (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 11.25" lang="R">
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(</span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">van</span>(flux, <span class="dv">0</span>) <span class="sc">==</span> <span class="fu">sum</span>(flux),                <span class="co"># sans actualisation : simple somme des flux</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">van</span>(flux, <span class="fl">0.15</span>) <span class="sc">&lt;</span> <span class="fu">van</span>(flux, <span class="fl">0.10</span>)         <span class="co"># la VAN diminue quand le taux augmente</span></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a><span class="fu">van</span>(flux, <span class="fl">0.15</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 11.25">
+<pre><code>[1] -39947.68</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="À retenir · ch. 11">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>Une fonction écrit un calcul <strong>une fois</strong> et lui
+donne un nom :
+<code>nom &lt;- function(arguments) { corps }</code>.</p></li>
+<li><p>Elle renvoie la valeur de sa <strong>dernière
+expression</strong>.</p></li>
+<li><p>Les arguments se passent par position ou par nom ; ils peuvent
+avoir une <strong>valeur par défaut</strong>.</p></li>
+<li><p><code>stop()</code> refuse une entrée invalide ;
+<code>stopifnot()</code> vérifie des tests.</p></li>
+<li><p>Plusieurs résultats se renvoient dans une <strong>liste</strong>
+nommée.</p></li>
+<li><p>Les variables d’une fonction sont <strong>locales</strong> ; une
+fonction ne dépend que de ses arguments.</p></li>
+<li><p>Pour accepter un vecteur, le corps n’utilise que des opérations
+vectorisées.</p></li>
+<li><p>Une fonction se <strong>teste</strong>, se
+<strong>documente</strong> et se <strong>range</strong> dans
+<code>R/fonctions.R</code>.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2>La question de départ</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Au TP 4, la croissance réelle moyenne a été calculée pour trois
+périodes, en recopiant trois fois la même ligne. Au chapitre 11, la
+fonction <code>van()</code> n’acceptait qu’un taux à la fois.</p>
+</div>
+<div class="etape">
+<p>Une boucle le ferait. Mais R offre une écriture plus directe : on
+donne à une fonction spécialisée <strong>les objets</strong> et
+<strong>la fonction à leur appliquer</strong>, et elle se charge de la
+répétition.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2>Une fonction est un objet (1/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>On peut ranger une fonction sous un nom, l’afficher, et la
+<strong>passer à une autre fonction</strong>.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 12.1 (Fonction d&#39;ordre supérieur)">
+<p>Une fonction d’ordre supérieur a pour argument une fonction. La plus
+simple est l’<strong>application</strong> :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">appliquer</mtext><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(12.1)</mtext></mrow><annotation encoding="application/x-tex">
+\text{appliquer}(x, f) = f(x) \qquad \text{(12.1)}
+</annotation></semantics></math></p>
+</div>
+</div>
+<div class="etape">
+<p>À la main, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mo>,</mo><mn>9</mn><mo>,</mo><mn>16</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">x = (4, 9, 16)</annotation></semantics></math>
+: avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+= racine carrée,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(2, 3, 4)</annotation></semantics></math>
+; avec
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+= moyenne,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>29</mn><mi>/</mi><mn>3</mn><mo>=</mo><mn>9</mn><mo>,</mo><mn>67</mn></mrow><annotation encoding="application/x-tex">29/3 = 9{,}67</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo" data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2>Une fonction est un objet (2/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.1" lang="R">
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>appliquer <span class="ot">&lt;-</span> <span class="cf">function</span>(x, f) {</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">f</span>(x)                              <span class="co"># appelle la fonction reçue, quelle qu&#39;elle soit</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">appliquer</span>(<span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">9</span>, <span class="dv">16</span>), sqrt)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.1">
+<pre><code>[1] 2 3 4</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo" data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2>Une fonction est un objet (3/3)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.2" lang="R">
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">appliquer</span>(<span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">9</span>, <span class="dv">16</span>), mean)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.2">
+<pre><code>[1] 9.666667</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>On passe le <strong>nom</strong> de la fonction, sans parenthèses :
+<code>sqrt</code> désigne la fonction ; <code>sqrt()</code> serait un
+appel, auquel il manquerait son argument.</p>
+</div>
+<div class="etape">
+<p>Vous connaissez déjà cette idée en mathématiques : la dérivation,
+l’intégration ou la maximisation sont des opérations qui s’appliquent à
+une fonction. Au chapitre 11, <code>uniroot()</code> recevait de même la
+fonction dont il cherchait le zéro.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2><code>sapply()</code> : appliquer à chaque élément (1/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>sapply(X, FUN)</code> appelle la fonction <code>FUN</code> sur
+<strong>chaque élément</strong> de <code>X</code>, et réunit les
+résultats dans un vecteur.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 12.2 (Application à chaque élément)">
+<p>Pour une suite
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">X = (x_1, \dots, x_n)</annotation></semantics></math>
+et une fonction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">sapply</mtext><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo>,</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mn>2</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>…</mi><mo>,</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(12.2)</mtext></mrow><annotation encoding="application/x-tex">
+\text{sapply}(X, f) = \bigl( f(x_1), f(x_2), \dots, f(x_n) \bigr) \qquad \text{(12.2)}
+</annotation></semantics></math></p>
+<p>C’est l’<strong>image</strong> de la suite par
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>.</p>
+</div>
+</div>
+<div class="etape">
+<p>À la main, pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">X = (1, 2, 3)</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">f(x) = x^2</annotation></semantics></math>
+:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mn>4</mn><mo>,</mo><mn>9</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1, 4, 9)</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2><code>sapply()</code> : appliquer à chaque élément (2/2)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.5" lang="R">
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>carre <span class="ot">&lt;-</span> <span class="cf">function</span>(x) x<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, carre)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.5">
+<pre><code>[1] 1 4 9</code></pre>
+</div>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.6" lang="R">
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="cf">function</span>(x) x<span class="sc">^</span><span class="dv">2</span>)        <span class="co"># la même chose, avec une fonction anonyme</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.6">
+<pre><code>[1] 1 4 9</code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2><code>sapply()</code> est une boucle déjà écrite (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p>Reprenons la VAN du chapitre 11 pour cinq taux d’actualisation.</p>
+</div>
+<div class="etape">
+<p>La VAN (11.5) est une fonction de deux arguments, les flux et le
+taux. Les flux étant fixés, on veut l’image (12.2) de cinq taux par la
+fonction d’<strong>une</strong> variable
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>↦</mo><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">i \mapsto VAN(i)</annotation></semantics></math>.</p>
+</div>
+<div class="etape">
+<p>À la main, pour les deux taux déjà calculés au chapitre 11 :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>10</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>67</mn><mspace width="0.167em"></mspace><mn>413</mn></mrow><annotation encoding="application/x-tex">VAN(0{,}10) = 67\,413</annotation></semantics></math>
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>15</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>−</mi><mn>39</mn><mspace width="0.167em"></mspace><mn>948</mn></mrow><annotation encoding="application/x-tex">VAN(0{,}15) = -39\,948</annotation></semantics></math>.
+Et à 5 % :</p>
+</div>
+<div class="etape">
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math></th>
+<th style="text-align: right;">0</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">2</th>
+<th style="text-align: right;">3</th>
+<th style="text-align: right;">4</th>
+<th style="text-align: right;">Somme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>t</mi></msub><mi>/</mi><mn>1</mn><mo>,</mo><msup><mn>05</mn><mi>t</mi></msup></mrow><annotation encoding="application/x-tex">F_t / 1{,}05^t</annotation></semantics></math></td>
+<td style="text-align: right;">−1 000 000</td>
+<td style="text-align: right;">285 714</td>
+<td style="text-align: right;">317 460</td>
+<td style="text-align: right;">345 535</td>
+<td style="text-align: right;">246 811</td>
+<td style="text-align: right;"><strong>195 520</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2><code>sapply()</code> est une boucle déjà écrite (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.7" lang="R">
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>van <span class="ot">&lt;-</span> <span class="cf">function</span>(flux, taux) {</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  periodes <span class="ot">&lt;-</span> <span class="dv">0</span><span class="sc">:</span>(<span class="fu">length</span>(flux) <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(flux <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> taux)<span class="sc">^</span>periodes)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>flux <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1000000</span>, <span class="dv">300000</span>, <span class="dv">350000</span>, <span class="dv">400000</span>, <span class="dv">300000</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>taux <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.05</span>, <span class="fl">0.08</span>, <span class="fl">0.10</span>, <span class="fl">0.12</span>, <span class="fl">0.15</span>)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<p><strong>Avec une boucle</strong>, selon le schéma « remplir un
+vecteur » du chapitre 10 :</p>
+</div>
+<div class="etape">
+<p>L’algorithme est le schéma 5 du chapitre 10 : préparer un vecteur de
+cinq cases ; pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">k = 1, \dots, 5</annotation></semantics></math>,
+y ranger
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>A</mi><mi>N</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>i</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">VAN(i_k)</annotation></semantics></math>.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2><code>sapply()</code> est une boucle déjà écrite (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.8" lang="R">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>resultat <span class="ot">&lt;-</span> <span class="fu">numeric</span>(<span class="fu">length</span>(taux))             <span class="co"># préparer</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_along</span>(taux)) {</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  resultat[i] <span class="ot">&lt;-</span> <span class="fu">van</span>(flux, taux[i])           <span class="co"># remplir</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(resultat)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.8">
+<pre><code>[1] 195520 115888  67413  22243 -39948</code></pre>
+</div>
+</div>
+<div class="etape">
+<p><strong>Avec <code>sapply()</code></strong> :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Une fonction est un objet ; sapply() · ch. 12">
+<h2><code>sapply()</code> est une boucle déjà écrite (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.9" lang="R">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">sapply</span>(taux, <span class="cf">function</span>(tx) <span class="fu">van</span>(flux, tx)))</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.9">
+<pre><code>[1] 195520 115888  67413  22243 -39948</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Les deux écritures font la même chose. <code>sapply()</code> prépare
+le vecteur, parcourt les éléments et range les résultats à votre place :
+il ne reste à écrire que <strong>ce que l’on fait à un
+élément</strong>.</p>
+</div>
+<div class="etape">
+<div class="encadre warning"
+data-title="Pourquoi pas van(flux, taux) ?">
+<p><code>van(flux, c(0.05, 0.10))</code> ne renvoie pas deux VAN. La
+fonction divise un vecteur de cinq flux par un vecteur de puissances :
+avec deux taux, R recycle les taux le long des flux et renvoie un seul
+nombre, faux, accompagné d’un avertissement.</p>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Par groupe : tapply() ; boucle, apply ou vectorisé · ch. 12">
+<h2><code>tapply()</code> et <code>aggregate()</code> : une statistique
+par groupe (1/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>tapply(x, groupe, FUN)</code> découpe le vecteur <code>x</code>
+selon les modalités de <code>groupe</code>, et applique la fonction à
+chaque morceau.</p>
+</div>
+<div class="etape">
+<div class="encadre note definition"
+data-title="Définition 12.4 (Application par groupe)">
+<p>Soit
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>i</mi></msub><annotation encoding="application/x-tex">g_i</annotation></semantics></math>
+le groupe de l’observation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+et
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>k</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>:</mo><msub><mi>g</mi><mi>i</mi></msub><mo>=</mo><mi>k</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">I_k = \{ i : g_i = k \}</annotation></semantics></math>
+l’ensemble des observations du groupe
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>.
+Avec la notation (6.1) :</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">tapply</mtext><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>g</mi><mo>,</mo><mi>f</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><msub><mi>I</mi><mn>1</mn></msub></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mi>…</mi><mo>,</mo><mi>f</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><msub><mi>I</mi><mi>K</mi></msub></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">(12.5)</mtext></mrow><annotation encoding="application/x-tex">
+\text{tapply}(x, g, f) = \bigl( f(x_{I_1}), \dots, f(x_{I_K}) \bigr) \qquad \text{(12.5)}
+</annotation></semantics></math></p>
+<p>Pour
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+= moyenne, c’est la moyenne par groupe,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>x</mi><mo accent="true">‾</mo></mover><mi>k</mi></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>n</mi><mi>k</mi></msub></mfrac><msub><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><msub><mi>I</mi><mi>k</mi></msub></mrow></msub><msub><mi>x</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\bar x_k = \frac{1}{n_k} \sum_{i \in I_k} x_i</annotation></semantics></math>.</p>
+</div>
+</div>
+<div class="etape">
+<p>À la main :</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Par groupe : tapply() ; boucle, apply ou vectorisé · ch. 12">
+<h2><code>tapply()</code> et <code>aggregate()</code> : une statistique
+par groupe (2/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<thead>
+<tr>
+<th>Secteur</th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mi>k</mi></msub><annotation encoding="application/x-tex">I_k</annotation></semantics></math></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><msub><mi>I</mi><mi>k</mi></msub></msub><annotation encoding="application/x-tex">x_{I_k}</annotation></semantics></math></th>
+<th style="text-align: right;">Moyenne</th>
+<th style="text-align: center;">Effectif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>agriculture</td>
+<td>{4}</td>
+<td>190</td>
+<td style="text-align: right;">190</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr>
+<td>industrie</td>
+<td>{2, 3, 5}</td>
+<td>540, 310, 460</td>
+<td
+style="text-align: right;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mspace width="0.167em"></mspace><mn>310</mn><mi>/</mi><mn>3</mn><mo>=</mo><mn>436</mn><mo>,</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">1\,310/3 = 436{,}7</annotation></semantics></math></td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr>
+<td>services</td>
+<td>{1}</td>
+<td>820</td>
+<td style="text-align: right;">820</td>
+<td style="text-align: center;">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.24" lang="R">
+<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>ca      <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">820</span>, <span class="dv">540</span>, <span class="dv">310</span>, <span class="dv">190</span>, <span class="dv">460</span>)</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>secteur <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;services&quot;</span>, <span class="st">&quot;industrie&quot;</span>, <span class="st">&quot;industrie&quot;</span>, <span class="st">&quot;agriculture&quot;</span>, <span class="st">&quot;industrie&quot;</span>)</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(ca, secteur, mean)                     <span class="co"># chiffre d&#39;affaires moyen par secteur</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.24">
+<pre><code>agriculture   industrie    services 
+   190.0000    436.6667    820.0000 </code></pre>
+</div>
+</div>
+</section>
+<section class="diapo"
+data-section="Par groupe : tapply() ; boucle, apply ou vectorisé · ch. 12">
+<h2><code>tapply()</code> et <code>aggregate()</code> : une statistique
+par groupe (3/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.25" lang="R">
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(ca, secteur, length)                   <span class="co"># nombre d&#39;établissements par secteur</span></span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.25">
+<pre><code>agriculture   industrie    services 
+          1           3           1 </code></pre>
+</div>
+</div>
+<div class="etape">
+<p>C’est le calcul « par groupe » de la statistique : moyenne par
+région, par sexe, par période. <code>aggregate()</code> fait le même
+travail sur un tableau de données et renvoie un tableau. Sa première
+écriture est une <strong>formule</strong> :
+<code>variable ~ groupe</code> se lit « variable selon groupe ».</p>
+</div>
+<div class="etape">
+<p>Le même calcul (12.5), le résultat étant rendu sous la forme d’un
+tableau de données : une ligne par secteur, avec 190 ; 436,7 ; 820.</p>
+</div>
+</section>
+<section class="diapo"
+data-section="Par groupe : tapply() ; boucle, apply ou vectorisé · ch. 12">
+<h2><code>tapply()</code> et <code>aggregate()</code> : une statistique
+par groupe (4/4)</h2>
+<div class="trait"></div>
+<div class="etape">
+<div class="entree" data-nom="Input 12.26" lang="R">
+<div class="sourceCode" id="cb50"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a>etab <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(secteur, ca)</span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a><span class="fu">aggregate</span>(ca <span class="sc">~</span> secteur, <span class="at">data =</span> etab, <span class="at">FUN =</span> mean)</span></code></pre></div>
+</div>
+</div>
+<div class="etape">
+<div class="sortie" data-nom="Output 12.26">
+<pre><code>      secteur       ca
+1 agriculture 190.0000
+2   industrie 436.6667
+3    services 820.0000</code></pre>
+</div>
+</div>
+<div class="etape">
+<p>Cette notation <code>y ~ x</code> est celle des modèles statistiques
+; elle reviendra dans tous les chapitres d’économétrie.</p>
+</div>
+</section>
+<section class="diapo" data-section="Par groupe : tapply() ; boucle, apply ou vectorisé · ch. 12">
+<h2>Boucle, <em>apply</em> ou vectorisé ?</h2>
+<div class="trait"></div>
+<div class="etape">
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Écriture</th>
+<th>Exemple</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Opération élémentaire sur chaque élément</td>
+<td><strong>Vectorisé</strong></td>
+<td><code>x * 2</code>, <code>pmax(x, 0)</code></td>
+</tr>
+<tr>
+<td>Une fonction quelconque sur chaque élément, chaque colonne, chaque
+groupe</td>
+<td><strong>Famille <em>apply</em></strong></td>
+<td><code>sapply(taux, …)</code>, <code>tapply(x, g, mean)</code></td>
+</tr>
+<tr>
+<td>Chaque étape dépend de la précédente ; arrêt sur un critère</td>
+<td><strong>Boucle</strong></td>
+<td>Tableau d’amortissement, tâtonnement</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="etape">
+<p>Le calcul vectorisé reste le plus rapide et le plus lisible quand il
+existe. La famille <em>apply</em> n’est pas plus rapide qu’une boucle
+bien écrite : son intérêt est d’être plus courte et de séparer
+<strong>ce que l’on fait</strong> (la fonction) de <strong>ce à quoi on
+le fait</strong> (les données).</p>
+</div>
+</section>
+<section class="diapo" data-section="À retenir · ch. 12">
+<h2>À retenir</h2>
+<div class="trait"></div>
+<div class="etape">
+<ul>
+<li><p>Une fonction est un <strong>objet</strong> : on la passe en
+argument par son nom, sans parenthèses.</p></li>
+<li><p><code>function(x) …</code> crée une fonction
+<strong>anonyme</strong>, sur place.</p></li>
+<li><p><code>sapply(X, FUN)</code> applique <code>FUN</code> à chaque
+élément et renvoie un vecteur ; c’est le schéma « remplir un vecteur »,
+déjà écrit.</p></li>
+<li><p>Sur un tableau de données, <code>sapply()</code> traite
+<strong>chaque variable</strong>.</p></li>
+<li><p><code>lapply()</code> renvoie toujours une liste ;
+<code>vapply()</code> impose le type du résultat.</p></li>
+<li><p><code>apply(m, 1, FUN)</code> traite les lignes ;
+<code>apply(m, 2, FUN)</code> les colonnes.</p></li>
+<li><p><code>tapply(x, groupe, FUN)</code> et
+<code>aggregate(y ~ groupe, data, FUN)</code> calculent <strong>par
+groupe</strong>.</p></li>
+<li><p>Les arguments placés après la fonction lui sont transmis :
+<code>sapply(x, mean, na.rm = TRUE)</code>.</p></li>
+</ul>
+</div>
+</section>
+<section class="diapo" data-section="Séance 6">
+<h2>La question de sortie</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>Répondez par écrit, sans ordinateur, en deux
+minutes.</strong></p>
+</div>
+<div class="etape">
+<p><code>x &lt;- 5</code>, et
+<code>g &lt;- function(x) { x &lt;- x * 2; x }</code>. Que renvoie
+<code>g(x)</code> ? Que vaut <code>x</code> après ?</p>
+</div>
+</section>
+<section class="diapo" data-section="Séance 6">
+<h2>La question de sortie : la réponse</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><code>x &lt;- 5</code>, et
+<code>g &lt;- function(x) { x &lt;- x * 2; x }</code>. Que renvoie
+<code>g(x)</code> ? Que vaut <code>x</code> après ?</p>
+</div>
+<div class="etape">
+<p><strong>Réponse.</strong> <code>g(x)</code> renvoie 10, et
+<code>x</code> vaut toujours 5 : la fonction travaille sur sa copie.</p>
+</div>
+</section>
+<section class="diapo" data-section="Séance 6">
+<h2>Pour la prochaine séance</h2>
+<div class="trait"></div>
+<div class="etape">
+<p><strong>À lire</strong> : la récursivité, <code>Map()</code>,
+<code>Reduce()</code>, <code>purrr</code> ; le taux de rendement interne
+est fait au TP.</p>
+</div>
+<div class="etape">
+<p><strong>À faire</strong></p>
+</div>
+<div class="etape">
+<ul>
+<li>TD du chapitre 11 : exercices 2, 5, 10 et 12.</li>
+<li>TD du chapitre 12 : exercices 1, 5 et 8.</li>
+</ul>
+</div>
+<div class="etape">
+<p><strong>À préparer</strong> : réviser les chapitres 3 à 12 avec les
+fiches de synthèse.</p>
+</div>
+</section>
+<div id="pied"><div id="barre"></div><div id="repere">R · séance 6</div><div id="section"></div><div id="compteur"></div></div>
+<div id="aide"><table>
+<tr><td>→ &nbsp; espace &nbsp; clic à droite</td><td>étape suivante</td></tr>
+<tr><td>← &nbsp; clic à gauche</td><td>étape précédente</td></tr>
+<tr><td>↓ / ↑ &nbsp; PageSuiv / PagePréc</td><td>diapositive suivante / précédente</td></tr>
+<tr><td>Début / Fin</td><td>première / dernière diapositive</td></tr>
+<tr><td>R</td><td>rejouer l'animation de la diapositive</td></tr>
+<tr><td>F</td><td>plein écran</td></tr>
+<tr><td>T</td><td>thème sombre / clair</td></tr>
+<tr><td>?</td><td>afficher ou masquer cette aide</td></tr>
+</table></div>
+</div>
+<script>
+(function () {
+  var scene = document.getElementById('scene');
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var i = 0, e = 0;                       // diapositive, nombre d'étapes montrées
+  // le code : une ligne par élément, pour l'écrire ligne par ligne
+  document.querySelectorAll('.entree pre code').forEach(function (c) {
+    var lignes = c.innerHTML.split('\n');
+    c.innerHTML = lignes.map(function (l, k) {
+      return '<span class="ligne" style="animation-delay:' + (k * 0.11).toFixed(2) + 's">' + (l || ' ') + '</span>';
+    }).join('');
+  });
+  function etapes(d) { return Array.prototype.slice.call(d.querySelectorAll('.etape')); }
+  // une diapositive trop haute : on réduit d'abord ses figures, puis son texte
+  function ajuste() {
+    diapos.forEach(function (d) {
+      var es = etapes(d); if (!es.length) return;
+      function bas() { var x = es[es.length - 1]; return x.offsetTop + x.offsetHeight; }
+      var limite = 668, imgs = d.querySelectorAll('.centre img');
+      if (bas() > limite && imgs.length) {
+        var h = Math.max(230, 400 - (bas() - limite) / imgs.length);
+        imgs.forEach(function (im) { im.style.height = h + 'px'; });
+      }
+      // une formule plus large que la diapositive est réduite à sa largeur
+      d.querySelectorAll('math[display="block"]').forEach(function (m) {
+        var large = m.parentElement.getBoundingClientRect().width, w = m.getBoundingClientRect().width;
+        if (large > 0 && w > large) { m.style.fontSize = Math.max(0.55, 1.08 * large / w * 0.97).toFixed(3) + 'em'; }
+      });
+      var taille = 25;
+      while (bas() > limite && taille > 15) {
+        taille -= 1; d.style.fontSize = taille + 'px';
+        d.querySelectorAll('pre code').forEach(function (c) { c.style.fontSize = (taille * 0.78) + 'px'; });
+        d.querySelectorAll('table').forEach(function (c) { c.style.fontSize = (taille * 0.76) + 'px'; });
+      }
+    });
+  }
+  function montre(anime) {
+    diapos.forEach(function (d, k) {
+      d.classList.toggle('active', k === i);
+      d.classList.toggle('avant', k < i);
+    });
+    document.querySelectorAll('video').forEach(function (v) { v.pause(); });
+    var film = diapos[i].querySelector('video');
+    if (film && anime) { try { film.currentTime = 0; var pr = film.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (err) {} }
+    var es = etapes(diapos[i]);
+    es.forEach(function (x, k) {
+      x.classList.toggle('vue', k < e);
+      x.classList.toggle('courante', anime && k === e - 1);
+    });
+    document.getElementById('barre').style.width = (100 * i / Math.max(1, diapos.length - 1)) + '%';
+    document.getElementById('compteur').textContent = (i + 1) + ' / ' + diapos.length;
+    document.getElementById('section').textContent = diapos[i].getAttribute('data-section') || '';
+    document.getElementById('pied').style.display = i === 0 ? 'none' : 'block';
+    try { history.replaceState(null, '', '#' + (i + 1) + '.' + e); } catch (err) {}
+  }
+  function suivant() {
+    var n = etapes(diapos[i]).length;
+    if (e < n) { e++; montre(true); }
+    else if (i < diapos.length - 1) { i++; e = Math.min(1, etapes(diapos[i]).length); montre(true); }
+  }
+  function precedent() {
+    if (e > Math.min(1, etapes(diapos[i]).length)) { e--; montre(false); }
+    else if (i > 0) { i--; e = etapes(diapos[i]).length; montre(false); }
+  }
+  function aller(k, fin) {
+    i = Math.max(0, Math.min(diapos.length - 1, k));
+    var n = etapes(diapos[i]).length;
+    e = fin ? n : Math.min(1, n); montre(true);
+  }
+  function taille() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    scene.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', taille); taille();
+  window.addEventListener('load', ajuste); ajuste();
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { suivant(); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'Backspace') { precedent(); ev.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'PageDown') { aller(i + 1); ev.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'PageUp') { aller(i - 1); ev.preventDefault(); }
+    else if (k === 'Home') aller(0); else if (k === 'End') aller(diapos.length - 1);
+    else if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (k === 't' || k === 'T') document.body.classList.toggle('clair');
+    else if (k === 'r' || k === 'R') { var v = diapos[i].querySelector('video'); if (v) { v.currentTime = 0; var q = v.play(); if (q && q.catch) q.catch(function () {}); } }
+    else if (k === '?' || k === 'h' || k === 'H') document.getElementById('aide').classList.toggle('vu');
+    else if (k === 'Escape') document.getElementById('aide').classList.remove('vu');
+  });
+  scene.addEventListener('click', function (ev) {
+    if (document.getElementById('aide').classList.contains('vu')) { document.getElementById('aide').classList.remove('vu'); return; }
+    var r = scene.getBoundingClientRect();
+    if (ev.clientX - r.left < r.width * 0.3) precedent(); else suivant();
+  });
+  var x0 = null;
+  scene.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+  scene.addEventListener('touchend', function (ev) {
+    if (x0 === null) return;
+    var dx = ev.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { if (dx < 0) aller(i + 1); else aller(i - 1); ev.preventDefault(); }
+  });
+  var m = /^#(\d+)(?:\.(\d+))?$/.exec(location.hash);
+  if (m) { i = Math.min(diapos.length - 1, parseInt(m[1], 10) - 1); e = Math.min(etapes(diapos[i]).length, parseInt(m[2] || '1', 10)); }
+  else { e = 0; }
+  montre(true);
+})();
+</script>
+</body>
+</html>
