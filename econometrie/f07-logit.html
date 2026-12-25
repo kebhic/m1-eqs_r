@@ -683,7 +683,7 @@ window.Quarto = {
 \frac{\partial^2 \ell}{\partial \beta\,\partial \beta'} = -\sum_i p_i(1 - p_i)\,x_i x_i' = -X'WX,
 \qquad W = \mathrm{diag}\big(p_i(1 - p_i)\big). \tag{F7.3}
 \]</span></p>
-<p>Cette matrice est définie négative : la log-vraisemblance est <strong>concave</strong>, elle n’a qu’un maximum, et l’algorithme le trouve d’où qu’il parte.</p>
+<p>Cette matrice est définie négative : la log-vraisemblance est <strong>concave</strong>, elle n’a qu’un maximum. L’algorithme de Newton le trouve en quelques pas s’il part de <span class="math inline">\(\beta = 0\)</span> ; parti de trop loin, il peut le manquer (exemple F7.1).</p>
 <p><strong>Newton.</strong> <span class="math inline">\(\beta \leftarrow \beta + (X'WX)^{-1}X'(y - p)\)</span>, jusqu’à ce que <span class="math inline">\(\beta\)</span> ne bouge plus.</p>
 <p><strong>La variance.</strong> Pour un grand échantillon, <span class="math inline">\(\widehat{\mathrm{Var}}(\hat\beta) = (X'WX)^{-1}\)</span> : l’inverse de la courbure. Une vraisemblance très pointue donne une estimation précise.</p>
 </section>
@@ -692,7 +692,7 @@ window.Quarto = {
 <ul>
 <li>Convergent, de loi approximativement normale, et de variance minimale <strong>pour un grand échantillon</strong>, si le modèle est le bon.</li>
 <li>Biaisé en petit échantillon.</li>
-<li>Les coefficients sont identifiés à une <strong>échelle</strong> près : seuls leurs signes et leurs rapports se lisent directement.</li>
+<li>Le <strong>signe</strong> d’un coefficient se lit directement ; son exponentielle est un rapport de cotes ; l’effet sur la probabilité demande un calcul (F7.4).</li>
 </ul>
 </section>
 <section id="à-la-main-sur-un-exemple-réduit" class="level2">
@@ -754,6 +754,19 @@ pas 4 : -1.0986 2.1972 </code></pre>
 <pre><code>[1] -1.098612  2.197225</code></pre>
 </div>
 </div>
+<p><strong>Le point de départ compte.</strong> Partons de <span class="math inline">\((3 \,;\, 3)\)</span>. Dans le premier groupe, <span class="math inline">\(p = \Lambda(3) = 0{,}9526\)</span> et <span class="math inline">\(p(1 - p) = 0{,}0452\)</span> : la courbure est presque nulle, et le pas est énorme.</p>
+<p><span class="math display">\[
+\beta_0^{(1)} = 3 + \frac{0{,}25 - 0{,}9526}{0{,}0452} = 3 - 15{,}5 = -12{,}5
+\]</span></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>b0 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">3</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>p0 <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(<span class="fu">plogis</span>(X0 <span class="sc">%*%</span> b0))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(b0 <span class="sc">+</span> <span class="fu">as.vector</span>(<span class="fu">solve</span>(<span class="fu">crossprod</span>(X0 <span class="sc">*</span> (p0 <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p0)), X0), <span class="fu">crossprod</span>(X0, y0 <span class="sc">-</span> p0))), <span class="dv">2</span>)   <span class="co"># un pas</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -12.55 -81.80</code></pre>
+</div>
+</div>
+<p>On est plus loin qu’au départ, et le pas suivant échoue : la matrice <span class="math inline">\(X'WX\)</span> n’est plus inversible par la machine. Un seul maximum ne garantit donc pas que Newton y arrive ; on part de 0.</p>
 <div class="methode callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -778,31 +791,31 @@ pas 4 : -1.0986 2.1972 </code></pre>
 <p>Qui occupe un emploi syndiqué ? Données de l’<a href="../applications/d02-econometrie-salaires.html">application D2</a>.</p>
 <p><strong>À la main, sur les données</strong> : 96 salariés sur 534 ont un emploi syndiqué, soit <span class="math inline">\(\bar y = 0{,}180\)</span>. Un modèle réduit à la constante donnerait <span class="math inline">\(\hat\beta_0 = \ln(0{,}180 / 0{,}820) = -1{,}52\)</span>. Avec les quatre variables, chaque pas résout un système de cinq équations.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>salaires <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/app_salaires_cps1985.csv"</span>)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(salaires<span class="sc">$</span>union <span class="sc">==</span> <span class="st">"yes"</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">constante =</span> <span class="dv">1</span>, <span class="at">education =</span> salaires<span class="sc">$</span>education, <span class="at">experience =</span> salaires<span class="sc">$</span>experience,</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>           <span class="at">homme =</span> <span class="fu">as.numeric</span>(salaires<span class="sc">$</span>gender <span class="sc">==</span> <span class="st">"male"</span>),</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>           <span class="at">industrie =</span> <span class="fu">as.numeric</span>(salaires<span class="sc">$</span>sector <span class="sc">==</span> <span class="st">"manufacturing"</span>))</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(y)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>salaires <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/app_salaires_cps1985.csv"</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(salaires<span class="sc">$</span>union <span class="sc">==</span> <span class="st">"yes"</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">constante =</span> <span class="dv">1</span>, <span class="at">education =</span> salaires<span class="sc">$</span>education, <span class="at">experience =</span> salaires<span class="sc">$</span>experience,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>           <span class="at">homme =</span> <span class="fu">as.numeric</span>(salaires<span class="sc">$</span>gender <span class="sc">==</span> <span class="st">"male"</span>),</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>           <span class="at">industrie =</span> <span class="fu">as.numeric</span>(salaires<span class="sc">$</span>sector <span class="sc">==</span> <span class="st">"manufacturing"</span>))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(y)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.1797753</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>beta <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">ncol</span>(X))</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (iteration <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">25</span>) {</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(<span class="fu">plogis</span>(X <span class="sc">%*%</span> beta))</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  pas <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X <span class="sc">*</span> (p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p)), X), <span class="fu">crossprod</span>(X, y <span class="sc">-</span> p))</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  beta <span class="ot">&lt;-</span> beta <span class="sc">+</span> pas</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">max</span>(<span class="fu">abs</span>(pas)) <span class="sc">&lt;</span> <span class="fl">1e-10</span>) <span class="cf">break</span></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>iteration</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>beta <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">0</span>, <span class="fu">ncol</span>(X))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (iteration <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">25</span>) {</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(<span class="fu">plogis</span>(X <span class="sc">%*%</span> beta))</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  pas <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X <span class="sc">*</span> (p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p)), X), <span class="fu">crossprod</span>(X, y <span class="sc">-</span> p))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  beta <span class="ot">&lt;-</span> beta <span class="sc">+</span> pas</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">max</span>(<span class="fu">abs</span>(pas)) <span class="sc">&lt;</span> <span class="fl">1e-10</span>) <span class="cf">break</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>iteration</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 6</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(<span class="fu">plogis</span>(X <span class="sc">%*%</span> beta))</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>variance <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X <span class="sc">*</span> (p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p)), X))</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>log_vraisemblance <span class="ot">&lt;-</span> <span class="fu">sum</span>(y <span class="sc">*</span> <span class="fu">log</span>(p) <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">-</span> y) <span class="sc">*</span> <span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> p))</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">coefficient =</span> <span class="fu">as.vector</span>(beta), <span class="at">erreur_type =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(variance)),</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">z =</span> <span class="fu">as.vector</span>(beta) <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(variance))), <span class="dv">4</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(<span class="fu">plogis</span>(X <span class="sc">%*%</span> beta))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>variance <span class="ot">&lt;-</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X <span class="sc">*</span> (p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p)), X))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>log_vraisemblance <span class="ot">&lt;-</span> <span class="fu">sum</span>(y <span class="sc">*</span> <span class="fu">log</span>(p) <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">-</span> y) <span class="sc">*</span> <span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> p))</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cbind</span>(<span class="at">coefficient =</span> <span class="fu">as.vector</span>(beta), <span class="at">erreur_type =</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(variance)),</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>            <span class="at">z =</span> <span class="fu">as.vector</span>(beta) <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">diag</span>(variance))), <span class="dv">4</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>           coefficient erreur_type       z
 constante      -3.0787      0.7353 -4.1871
@@ -811,7 +824,7 @@ experience      0.0293      0.0098  3.0006
 homme           0.9360      0.2485  3.7659
 industrie       0.1540      0.2860  0.5384</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">log_vraisemblance =</span> log_vraisemblance, <span class="at">equations_normales =</span> <span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">crossprod</span>(X, y <span class="sc">-</span> p)))), <span class="dv">6</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">log_vraisemblance =</span> log_vraisemblance, <span class="at">equations_normales =</span> <span class="fu">max</span>(<span class="fu">abs</span>(<span class="fu">crossprod</span>(X, y <span class="sc">-</span> p)))), <span class="dv">6</span>)</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> log_vraisemblance equations_normales 
          -239.8874             0.0000 </code></pre>
@@ -824,8 +837,8 @@ industrie       0.1540      0.2860  0.5384</code></pre>
 \]</span></p>
 <p><strong>À la main</strong>, avec <span class="math inline">\(\frac{1}{n} \sum \hat p_i (1 - \hat p_i) = 0{,}1409\)</span> : pour <code>homme</code>, <span class="math inline">\(0{,}936 \times 0{,}1409 = 0{,}132\)</span>, soit 13,2 points de pourcentage.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>effets_marginaux <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(beta)[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">*</span> <span class="fu">mean</span>(p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p))</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">setNames</span>(effets_marginaux, <span class="fu">colnames</span>(X)[<span class="sc">-</span><span class="dv">1</span>]) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)        <span class="co"># en points de pourcentage</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>effets_marginaux <span class="ot">&lt;-</span> <span class="fu">as.vector</span>(beta)[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">*</span> <span class="fu">mean</span>(p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p))</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">setNames</span>(effets_marginaux, <span class="fu">colnames</span>(X)[<span class="sc">-</span><span class="dv">1</span>]) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)        <span class="co"># en points de pourcentage</span></span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> education experience      homme  industrie 
       0.44       0.41      13.19       2.17 </code></pre>
@@ -836,16 +849,16 @@ industrie       0.1540      0.2860  0.5384</code></pre>
 <section id="la-fonction-standard" class="level2">
 <h2 class="anchored" data-anchor-id="la-fonction-standard">La fonction standard</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(union <span class="sc">==</span> <span class="st">"yes"</span> <span class="sc">~</span> education <span class="sc">+</span> experience <span class="sc">+</span> gender <span class="sc">+</span> <span class="fu">I</span>(sector <span class="sc">==</span> <span class="st">"manufacturing"</span>),</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> salaires, <span class="at">family =</span> binomial)</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">coefficients =</span> <span class="fu">all.equal</span>(<span class="fu">as.vector</span>(beta), <span class="fu">unname</span>(<span class="fu">coef</span>(logit)), <span class="at">tolerance =</span> <span class="fl">1e-4</span>),</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">erreurs_types =</span> <span class="fu">all.equal</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(variance))), <span class="fu">unname</span>(<span class="fu">coef</span>(<span class="fu">summary</span>(logit))[, <span class="dv">2</span>]), <span class="at">tolerance =</span> <span class="fl">1e-4</span>),</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">log_vraisemblance =</span> <span class="fu">all.equal</span>(log_vraisemblance, <span class="fu">as.numeric</span>(<span class="fu">logLik</span>(logit))))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(union <span class="sc">==</span> <span class="st">"yes"</span> <span class="sc">~</span> education <span class="sc">+</span> experience <span class="sc">+</span> gender <span class="sc">+</span> <span class="fu">I</span>(sector <span class="sc">==</span> <span class="st">"manufacturing"</span>),</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">data =</span> salaires, <span class="at">family =</span> binomial)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">coefficients =</span> <span class="fu">all.equal</span>(<span class="fu">as.vector</span>(beta), <span class="fu">unname</span>(<span class="fu">coef</span>(logit)), <span class="at">tolerance =</span> <span class="fl">1e-4</span>),</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">erreurs_types =</span> <span class="fu">all.equal</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(variance))), <span class="fu">unname</span>(<span class="fu">coef</span>(<span class="fu">summary</span>(logit))[, <span class="dv">2</span>]), <span class="at">tolerance =</span> <span class="fl">1e-4</span>),</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">log_vraisemblance =</span> <span class="fu">all.equal</span>(log_vraisemblance, <span class="fu">as.numeric</span>(<span class="fu">logLik</span>(logit))))</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     coefficients     erreurs_types log_vraisemblance 
              TRUE              TRUE              TRUE </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>logit<span class="sc">$</span>iter</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>logit<span class="sc">$</span>iter</span></code></pre></div><button title="Copier vers le presse-papier" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 4</code></pre>
 </div>
